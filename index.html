@@ -193,6 +193,13 @@ function synth(def){
         arr[i]+=fa*(0.55*Math.sin(6.2832*5.6*t+ph+mod)+0.3*Math.sin(6.2832*7.1*t+ph*2+mod*1.3)+0.25*Math.sin(6.2832*8.3*t+ph*0.5-mod));
       }
     }
+    if(ev.flut){
+      var fl=ev.flut,fam=fl.amps[li];
+      for(var q=0;q<N;q++){
+        var ph=(((q/FS-fl.t0)/fl.T)%1+1)%1, gw=ph<0.85?ph/0.85:(1-ph)/0.15;
+        arr[q]+=fam*(gw-0.5)*2;
+      }
+    }
     var wph=li*0.9;
     for(var j=0;j<N;j++){var tt=j/FS;arr[j]+=0.025*Math.sin(6.2832*0.24*tt+wph)+0.006*gauss(rng);}
   });
@@ -200,11 +207,11 @@ function synth(def){
 }
 
 /* ---------- rhythm builders ---------- */
-function sinus(rrMean,jit,prDelay){
+function sinus(rrMean,jit,prDelay,fac){
   return function(rng){
     var beats=[],atrial=[],t=0.6;
     while(t<DUR+1){
-      var rr=rrMean*(1+jit*(rng()*2-1)), b=narrowBeat(rr);
+      var rr=rrMean*(1+jit*(rng()*2-1)), b=(fac||narrowBeat)(rr);
       b.t=t;beats.push(b);atrial.push(t-(prDelay||0.16)+0.004*(rng()-0.5));t+=rr;
     }
     return {beats:beats,atrial:atrial};
@@ -217,6 +224,22 @@ function afBuild(rng){
     b.t=t;beats.push(b);t+=rr;
   }
   return {beats:beats,fib:true,fibAmp:[0.02,0.05,0.04,0.03,0.02,0.045,0.11,0.07,0.05,0.03,0.025,0.02]};
+}
+var D_WPW=norm([-0.5,0.4,0.6]);
+function wpwBeat(rr){
+  var b=narrowBeat(rr);
+  b.comps=[
+    {k:'D',t:-0.05,s:0.036,d:D_WPW,a:1.1},
+    {k:'R',t:0.012,s:0.019,d:[0.85,0.45,-0.25],a:1.1},
+    {k:'S',t:0.04,s:0.012,d:[0.2,-0.4,-0.6],a:0.2},
+    b.comps[3]
+  ];
+  return b;
+}
+function flutBuild(rng){
+  var beats=[],t=0.37,b;
+  while(t<DUR+1){b=narrowBeat(0.4);b.t=t;beats.push(b);t+=0.4;}
+  return {beats:beats,flut:{T:0.2,t0:0.27,amps:[0.02,-0.13,-0.15,0.06,0.05,-0.14,0.1,0.07,0.03,-0.02,-0.05,-0.06]}};
 }
 function chbBuild(rng){
   var beats=[],atrial=[],t=0.9,k;
@@ -471,6 +494,231 @@ var CASES=[
   ],
   ecg:{seed:505,build:vtBuild,mods:{V3:{W:1.5},V4:{W:3.2},V5:{W:1.9}}}
 }
+,
+{
+  key:'peri',title:'Pain that eases when he leans forward',who:'27-year-old man',
+  story:'Two days of sharp central chest pain after a week of flu-like illness. It is worse lying flat and on deep breaths, and eases when he sits forward. It does not come on with exertion. A scratchy sound is heard at the left sternal edge, in time with the heartbeat.',
+  vitals:[['HR','92'],['BP','124/76'],['SpO₂','98%'],['RR','18']],
+  hint:'Count the leads with ST elevation and ask whether they follow one coronary territory. Then look at the PR segment, and at aVR.',
+  options:[
+    {t:'Anterior STEMI (LAD)',why:'A STEMI follows one coronary territory and shows mirror-image depression in the opposite leads. This elevation is spread over inferior, lateral and anterior leads, and the only reciprocal change is in aVR.'},
+    {t:'Acute pericarditis',ok:true,why:'Diffuse, concave ST elevation, PR depression, and the opposite change in aVR, in a young man with positional, pleuritic pain after a viral illness.'},
+    {t:'Benign early repolarisation',why:'It can look similar, but there is no PR depression, the pattern stays stable over time, and the pain is not pleuritic and positional.'},
+    {t:'Hyperkalaemia',why:'Hyperkalaemia gives tall, narrow, peaked T waves, wide QRS and flat P waves. It does not cause diffuse ST elevation with PR depression.'}
+  ],
+  read:[
+    ['Rate','About 88 bpm.'],
+    ['Rhythm','Sinus rhythm.'],
+    ['Axis','Normal.'],
+    ['PR segment','Depressed in II, aVF and V4–V6, and elevated in aVR.'],
+    ['QRS','Narrow, with no Q waves.'],
+    ['ST / T','Diffuse concave (saddle-shaped) ST elevation in I, II, III, aVF and V2–V6, with ST depression in aVR and V1. T waves are upright and of normal height.'],
+    ['QT','Normal.']
+  ],
+  points:[
+    'ST elevation in leads from several different coronary territories at once means the cause is unlikely to be a single blocked artery.',
+    'The elevation is concave (shaped like a smile) and the T waves stay normal. In a STEMI it is convex and the T waves are often tall.',
+    'PR depression is the most specific sign. Look for it in II and V5, and for PR elevation in aVR.',
+    'aVR and V1 look at the heart from the opposite side, so they show the mirror image. This is the one place reciprocal change is expected in pericarditis.'
+  ],
+  hl:{lead:{I:['ST↑','r'],II:['ST↑','r'],III:['ST↑','r'],aVF:['ST↑','r'],V2:['ST↑','r'],V3:['ST↑','r'],V4:['ST↑','r'],V5:['ST↑','r'],V6:['ST↑','r'],aVR:['ST↓ PR↑','b']},strip:'none'},
+  anat:{
+    title:'Where it sits: the pericardium, not a coronary artery',
+    text:[
+      'The pericardium is a two-layered sac. A thin visceral layer (the epicardium) is stuck to the heart, and a tough fibrous parietal layer lies outside it, with a few millilitres of lubricating fluid between them. Inflammation, most often viral, roughens the two layers so that they rub with each beat. That rub is the scratchy sound, and it is why the pain is sharp and pleuritic.',
+      'The inflamed layer covers the whole outer surface of the heart, so the superficial muscle beneath it is injured on every side at once. That is why the ST elevation is diffuse and ignores coronary territories. aVR looks at the heart from the opposite direction, so it records the mirror image.',
+      'The PR segment dips because the atrial surface is inflamed too. The phrenic nerves run in the parietal layer, which explains why the pain can spread to the shoulder tip.'
+    ],
+    fig:['ant','sax','wheel'],zone:[],az:'pericardium',sx:{peri:true},wz:'pericardium',st:{V1:'b'}
+  },
+  pearls:[
+    'Check troponin and do an echo. A raised troponin suggests the muscle is involved too (myopericarditis), and an echo shows any effusion.',
+    'If a patient with risk factors has ongoing pain and you cannot tell it from a STEMI, treat it as a STEMI first.',
+    'Treatment is usually an NSAID with colchicine, and avoiding strenuous exercise until symptoms and markers settle.',
+    'A large effusion can cause tamponade. Look for hypotension, a raised JVP, and electrical alternans (beat-to-beat change in QRS height).'
+  ],
+  ecg:{seed:606,build:sinus(0.68,0.03),mods:{
+    I:{st:0.1,ex:[{t:-0.095,s:0.035,a:-0.08}]},II:{st:0.2,ex:[{t:-0.095,s:0.035,a:-0.12}]},III:{st:0.1},
+    aVR:{st:-0.16,ex:[{t:-0.095,s:0.035,a:0.12}]},aVF:{st:0.15,ex:[{t:-0.095,s:0.035,a:-0.1}]},
+    V1:{st:-0.06},V2:{st:0.15},V3:{st:0.22,ex:[{t:-0.095,s:0.035,a:-0.06}]},V4:{st:0.27,ex:[{t:-0.095,s:0.035,a:-0.1}]},
+    V5:{st:0.27,ex:[{t:-0.095,s:0.035,a:-0.1}]},V6:{st:0.2,ex:[{t:-0.095,s:0.035,a:-0.08}]}}}
+},
+{
+  key:'flut',title:'Regular and fast, whatever he does',who:'68-year-old man',
+  story:'Three hours of a regular, fast heartbeat with mild breathlessness. COPD and hypertension, and a chest infection last week. He has no chest pain or faintness. The nurse says the rate has barely moved all morning: always 150.',
+  vitals:[['HR','150'],['BP','122/74'],['SpO₂','94%'],['RR','20']],
+  hint:'Is the rate stuck at a round number? Look at V1 and the inferior leads for a regular wave in the baseline between the QRS complexes, and think about what rate that wave runs at.',
+  options:[
+    {t:'Sinus tachycardia',why:'A sinus rate rises and falls with breathing, pain and activity, and there would be a P wave before every QRS. Here the rate is fixed and there is a continuous wave in the baseline instead.'},
+    {t:'AV nodal re-entry tachycardia (SVT)',why:'AVNRT is also regular and narrow, but the baseline between beats is flat, and the rate is often faster, around 180. Here a saw-tooth wave runs through the baseline.'},
+    {t:'Atrial fibrillation',why:'The rhythm is perfectly regular. AF is irregularly irregular with no repeating pattern.'},
+    {t:'Atrial flutter with 2:1 block',ok:true,why:'Regular narrow tachycardia at exactly 150, with saw-tooth flutter waves at about 300/min, two for every QRS.'}
+  ],
+  read:[
+    ['Rate','150 bpm, perfectly regular (R–R exactly 2 large squares).'],
+    ['Rhythm','Atrial flutter with 2:1 AV block. Flutter waves at about 300/min, and every second one is conducted.'],
+    ['P waves','None. Instead there is a continuous saw-tooth wave, negative in II, III and aVF, and positive in V1.'],
+    ['Axis','Normal.'],
+    ['QRS','Narrow.'],
+    ['ST / T','Cannot be judged properly: every second flutter wave sits in the ST segment or T wave.']
+  ],
+  points:[
+    'A regular narrow-complex tachycardia at almost exactly 150 should make you think of atrial flutter with 2:1 block.',
+    'Two flutter waves for every QRS: one sits just before the QRS and the other is buried in the ST segment or T wave. The hidden one is easy to miss.',
+    'Negative saw-tooth waves in II, III and aVF with positive waves in V1 are typical (counter-clockwise) flutter.',
+    'If you are unsure, adenosine blocks the AV node for a few seconds and reveals the saw-tooth rhythm underneath.'
+  ],
+  hl:{lead:{II:['F waves','r'],III:['F waves','r'],aVF:['F waves','r'],V1:['F waves','r']},strip:'rr'},
+  anat:{
+    title:'Where it sits: the right atrium, round the tricuspid valve',
+    text:[
+      'A single large re-entry circuit runs round the tricuspid valve inside the right atrium. In typical flutter the wave climbs the interatrial septum, crosses the roof, comes down the free (lateral) wall and then squeezes through the cavotricuspid isthmus on the floor of the atrium. That isthmus lies between the inferior vena cava, the coronary sinus opening and the tricuspid annulus. The wave then starts the loop again.',
+      'The crista terminalis and the Eustachian ridge act as barriers that keep the wave going round in one direction. The isthmus is the narrow, slow part of the loop, so one line of catheter ablation across it breaks the circuit and cures typical flutter in most patients.',
+      'The atria circulate at about 300 times a minute. The AV node cannot follow that, and passes on every second wave (2:1 block), which gives the fixed ventricular rate of 150.'
+    ],
+    fig:['ra','wheel'],zone:[],wz:'ra',st:{II:'r',III:'r',aVF:'r',V1:'r',I:'b',aVL:'b',V5:'b',V6:'b'}
+  },
+  pearls:[
+    'Flutter carries a stroke risk close to AF: apply the same anticoagulation rules (CHA₂DS₂-VASc).',
+    'Rate control is often hard because the AV node takes whatever ratio it can. Cardioversion or ablation is usually more successful.',
+    'If unstable, synchronised DC cardioversion, often at a low energy, works well.',
+    'Whenever a “sinus tachycardia” sits at 150 and never changes, look for flutter.'
+  ],
+  ecg:{seed:707,build:flutBuild,mods:{}}
+},
+{
+  key:'wpw',title:'Palpitations since her teens',who:'24-year-old woman',
+  story:'Brief episodes of sudden, very fast, regular palpitations since her teens. They start and stop abruptly, and she is well between them. A university athlete. She is seen in clinic between episodes and this is her ECG. No fainting so far.',
+  vitals:[['HR','74'],['BP','118/70'],['SpO₂','99%'],['RR','14']],
+  hint:'Measure the PR interval, then look at the very start of the QRS. Is the upstroke sharp or slurred? Compare the start of the QRS in V1 with lead I.',
+  options:[
+    {t:'Wolff–Parkinson–White pattern',ok:true,why:'Short PR, a slurred start to the QRS (delta wave) and a wide QRS, with secondary T-wave changes.'},
+    {t:'Right bundle branch block',why:'RBBB widens the QRS with an rSR′ in V1 and a slurred S wave in I and V6, but the PR is normal and the slurring is at the end of the QRS, not the beginning.'},
+    {t:'Hypertrophic cardiomyopathy',why:'HCM can give deep narrow Q waves and large voltages, but the PR is normal and there is no slurred upstroke at the start of the QRS.'},
+    {t:'Posterior MI',why:'A tall R in V1 is shared, but posterior infarction has a normal PR, a narrow QRS, and ST depression with upright T waves, and an acute history.'}
+  ],
+  read:[
+    ['Rate','About 74 bpm.'],
+    ['Rhythm','Sinus rhythm.'],
+    ['Axis','Normal.'],
+    ['PR','Short, about 100 ms (less than 120 ms).'],
+    ['QRS','Wide, about 120 ms, with a slurred start (delta wave). The delta wave is positive in V1–V3 and negative in I and aVL.'],
+    ['ST / T','Secondary repolarisation changes, with inverted T waves in V1–V3.']
+  ],
+  points:[
+    'Short PR, delta wave and a wide QRS are the three signs of pre-excitation.',
+    'The delta wave appears because a part of the ventricle is activated early, through an accessory pathway, before the impulse arrives by the AV node.',
+    'The direction of the delta wave tells you where the pathway is. Negative in I and aVL with positive in V1 means a left lateral pathway.',
+    'The ST and T changes are secondary to the abnormal activation. They are not ischaemia.'
+  ],
+  hl:{lead:{V1:['delta +','r'],V2:['delta +','r'],V3:['delta +','r'],I:['delta −','b'],aVL:['delta −','b']},strip:'none'},
+  anat:{
+    title:'Where it sits: an accessory pathway across the mitral annulus',
+    text:[
+      'The atria and ventricles are normally separated by fibrous rings, with the AV node and His bundle as the only electrical bridge. In WPW a strand of ordinary muscle, the bundle of Kent, crosses that ring. Here it crosses the left lateral part of the mitral annulus, between the left atrium and the lateral wall of the left ventricle.',
+      'The pathway conducts quickly and has none of the AV node’s built-in delay. The part of the ventricle beneath it is therefore activated early, ahead of the rest. That early, slowly spreading activation is the delta wave, and it shortens the PR. The final QRS is a fusion of the early pathway wavefront and the normal one that arrives via the AV node.',
+      'In the commonest tachycardia the impulse travels down the AV node and back up the pathway, going round in a loop, which gives the regular, abrupt palpitations she feels. In atrial fibrillation a pathway can carry very fast rates to the ventricles, which is the dangerous scenario.'
+    ],
+    fig:['c4','wheel'],kent:true,zone:[],wz:'kent',st:{V1:'r',V2:'r',V3:'r',I:'b',aVL:'b'},
+    tags:[[62,112,'V1·V2·V3',['V1','V2','V3'],[88,122,122,146]],[394,196,'I·aVL',['I','aVL'],[372,200,336,216]]]
+  },
+  pearls:[
+    'In pre-excited atrial fibrillation, avoid AV-nodal blocking drugs (adenosine, verapamil, beta-blockers, digoxin). Use DC cardioversion if unstable.',
+    'Catheter ablation of the pathway is curative in most people, and is usually offered to symptomatic patients and athletes.',
+    'Ask about family history and syncope. Some pathways can conduct very fast and cause sudden death.',
+    'Do not mistake the wide QRS for a bundle branch block or the delta wave for a Q wave from an old infarct.'
+  ],
+  ecg:{seed:808,build:sinus(0.81,0.03,0.16,wpwBeat),mods:{V1:{T:-3},V2:{T:-1.8},V3:{T:-0.8}}}
+},
+{
+  key:'pe',title:'Short of breath after a long flight',who:'44-year-old woman',
+  story:'Sudden breathlessness and sharp right-sided chest pain on breathing in, since this morning. She flew back from Australia three days ago and takes the oral contraceptive pill. Her left calf has been swollen and tender since the flight. Her chest is clear.',
+  vitals:[['HR','118'],['BP','108/70'],['SpO₂','90%'],['RR','26']],
+  hint:'Look at the rate first. Then compare lead I, lead III and V1–V3: which of them show a deep S wave, a Q wave or an inverted T wave? Think about which chamber those leads look at.',
+  options:[
+    {t:'Inferior STEMI',why:'Lead III has a Q wave and an inverted T wave, but there is no ST elevation, and II and aVF are normal.'},
+    {t:'Sinus tachycardia from anxiety',why:'The rate alone could fit, but the S wave in I, the Q wave and inverted T in III, and T inversion across V1–V3 point to right heart strain.'},
+    {t:'Pulmonary embolism',ok:true,why:'Sinus tachycardia with an S wave in I, a Q wave and T inversion in III (S1Q3T3) and T inversion in V1–V3: right heart strain, in a patient with a clot risk and a swollen calf.'},
+    {t:'Anterior ischaemia (Wellens pattern)',why:'Wellens shows deep, symmetric T inversion in V2–V3 in a patient who is pain-free after chest pain. It does not explain the S wave in I, the Q wave in III, tachycardia or a swollen calf.'}
+  ],
+  read:[
+    ['Rate','About 118 bpm.'],
+    ['Rhythm','Sinus tachycardia.'],
+    ['Axis','Normal to rightward. There is a deep S wave in I.'],
+    ['PR / QRS','PR normal, QRS narrow. A Q wave in III.'],
+    ['ST / T','T-wave inversion in III and V1–V3. No ST elevation.'],
+    ['Summary','The S1Q3T3 pattern, with T inversion in V1–V3: right ventricular strain.']
+  ],
+  points:[
+    'Sinus tachycardia is the commonest ECG sign of PE, and is often the only one.',
+    'S1Q3T3 means an S wave in I, a Q wave in III and an inverted T wave in III. It is classic but not sensitive.',
+    'T inversion in V1–V3 shows strain of the right ventricle, which lies behind those electrodes.',
+    'A normal ECG does not exclude PE. Use the clinical probability, D-dimer and CT pulmonary angiography.'
+  ],
+  hl:{lead:{I:['S wave','r'],III:['Q + T inv','r'],V1:['T inv','r'],V2:['T inv','r'],V3:['T inv','r']},strip:'none'},
+  anat:{
+    title:'Where it sits: the pulmonary arteries and the right ventricle',
+    text:[
+      'A clot, most often from the deep veins of the leg or pelvis, travels through the right atrium and right ventricle and lodges in the pulmonary arteries. Here it straddles the bifurcation of the pulmonary trunk (a saddle embolus). Blood cannot pass freely to the lungs, causing breathlessness and low oxygen, and pleuritic pain from lung infarction.',
+      'The right ventricle is a thin-walled pump built for low pressure. Against a blocked pulmonary circulation it dilates and strains (hatched). It lies at the front of the chest, directly behind V1–V3, which is why those leads show T-wave inversion.',
+      'A dilated right ventricle rotates the heart and drags the terminal forces to the right. That produces the S wave in lead I, and the Q wave and inverted T wave in lead III, which looks at the right-sided inferior surface.'
+    ],
+    fig:['ant','sax','wheel'],zone:[],az:'pe',sx:{rv:true},wz:'rv'
+  },
+  pearls:[
+    'Haemodynamic instability (hypotension or shock) means high-risk PE, where thrombolysis or catheter therapy is considered.',
+    'Estimate the clinical probability (for example the Wells score), then D-dimer if low and CT pulmonary angiography if not.',
+    'An echo shows a dilated, strained right ventricle and helps risk-stratify.',
+    'Start anticoagulation without waiting if the probability is high and imaging will be delayed.'
+  ],
+  ecg:{seed:909,build:sinus(0.51,0.015),mods:{
+    I:{R:0.8,ex:[{t:0.032,s:0.012,a:-0.4}]},III:{ex:[{t:-0.03,s:0.01,a:-0.32}],T:-4},aVF:{R:1.15},
+    V1:{T:-5},V2:{T:-1.6},V3:{T:-0.6},V4:{T:0.3}}}
+},
+{
+  key:'post',title:'Chest pain with a puzzling ECG',who:'61-year-old man',
+  story:'Ninety minutes of heavy central chest pain with sweating. Type 2 diabetes, ex-smoker. The first ECG was read as “just ST depression in the front leads”, but the pain is ongoing and severe.',
+  vitals:[['HR','76'],['BP','132/84'],['SpO₂','96%'],['RR','18']],
+  hint:'Look closely at V1–V3. What are the R waves like, and which way do the ST segments and T waves go? Then imagine those same leads turned round to face the back.',
+  options:[
+    {t:'Right ventricular hypertrophy',why:'RVH also gives a tall R in V1, but with right axis deviation and T inversion (strain), in a patient with chronic disease. This ECG has a normal axis and upright T waves, and an acute infarct picture.'},
+    {t:'Posterior STEMI',ok:true,why:'Horizontal ST depression in V1–V3 with tall, broad R waves and upright T waves, in ongoing infarct-type pain. These are the mirror image of ST elevation in the posterior wall.'},
+    {t:'Normal variant (dominant R in V1)',why:'A tall R can be normal, but not with horizontal ST depression and ongoing chest pain.'},
+    {t:'Anterior NSTEMI (subendocardial ischaemia)',why:'ST depression in V1–V3 fits, but the tall, broad R waves and upright T waves in the same leads are what posterior infarction produces. ST depression with a dominant R in V1 should prompt posterior leads.'}
+  ],
+  read:[
+    ['Rate','About 76 bpm.'],
+    ['Rhythm','Sinus rhythm.'],
+    ['Axis','Normal.'],
+    ['QRS','Tall, broad R waves in V1–V3 (R larger than S).'],
+    ['ST / T','Horizontal ST depression in V1–V3 with upright, prominent T waves. No ST elevation on the standard 12 leads.'],
+    ['Next step','Record posterior leads V7–V9.']
+  ],
+  points:[
+    'V1–V3 sit on the front of the chest and look at the heart from the opposite side to the posterior wall, so an infarct of the posterior wall appears upside down.',
+    'ST elevation becomes ST depression, a Q wave becomes a tall R wave, and an inverted T wave becomes an upright, tall T wave.',
+    'Confirm with V7–V9, which are placed on the back at the level of V6. ST elevation of 0.5 mm or more there confirms it.',
+    'Posterior MI with ST depression in V1–V3 is treated as a STEMI equivalent.'
+  ],
+  hl:{lead:{V1:['ST↓ tall R','b'],V2:['ST↓ tall R','b'],V3:['ST↓ tall R','b']},strip:'none'},
+  anat:{
+    title:'Where it sits: the posterior wall of the left ventricle',
+    text:[
+      'Culprit vessel: usually the left circumflex artery, which runs in the left atrioventricular groove and wraps round behind the heart, or a dominant right coronary artery through its posterolateral branches. The anterior view shows the occlusion. The posterior wall lies behind the heart and cannot be seen from the front (dashed).',
+      'Infarcted muscle: the posterior wall of the left ventricle, called the basal inferolateral segment in the short-axis slice. No standard lead faces it. V1–V3 sit on the opposite side of the heart and record the reciprocal picture.',
+      'Moving three electrodes round the back at the level of V6 (V7, V8, V9) puts them directly in front of the infarct, where they show the real ST elevation.'
+    ],
+    fig:['ant','sax'],art:'lcx',az:'posterior',zone:['inferolateral'],sx:{post:true},st:{V7:'r',V8:'r',V9:'r'}
+  },
+  pearls:[
+    'Treat as a STEMI: discuss with the cath lab. Posterior MI is easily missed because it looks like ST depression.',
+    'Look for inferior or lateral involvement. If the inferior leads are also elevated, the RCA is more likely, and you should check for right ventricular infarction.',
+    'Record V7–V9 whenever you see ST depression with dominant R waves in V1–V3.',
+    'Isolated posterior infarction accounts for a small proportion of cases, so most have another wall involved too.'
+  ],
+  ecg:{seed:1010,build:sinus(0.79,0.03),mods:{
+    V1:{R:-1.5,S:0.3,st:-0.28,T:4.5},V2:{R:-2.6,S:0.3,st:-0.35,T:3.2},V3:{R:3.4,st:-0.22,T:1.6},V4:{st:-0.12}}}
+}
 ];
 
 /* ============================================================
@@ -639,6 +887,21 @@ function anterior(o){
   // pathology shading
   if(o.zone==='anterior')s+='<path d="'+LVp+'" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.5" class="pulse"/>';
   if(o.zone==='inferior')s+='<path d="M123,312 C150,352 215,390 262,400 L270,386 C226,372 160,340 134,298 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.6" stroke-dasharray="5 3" class="pulse"/>';
+  var PERI='M84,236 C72,170 112,100 170,92 L300,84 C346,120 362,230 350,322 C334,384 296,420 262,424 C206,422 124,388 92,314 C86,290 84,262 84,236 Z';
+  if(o.zone==='pericardium'){
+    s+='<path d="'+PERI+'" fill="none" stroke="url(#h'+id+')" stroke-width="11" class="pulse"/><path d="'+PERI+'" fill="none" stroke="#7A3B33" stroke-width="1.3" stroke-dasharray="5 3"/>';
+    s+=lbl(14,404,'Pericardial sac (inflamed, hatched)',{c:C.path,w:600,s:11})+lbl(14,417,'visceral and parietal layers rub together',{c:C.path,s:10.5});
+  }
+  if(o.zone==='pe'){
+    s+='<path d="M172,178 L246,176 C247,250 251,330 258,392 C225,398 150,365 118,305 C135,262 160,215 172,178 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.5" class="pulse"/>';
+    s+='<g transform="translate(10,8) rotate(-8 286 102)"><path d="M262,100 C264,90 280,90 292,94 C304,90 320,92 322,102 C320,112 304,114 292,110 C280,114 264,112 262,100 Z" fill="#6B1A28" stroke="#2A0710" stroke-width="1.5"/><path d="M270,98 L312,100 M274,106 L308,106" stroke="#B4505F" stroke-width="1.2" opacity=".7"/></g>';
+    s+=lbl(414,132,'Embolus astride the',{c:C.path,w:600,s:11,a:'end'})+lbl(414,145,'pulmonary bifurcation',{c:C.path,w:600,s:11,a:'end'})+leader(358,138,324,116);
+    s+=lbl(14,404,'Strained right ventricle',{c:C.path,w:600,s:11})+lbl(14,417,'(hatched)',{c:C.path,s:10.5});
+  }
+  if(o.zone==='posterior'){
+    s+='<path d="M300,172 C330,198 344,264 330,324 C318,366 290,394 268,404 L262,396 C284,380 306,350 318,310 C330,262 320,210 296,178 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.6" stroke-dasharray="5 3" class="pulse"/>';
+    s+=lbl(14,404,'Posterior wall lies behind the heart',{c:C.path,w:600,s:11})+lbl(14,417,'dashed hatched outline, not visible from the front',{c:C.path,s:10.5});
+  }
   // veins
   s+=vein('M254,206 C256,260 260,330 266,384',3);
   s+=vein('M128,272 C148,308 184,346 222,366',2.4);
@@ -656,6 +919,7 @@ function anterior(o){
   s+=vessel('M175,330 C186,338 196,350 206,364',1.6)+vessel('M150,300 C160,320 172,336 186,348',1.6);
   if(o.art==='rca')s+=xmark(133,262);
   if(o.art==='lad')s+=xmark(246,208);
+  if(o.art==='lcx')s+=xmark(304,206);
   // labels
   s+=lbl(26,52,'SVC')+leader(60,50,124,52);
   s+=lbl(30,205,'Right atrium')+leader(86,208,100,214);
@@ -673,6 +937,7 @@ function anterior(o){
   s+=lbl(262,222,'GCV',{c:'#1F3A66',s:9.5,w:700,h:1});
   if(o.art==='rca')s+=lbl(26,296,'Occlusion',{c:C.path,w:600,s:11})+lbl(26,309,'(mid RCA)',{c:C.path,w:600,s:11});
   if(o.art==='lad')s+=lbl(346,238,'Occlusion',{c:C.path,w:600,s:11})+lbl(346,251,'proximal LAD',{c:C.path,w:600,s:11})+leader(344,236,258,212);
+  if(o.art==='lcx')s+=lbl(346,238,'Occlusion',{c:C.path,w:600,s:11})+lbl(346,251,'proximal LCx',{c:C.path,w:600,s:11})+leader(344,236,314,212);
   if(o.zone==='inferior')s+=lbl(14,404,'Inferior (diaphragmatic) wall',{c:C.path,w:600,s:11})+lbl(14,417,'lies underneath: hatched outline',{c:C.path,s:10.5});
   if(o.zone==='anterior')s+=lbl(414,408,'Anterior LV + apex',{c:C.path,w:600,s:11,a:'end'})+lbl(414,421,'(hatched)',{c:C.path,s:10.5,a:'end'});
   // lead correlation tags: which leads look at each surface
@@ -697,10 +962,12 @@ function shortAxis(o){
   var cx=225,cy=185,id='s',st=o.st||{},zone=o.zone||[],F=function(n){return 'url(#'+n+id+')';};
   var s='<svg viewBox="0 0 480 410" role="img" aria-label="Short-axis slice through the ventricles with the six chest leads around it">'+defs(id)+'<g transform="translate(36,34)">';
   // pericardium and RV
+  if(o.peri){s+='<ellipse cx="191" cy="172" rx="158" ry="128" fill="none" stroke="url(#h'+id+')" stroke-width="10" class="pulse"/><ellipse cx="191" cy="172" rx="158" ry="128" fill="none" stroke="#7A3B33" stroke-width="1.2" stroke-dasharray="5 3"/>'+lbl(-8,352,'Inflamed pericardium (hatched ring)',{s:10.5,c:C.path,w:600});}
   s+='<ellipse cx="148" cy="152" rx="100" ry="108" fill="none" stroke="#B9A89F" stroke-width="1" stroke-dasharray="3 3"/>';
   s+='<ellipse cx="148" cy="152" rx="96" ry="104" fill="'+F('gR')+'" '+OUT+'/><ellipse cx="148" cy="152" rx="82" ry="92" fill="'+C.blood+'" stroke="#8A5A56" stroke-width="1"/>';
   s+='<path d="M76,118 C88,114 94,126 86,136 M72,170 C84,166 92,176 84,188 M96,218 C104,210 114,214 112,226 M110,84 C118,92 112,102 104,100" stroke="#B98986" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".8"/>';
   s+='<path d="M128,216 C150,200 176,206 196,228" stroke="'+C.musd+'" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/>';
+  if(o.rv)s+='<ellipse cx="148" cy="152" rx="96" ry="104" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="2" class="pulse"/>';
   // LV wall
   s+='<circle cx="'+cx+'" cy="'+cy+'" r="106" fill="'+F('gL')+'" '+OUT+'/>';
   var segs=[['Ant','anterior',270,'lad'],['Ant-lat','anterolateral',330,'lcx'],['Inf-lat','inferolateral',30,'lcx'],['Inf','inferior',90,'rca'],['Inf-sept','inferoseptal',150,'rca'],['Ant-sept','anteroseptal',210,'lad']];
@@ -722,14 +989,14 @@ function shortAxis(o){
   [[242,'LAD'],[118,'PDA'],[350,'OM']].forEach(function(a){var p=[cx+108*Math.cos(rad(a[0])),cy+108*Math.sin(rad(a[0]))];
     s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4.6" fill="#B3261E" stroke="#fff" stroke-width="1.4"/>';});
   // chest leads on an arc
-  var vang=[-112,-92,-72,-52,-30,-8],R=170,ep=vang.map(function(a){return [cx+R*Math.cos(rad(a)),cy+R*Math.sin(rad(a))];});
-  s+='<path d="M'+ep[0][0].toFixed(1)+','+ep[0][1].toFixed(1)+' A'+R+','+R+' 0 0 1 '+ep[5][0].toFixed(1)+','+ep[5][1].toFixed(1)+'" stroke="#9A8B84" stroke-width="1.4" stroke-dasharray="2 4" fill="none"/>';
+  var vang=[-112,-92,-72,-52,-30,-8].concat(o.post?[14,34,54]:[]),R=170,ep=vang.map(function(a){return [cx+R*Math.cos(rad(a)),cy+R*Math.sin(rad(a))];});
+  s+='<path d="M'+ep[0][0].toFixed(1)+','+ep[0][1].toFixed(1)+' A'+R+','+R+' 0 0 1 '+ep[ep.length-1][0].toFixed(1)+','+ep[ep.length-1][1].toFixed(1)+'" stroke="#9A8B84" stroke-width="1.4" stroke-dasharray="2 4" fill="none"/>';
   ep.forEach(function(p,i){var a=rad(vang[i]),n='V'+(i+1);
     s+='<path d="M'+p[0].toFixed(1)+','+p[1].toFixed(1)+' L'+(cx+122*Math.cos(a)).toFixed(1)+','+(cy+122*Math.sin(a)).toFixed(1)+'" stroke="'+LS[st[n]||'n']+'" stroke-width="'+(st[n]?2.2:1)+'" stroke-dasharray="'+(st[n]?'none':'3 3')+'" marker-end="url(#m'+(st[n]==='r'?'r':st[n]==='b'?'b':'n')+id+')" fill="none"/>';
     s+=sdot(p[0],p[1],n,st[n]||'n');});
   s+=lbl(cx,-12,'ANTERIOR (chest wall)',{a:'middle',s:10.5,w:600,c:'#6B5A55'})+lbl(cx,330,'INFERIOR',{a:'middle',s:10.5,w:600,c:'#6B5A55'});
   s+=lbl(100,148,'Right',{a:'middle',s:11})+lbl(100,162,'ventricle',{a:'middle',s:11});
-  s+=lbl(372,246,'Lateral',{s:10.5,c:'#6B5A55'})+lbl(372,259,'wall',{s:10.5,c:'#6B5A55'});
+  if(!o.post){s+=lbl(372,246,'Lateral',{s:10.5,c:'#6B5A55'})+lbl(372,259,'wall',{s:10.5,c:'#6B5A55'});}else{s+=lbl(cx+150,cy+170,'Posterior leads on the back',{a:'end',s:10.5,c:C.path,w:600});}
   s+=lbl(cx,cy+3,'LV cavity',{a:'middle',s:10,c:'#6B5A55'});
   s+=lbl(-10,262,'Septum',{s:10.5,c:'#6B5A55'});
   s+='</g></svg>';return s;
@@ -782,7 +1049,7 @@ function fourChamber(o){
   s+=lbl(372,64,'Pulm. veins',{a:'end',s:11})+lbl(358,148,'LAA',{});
   s+=lbl(66,286,'IVC',{});if(!o.cond)s+=lbl(80,84,'RAA',{s:10.5});
   s+=lbl(158,252,'TV',{a:'middle',s:10.5,c:'#6B3F3A',w:600})+lbl(266,247,'MV',{a:'middle',s:10.5,c:'#6B3F3A',w:600});
-  if(!o.cond){s+=lbl(96,222,'RCA',{a:'end',s:10,c:C.cor,w:600})+lbl(336,214,'LCx',{s:10,c:C.cor,w:600});}
+  if(!o.cond){s+=lbl(96,222,'RCA',{a:'end',s:10,c:C.cor,w:600});if(!o.kent)s+=lbl(336,214,'LCx',{s:10,c:C.cor,w:600});}
   if(!o.scar&&!o.cond)s+=lbl(228,322,'IVS',{s:10.5,a:'middle',c:'#6B3F3A',w:600});
   // conduction system
   if(o.cond){
@@ -827,6 +1094,14 @@ function fourChamber(o){
       s+='<path d="M232,326 C214,312 210,288 228,274 C250,262 296,274 294,318 C294,352 276,368 266,378" stroke="'+C.path+'" stroke-width="2.4" fill="none" stroke-dasharray="6 4" marker-end="url(#a'+id+')"/>';
       s+=lbl(354,296,'Re-entry loop',{c:C.path,w:600,s:11})+lbl(354,309,'around scar',{c:C.path,w:600,s:11})+leader(352,300,296,298);
     }
+  }
+  if(o.kent){
+    s+='<ellipse cx="196" cy="218" rx="10" ry="7" fill="#CDBB8C" stroke="#4A3430" stroke-width="1.3"/><path d="M198,224 L212,246 M212,246 C224,290 240,340 252,384" stroke="#CDBB8C" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 5"/>';
+    s+=lbl(172,214,'AV node',{a:'end',s:10.5,c:'#6B5A55',w:600});
+    s+='<path d="M317,204 L323,242" stroke="'+C.cond+'" stroke-width="6" stroke-linecap="round"/><path d="M317,204 L323,242" stroke="'+C.path+'" stroke-width="1.5" stroke-linecap="round"/><circle cx="320" cy="223" r="14" fill="none" stroke="'+C.path+'" stroke-width="2.6" class="pulse"/>';
+    s+='<path d="M322,244 C330,262 332,282 326,304" stroke="'+C.path+'" stroke-width="2.4" fill="none" marker-end="url(#a'+id+')"/>';
+    s+=lbl(346,268,'Early activation',{c:C.path,w:600,s:11})+lbl(346,281,'of the LV wall',{c:C.path,w:600,s:11})+lbl(346,294,'(delta wave)',{c:C.path,s:10.5});
+    s+=lbl(342,236,'Accessory pathway',{c:C.path,w:600,s:11})+leader(340,234,334,226);
   }
   // lead correlation tags
   (o.tags||[]).forEach(function(t){s+=tag(t[0],t[1],t[2],gstate(st,t[3]))+(t[4]?leader(t[4][0],t[4][1],t[4][2],t[4][3]):'');});
@@ -894,6 +1169,10 @@ function leadWheel(o){
   if(z==='anterior')s+='<path d="M246,176 L296,168 C326,194 342,262 326,322 C313,366 286,392 266,402 L258,392 C251,330 247,250 246,176 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="3" class="pulse"/><path d="M296,168 C326,194 342,262 326,322 L300,300 C302,250 300,210 296,168 Z" fill="url(#h'+id+')" opacity=".7"/>';
   if(z==='atria')s+='<path d="M158,112 C110,120 84,175 90,230 C94,265 106,292 118,305 C136,262 160,215 172,180 C176,150 172,128 158,112 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="3" class="pulse"/><path d="M296,128 C322,130 340,152 336,186 C334,202 322,210 312,198 L292,172 C298,156 298,142 296,128 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="3" class="pulse"/>';
   if(z==='scar')s+='<ellipse cx="270" cy="344" rx="26" ry="36" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="3" class="pulse"/>';
+  if(z==='pericardium')s+='<path d="M84,236 C72,170 112,100 170,92 L300,84 C346,120 362,230 350,322 C334,384 296,420 262,424 C206,422 124,388 92,314 C86,290 84,262 84,236 Z" fill="none" stroke="url(#h'+id+')" stroke-width="12" class="pulse"/>';
+  if(z==='ra')s+='<path d="M158,112 C110,120 84,175 90,230 C94,265 106,292 118,305 C136,262 160,215 172,180 C176,150 172,128 158,112 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="3" class="pulse"/>';
+  if(z==='rv')s+='<path d="M172,178 L246,176 C247,250 251,330 258,392 C225,398 150,365 118,305 C135,262 160,215 172,178 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="3" class="pulse"/>';
+  if(z==='kent')s+='<circle cx="308" cy="214" r="16" fill="none" stroke="'+C.path+'" stroke-width="4" class="pulse"/><circle cx="308" cy="214" r="6" fill="'+C.cond+'" stroke="#4A3430" stroke-width="2"/>';
   if(z==='conduction')s+='<circle cx="212" cy="200" r="10" fill="'+C.cond+'" stroke="#4A3430" stroke-width="2"/><circle cx="212" cy="200" r="19" fill="none" stroke="'+C.path+'" stroke-width="4" class="pulse"/>';
   s+='</g>';
   // lead arrows
@@ -908,13 +1187,53 @@ function leadWheel(o){
   s+='</svg>';return s;
 }
 
+/* ---------- right atrium opened ---------- */
+function raOpened(o){
+  var id='r',F=function(n){return 'url(#'+n+id+')';};
+  var s='<svg viewBox="0 -18 480 448" role="img" aria-label="Right atrium opened, showing the flutter circuit round the tricuspid valve and the cavotricuspid isthmus">'+defs(id);
+  s+='<path d="M128,70 L128,10 L188,10 L194,64 Z" fill="'+F('gV')+'" '+OUT+'/>';
+  s+='<path d="M110,352 L104,418 L178,418 L180,376 Z" fill="'+F('gV')+'" '+OUT+'/>';
+  s+='<path d="M120,70 C60,110 40,220 66,300 C86,356 140,384 214,386 C300,388 372,350 392,270 C410,200 380,120 320,80 C260,50 180,44 120,70 Z" fill="'+F('gA')+'" '+OUT+'/>';
+  s+='<path d="M132,82 C84,116 62,214 84,292 C102,342 148,368 214,370 C292,372 358,340 376,266 C392,202 366,130 314,94 C262,66 190,62 132,82 Z" fill="#F1DCD7" stroke="#8A5A56" stroke-width="1.1"/>';
+  // RAA
+  s+='<path d="M268,66 C296,30 360,40 368,78 C372,104 342,114 316,102 Z" fill="'+F('gA')+'" '+OUT+'/><path d="M284,66 C296,78 304,88 310,98 M300,58 C314,70 322,82 328,96 M316,54 C330,64 340,74 346,90" stroke="#8A5A56" stroke-width="1" fill="none"/>';
+  // pectinate muscles
+  var y;for(y=96;y<=330;y+=21){s+='<path d="M224,'+y+' C250,'+(y+4)+' 276,'+(y+10)+' 306,'+(y+8)+'" stroke="#C99A94" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".85"/>';}
+  // crista terminalis
+  s+='<path d="M190,64 C216,134 222,250 192,368" stroke="#B97A78" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M190,64 C216,134 222,250 192,368" stroke="#E2B7B1" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  // fossa ovalis
+  s+='<ellipse cx="100" cy="220" rx="30" ry="46" fill="#EAD0CB" stroke="#8A5A56" stroke-width="1.4"/><ellipse cx="100" cy="220" rx="22" ry="38" fill="none" stroke="#B98986" stroke-width="2"/>';
+  // tricuspid orifice
+  s+='<ellipse cx="352" cy="216" rx="34" ry="78" fill="#7A4F49" stroke="#4A3430" stroke-width="2.2"/><path d="M352,216 L336,160 M352,216 L330,230 M352,216 L342,270" stroke="#CFA29A" stroke-width="2" fill="none"/><ellipse cx="352" cy="216" rx="34" ry="78" fill="none" stroke="#C99A94" stroke-width="3" opacity=".7"/>';
+  // coronary sinus os and Eustachian ridge
+  s+='<path d="M182,356 C206,362 232,362 252,350" stroke="#C99A94" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  s+='<ellipse cx="262" cy="332" rx="15" ry="8" fill="#9DB4D4" stroke="#4A5E80" stroke-width="1.5"/>';
+  // isthmus
+  s+='<path d="M200,348 C236,350 292,332 332,292 L344,318 C300,356 244,374 202,372 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="2" class="pulse"/>';
+  s+='<path d="M214,360 C250,360 296,346 330,312" stroke="#fff" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" fill="none"/>';
+  // circuit
+  var ar=function(d){return '<path d="'+d+'" stroke="'+C.path+'" stroke-width="3" fill="none" stroke-linecap="round" marker-end="url(#a'+id+')"/>';};
+  s+=ar('M318,344 C282,368 240,376 204,366')+ar('M176,350 C108,330 68,268 74,196')+ar('M78,160 C92,112 128,86 176,82')+ar('M206,78 C262,70 320,100 322,168')+ar('M322,182 C324,236 320,282 314,312');
+  // labels
+  s+=lbl(204,6,'SVC',{s:11})+lbl(20,410,'IVC',{s:11})+lbl(280,30,'Right atrial',{s:10.5,c:'#6B5A55'})+lbl(280,42,'appendage',{s:10.5,c:'#6B5A55'});
+  s+=lbl(100,216,'Fossa',{a:'middle',s:10.5})+lbl(100,229,'ovalis',{a:'middle',s:10.5});
+  s+=lbl(404,214,'Tricuspid',{s:11,w:600})+lbl(404,227,'valve',{s:11,w:600});
+  s+=lbl(168,116,'Crista',{a:'end',s:10.5,c:'#7A3B33',w:600})+lbl(168,129,'terminalis',{a:'end',s:10.5,c:'#7A3B33',w:600});
+  s+=lbl(262,206,'Pectinate muscles',{a:'middle',s:10.5,c:'#7A3B33'});
+  s+=lbl(268,312,'CS os',{a:'middle',s:10,c:'#4A5E80',w:600});
+  s+=lbl(356,352,'Cavotricuspid',{s:11,c:C.path,w:700})+lbl(356,365,'isthmus: the',{s:11,c:C.path,w:700})+lbl(356,378,'ablation target',{s:11,c:C.path,w:700})+leader(354,356,338,336);
+  s+=lbl(10,26,'Up the septum,',{s:10,c:C.path,w:600})+lbl(10,38,'across the roof,',{s:10,c:C.path,w:600})+lbl(10,50,'down the free wall,',{s:10,c:C.path,w:600})+lbl(10,62,'then the isthmus',{s:10,c:C.path,w:600});
+  s+='</svg>';return s;
+}
+
 function figs(a,st){
   var out=[];st=st||{};
   a.fig.forEach(function(f){
-    if(f==='ant')out.push('<figure>'+anterior({art:a.art,zone:a.art==='rca'?'inferior':'anterior',st:st})+'<figcaption>Anterior view, with the coronary arteries (red), cardiac veins (blue) and each artery’s territory tinted. Hatched red marks the occlusion and the muscle it supplies. Tags show which ECG leads face each surface.</figcaption></figure>');
-    if(f==='sax')out.push('<figure>'+shortAxis({zone:a.zone,st:st})+'<figcaption>Short-axis slice through the ventricles, seen from the feet as on echo or MRI. The six chest electrodes sit on an arc round the front and left side of the chest, each “looking” at the wall nearest it. Red dots: LAD in the anterior groove, posterior descending artery below, obtuse marginal on the lateral wall.</figcaption></figure>');
-    if(f==='c4')out.push('<figure>'+fourChamber({cond:a.cond,block:a.block,atria:a.zone&&a.zone[0]==='atria',scar:a.scar,reentry:a.reentry,tags:a.tags,st:st})+'<figcaption>Four-chamber section, apex pointing down and to the viewer’s right.'+(a.cond?' Conduction system in gold.':'')+(a.zone&&a.zone[0]==='atria'?' Hatched atria show chaotic wavelets; bolts mark pulmonary-vein triggers.':'')+' Red dots in the AV grooves are the right coronary and circumflex arteries.</figcaption></figure>');
+    if(f==='ant')out.push('<figure>'+anterior({art:a.art,zone:a.az||(a.art==='rca'?'inferior':'anterior'),st:st})+'<figcaption>Anterior view, with the coronary arteries (red) and cardiac veins (blue)'+(a.art?' and each artery’s territory tinted. Hatched red marks the occlusion and the muscle it supplies.':'. Hatched red marks the affected structure.')+' Tags show which ECG leads face each surface.</figcaption></figure>');
+    if(f==='sax')out.push('<figure>'+shortAxis({zone:a.zone,st:st,peri:a.sx&&a.sx.peri,rv:a.sx&&a.sx.rv,post:a.sx&&a.sx.post})+'<figcaption>Short-axis slice through the ventricles, seen from the feet as on echo or MRI. The six chest electrodes sit on an arc round the front and left side of the chest, each “looking” at the wall nearest it. Red dots: LAD in the anterior groove, posterior descending artery below, obtuse marginal on the lateral wall.</figcaption></figure>');
+    if(f==='c4')out.push('<figure>'+fourChamber({cond:a.cond,block:a.block,atria:a.zone&&a.zone[0]==='atria',scar:a.scar,reentry:a.reentry,kent:a.kent,tags:a.tags,st:st})+'<figcaption>Four-chamber section, apex pointing down and to the viewer’s right.'+(a.cond?' Conduction system in gold.':'')+(a.zone&&a.zone[0]==='atria'?' Hatched atria show chaotic wavelets; bolts mark pulmonary-vein triggers.':'')+' Red dots in the AV grooves are the right coronary and circumflex arteries.</figcaption></figure>');
     if(f==='pla')out.push('<figure>'+posteriorLA({pv:a.pv,st:st})+'<figcaption>Posterior view of the left atrium, seen from behind the patient. The oesophagus lies directly against the posterior wall, which is why ablation there is done with care.</figcaption></figure>');
+    if(f==='ra')out.push('<figure>'+raOpened({})+'<figcaption>The right atrium opened along its free wall and viewed from the inside. Red arrows: the typical flutter circuit. Hatched: the cavotricuspid isthmus between the IVC, the coronary sinus opening (CS os) and the tricuspid valve.</figcaption></figure>');
     if(f==='wheel')out.push('<figure>'+leadWheel({st:st,zone:a.wz})+'<figcaption>Limb leads in the frontal plane over the same heart. Leads whose arrows point at the affected region show the primary change; leads pointing from the opposite side show the mirror image.</figcaption></figure>');
   });
   return out.join('');
@@ -941,6 +1260,24 @@ var LEADROWS=[
  [ {g:'Right and septal',l:['V1'],sees:'Septum and right ventricle',here:'Positive wide QRS: the wave heads towards V1, so it starts in the left ventricle (RBBB-like).'},
    {g:'aVR',l:['aVR'],sees:'The cavity of the heart from the right shoulder',here:'Dominant deflection positive, which is typical of a north-west axis.'},
    {g:'Left and inferior',l:['I','II','aVF','V5','V6'],sees:'Lateral and inferior LV walls',here:'Dominantly negative: the wave is moving away from them, up and to the right.'} ]
+ ,
+ [ {g:'Inferior',l:['II','III','aVF'],sees:'Inferior surface of the heart, under the pericardium',here:'Concave ST elevation with PR depression.'},
+   {g:'Lateral',l:['I','aVL','V5','V6'],sees:'Lateral wall and the pericardium over it',here:'ST elevation, largest in V5–V6. aVL is often flat.'},
+   {g:'Anterior',l:['V2','V3','V4'],sees:'Anterior surface',here:'ST elevation without Q waves or the hyperacute T waves of an STEMI.'},
+   {g:'aVR and V1',l:['aVR','V1'],sees:'The heart from the opposite side (right shoulder, cavity)',here:'The mirror image: ST depression and PR elevation. This is the one place reciprocal change is expected.'} ],
+ [ {g:'Inferior',l:['II','III','aVF'],sees:'The atria from below',here:'Negative saw-tooth flutter waves at about 300/min: the wave climbs the septum, away from these leads.'},
+   {g:'V1',l:['V1'],sees:'The right atrium and atrial septum',here:'Upright flutter waves, easily mistaken for P waves at twice the QRS rate.'},
+   {g:'Ventricles',l:['I','aVL','V5','V6'],sees:'The left ventricle',here:'Narrow QRS on every second flutter wave (2:1 block), exactly 150/min.'} ],
+ [ {g:'V1–V3',l:['V1','V2','V3'],sees:'Anterior septum and right ventricle',here:'Positive delta wave: the early wave heads towards these leads. T waves inverted (secondary).'},
+   {g:'High lateral',l:['I','aVL'],sees:'The high lateral wall, where the pathway lies',here:'Negative delta wave: early activation starts at the left lateral wall and travels away from these leads.'},
+   {g:'Inferior',l:['II','III','aVF'],sees:'The inferior wall',here:'Short PR and slurred start, but little delta polarity.'} ],
+ [ {g:'Lead I',l:['I'],sees:'The left side of the heart (high lateral)',here:'Deep S wave: the late wave points to the right, towards a strained right ventricle.'},
+   {g:'Lead III',l:['III'],sees:'The inferior surface, from the right',here:'Q wave and inverted T wave: the Q3T3 of right heart strain.'},
+   {g:'V1–V3',l:['V1','V2','V3'],sees:'The right ventricle and septum, which lie directly behind them',here:'T-wave inversion: the right ventricle is straining against a blocked pulmonary circulation.'},
+   {g:'Rate',l:[],sees:'All leads',here:'Sinus tachycardia is the commonest finding of all, and often the only one.'} ],
+ [ {g:'V1–V3',l:['V1','V2','V3'],sees:'The anterior wall and septum, and, looking through the heart, the posterior wall',here:'Mirror image of posterior injury: horizontal ST depression, tall broad R waves and upright T waves.'},
+   {g:'V7–V9',l:['V7','V8','V9'],sees:'The posterior wall directly (electrodes on the back)',here:'Not on a standard ECG. ST elevation here confirms a posterior STEMI.'},
+   {g:'Inferior and lateral',l:['II','III','aVF','I','aVL'],sees:'The inferior and lateral walls',here:'No change on this ECG. The circumflex or a dominant RCA can supply these walls too, so look carefully.'} ]
 ];
 function leadStates(i){
   var c=CASES[i],o={},k;
@@ -958,7 +1295,7 @@ function leadTable(i){
 /* ============================================================
    APP
    ============================================================ */
-var state={i:0,ans:[null,null,null,null,null],showAnn:true,hint:false,sel:null,view:'case'};
+var state={i:0,ans:CASES.map(function(){return null;}),showAnn:true,hint:false,sel:null,view:'case'};
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 var $stepper=document.getElementById('stepper'),$main=document.getElementById('main');
 
@@ -1063,7 +1400,7 @@ document.addEventListener('click',function(e){
   if(act==='go'){state.i=+t.getAttribute('data-i');state.view='case';state.hint=false;show();window.scrollTo(0,0);}
   else if(act==='results'){state.view='results';show();window.scrollTo(0,0);}
   else if(act==='next'){state.i=Math.min(CASES.length-1,state.i+1);state.hint=false;show();window.scrollTo(0,0);}
-  else if(act==='restart'){state.ans=[null,null,null,null,null];state.i=0;state.view='case';state.hint=false;show();window.scrollTo(0,0);}
+  else if(act==='restart'){state.ans=CASES.map(function(){return null;});state.i=0;state.view='case';state.hint=false;show();window.scrollTo(0,0);}
   else if(act==='hint'){state.hint=!state.hint;renderQuiz();}
   else if(act==='lock'){
     if(state.sel==null)return;var c=CASES[state.i];
