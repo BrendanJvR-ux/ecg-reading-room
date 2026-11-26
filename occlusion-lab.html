@@ -134,6 +134,7 @@ a{color:var(--accent)}
         <h3>Coronary dominance</h3>
         <div class="radios" id="domRad">
           <label class="on"><input type="radio" name="dom" value="right" checked>Right-dominant (about 85%)</label>
+          <label><input type="radio" name="dom" value="balanced">Co-dominant (about 7%)</label>
           <label><input type="radio" name="dom" value="left">Left-dominant (about 8%)</label>
         </div>
         <p id="domNote" style="font-size:13px;color:var(--ink-2);margin-top:8px">The right coronary artery gives off the posterior descending artery and the posterolateral branch, and feeds the inferior wall and the AV node.</p>
@@ -310,7 +311,7 @@ var ARTCOL=new THREE.Color(0xd23a30),DEADCOL=new THREE.Color(0x43394f);
 function buildTree(dom){
   BR.forEach(function(b){heart.remove(b.mesh);b.geo.dispose();b.mesh.material.dispose();});
   BR.length=0;Object.keys(BYID).forEach(function(k){delete BYID[k];});
-  var left=dom==='left',om1t=left?0.22:0.35,om2t=left?0.5:0.7,amt=left?0.6:0.34;
+  var left=dom==='left',bal=dom==='balanced',lcxDom=left||bal,om1t=left?0.22:(bal?0.28:0.35),om2t=left?0.5:(bal?0.55:0.7),amt=left?0.6:0.34;
   SEGS.forEach(function(s){if(s[0]==='lcx'&&s[3]==='11')s[2]=om1t;if(s[0]==='lcx'&&s[3]==='13')s[1]=om1t;});
 var ladG=[new V3(0.16,0.58,0.30)];
 [0.45,0.25,0.0,-0.25,-0.5,-0.75].forEach(function(y){var p=crease(y,true);if(p)ladG.push(p);});
@@ -324,7 +325,7 @@ var rcaG=[new V3(-0.24,0.62,0.26)].concat(rcaA.map(function(a){return ringPt(a[0
 var rca=mkBranch({id:'rca',name:'Right coronary artery',parent:null,t0:0,r:0.034,guides:rcaG,pick:true,grp:'rca'});
 var lm=mkBranch({id:'lm',name:'Left main',parent:null,t0:0,r:0.04,guides:[new V3(0.04,0.62,0.2),new V3(0.10,0.6,0.26),new V3(0.16,0.58,0.30)],pick:true,grp:'lad'});
 var lad=mkBranch({id:'lad',name:'Left anterior descending',parent:'lm',t0:1,r:0.032,guides:ladG,pick:true,grp:'lad'});
-var lcxG=[new V3(0.16,0.58,0.30)].concat((left?[[55,0.42],[25,0.34],[0,0.28],[-30,0.2],[-55,0.14],[-75,0.06],[-88,-0.06]]:[[55,0.42],[25,0.34],[0,0.28],[-30,0.2],[-55,0.14]]).map(function(a){return ringPt(a[0],a[1]);}));
+var lcxG=[new V3(0.16,0.58,0.30)].concat((left?[[55,0.42],[25,0.34],[0,0.28],[-30,0.2],[-55,0.14],[-75,0.06],[-88,-0.06]]:(bal?[[55,0.42],[25,0.34],[0,0.28],[-30,0.2],[-55,0.14],[-75,0.06]]:[[55,0.42],[25,0.34],[0,0.28],[-30,0.2],[-55,0.14]])).map(function(a){return ringPt(a[0],a[1]);}));
 var lcx=mkBranch({id:'lcx',name:'Left circumflex',parent:'lm',t0:1,r:0.03,guides:lcxG,pick:true,grp:'lcx'});
 mkBranch({id:'d1',name:'First diagonal',parent:'lad',t0:0.22,r:0.02,guides:[at(lad,0.22),lvPt(20,0.28),lvPt(32,0.05),lvPt(40,-0.25),lvPt(45,-0.5)],pick:true,grp:'lad'});
 mkBranch({id:'d2',name:'Second diagonal',parent:'lad',t0:0.5,r:0.018,guides:[at(lad,0.5),lvPt(12,-0.1),lvPt(28,-0.35),lvPt(38,-0.62)],pick:true,grp:'lad'});
@@ -333,10 +334,10 @@ mkBranch({id:'om1',name:'Obtuse marginal 1',parent:'lcx',t0:om1t,r:0.02,guides:[
 if(left)mkBranch({id:'ramus',name:'Ramus intermedius',parent:'lcx',t0:0.15,r:0.019,guides:[at(lcx,0.15),lvPt(52,0.3),lvPt(60,0.05),lvPt(68,-0.2),lvPt(76,-0.45)],pick:true,grp:'lcx'});
 mkBranch({id:'om2',name:'Obtuse marginal 2',parent:'lcx',t0:om2t,r:0.017,guides:[at(lcx,om2t),lvPt(125,0.1),lvPt(130,-0.15),lvPt(135,-0.4)],pick:true,grp:'lcx'});
 mkBranch({id:'am',name:'Acute marginal (RV branch)',parent:'rca',t0:amt,r:0.02,guides:[at(rca,amt),rvPt(-95,0.12),rvPt(-80,-0.2),rvPt(-55,-0.5),rvPt(-30,-0.72),rvPt(-5,-0.78)],pick:true,grp:'rca'});
-var domB=left?lcx:rca,domG=left?'lcx':'rca';
+var domB=left?lcx:rca,domG=left?'lcx':'rca',plvB=lcxDom?lcx:rca,plvG=lcxDom?'lcx':'rca';
 var pda=mkBranch({id:'pda',name:'Posterior descending artery',parent:domB.id,t0:0.94,r:0.024,guides:[at(domB,0.94)].concat(pdaG),pick:true,grp:domG});
 [['sp1',0.3],['sp2',0.6]].forEach(function(s){var p=at(pda,s[1]);mkBranch({id:s[0],name:'Septal perforator (PDA)',parent:'pda',t0:s[1],r:0.012,guides:[p,p.clone().add(new V3(0.06,-0.02,0.2)),p.clone().add(new V3(0.1,-0.06,0.38))],pick:false,grp:domG,septal:true});});
-mkBranch({id:'plv',name:'Posterolateral branch',parent:domB.id,t0:1,r:0.02,guides:(left?[at(domB,1.0)]:[at(domB,1.0),ringPt(290,-0.04)]).concat([lvPt(170,-0.05),lvPt(155,-0.3),lvPt(142,-0.52)]),pick:true,grp:domG});
+mkBranch({id:'plv',name:'Posterolateral branch',parent:plvB.id,t0:1,r:0.02,guides:(lcxDom?[at(plvB,1.0)]:[at(plvB,1.0),ringPt(290,-0.04)]).concat([lvPt(170,-0.05),lvPt(155,-0.3),lvPt(142,-0.52)]),pick:true,grp:plvG});
 
 BR.forEach(function(b){
   var tubSeg=70,g=new THREE.TubeGeometry(b.curve,tubSeg,b.r,10,false);
@@ -610,14 +611,14 @@ function blockSegment(n){
 }
 
 var segsEl=document.getElementById('segs');
-function segDisp(n){if(S.dom==='left'){if(n==='4')return '15';if(n==='14')return '16';}return (n==='12b'||n==='12c')?'12':n;}
+function segDisp(n){if(S.dom==='left'){if(n==='4')return '15';if(n==='14')return '16';}if(S.dom==='balanced'&&n==='14')return '16';return (n==='12b'||n==='12c')?'12':n;}
 function renderChips(){
-  var L=S.dom==='left';
-  var groups=[['Right coronary','rca',L?['1','2','3','RV']:['1','2','3','4','14','RV']],['Left main and LAD','lad',['5','6','7','8','9','10']],['Circumflex','lcx',L?['11','13','12','12b','12c','4','14']:['11','13','12','12b']]];
+  var L=S.dom==='left',B=S.dom==='balanced';
+  var groups=[['Right coronary','rca',L?['1','2','3','RV']:(B?['1','2','3','4','RV']:['1','2','3','4','14','RV'])],['Left main and LAD','lad',['5','6','7','8','9','10']],['Circumflex','lcx',L?['11','13','12','12b','12c','4','14']:(B?['11','13','12','12b','14']:['11','13','12','12b'])]];
   var h='';
   groups.forEach(function(g){
     h+='<div class="seg-group"><span class="lab-g">'+g[0]+'</span>';
-    g[2].forEach(function(n){var s=SEGS.filter(function(x){return x[3]===n;})[0];h+='<button class="chip" data-chip="'+n+'"><i>'+segDisp(n)+'</i>'+s[4]+(L&&(n==='4'||n==='14')?' (LCx)':'')+'</button>';});
+    g[2].forEach(function(n){var s=SEGS.filter(function(x){return x[3]===n;})[0];h+='<button class="chip" data-chip="'+n+'"><i>'+segDisp(n)+'</i>'+s[4]+((L&&(n==='4'||n==='14'))||(B&&n==='14')?' (LCx)':'')+'</button>';});
     h+='</div>';
   });
   segsEl.innerHTML=h;
@@ -641,6 +642,12 @@ var CLINL={
  pda:['Inferior STEMI from the circumflex system','Here the posterior descending artery arises from the circumflex, so the inferior wall and posterior septum depend on the left coronary. Expect ST elevation in II, III and aVF.'],
  plv:['Inferior and posterolateral involvement (circumflex system)','The posterolateral branch comes from the circumflex in this heart. A block affects the posterior and inferolateral wall: look for ST depression in V1\u2013V3 and record V7\u2013V9.'],
  lcx:['Large circumflex territory: lateral, posterior and inferior wall','In a left-dominant heart the circumflex also feeds the inferior wall and the posterior septum, so a proximal block (before the marginal branches) gives ST elevation in the inferior leads and in the lateral leads (I, aVL, V5\u2013V6), with ST depression in V1\u2013V3 from the posterior wall, and a large area is at risk. A block beyond the marginals spares the lateral wall. The AV nodal artery also comes from here.']
+};
+var CLINB={
+ rca:['Inferior and right ventricular STEMI','In a co-dominant (balanced) heart the RCA gives the posterior descending artery and the AV nodal artery but not the posterolateral branch. A proximal block infarcts the inferior wall and posterior septum and often the right ventricle.'],
+ pda:['Inferior STEMI','The posterior descending artery arises from the RCA and supplies the inferior wall and the posterior third of the septum. Expect ST elevation in II, III and aVF.'],
+ plv:['Posterolateral involvement (circumflex branch)','In a balanced heart the posterolateral branch comes from the circumflex. A block affects the posterior and inferolateral wall: look for ST depression in V1\u2013V3 and record V7\u2013V9.'],
+ lcx:['Lateral and posterolateral STEMI','In a balanced heart the circumflex supplies the lateral wall and the posterolateral branch, but not the inferior wall, so a proximal block gives lateral ST elevation (I, aVL, V5\u2013V6) with posterior ST depression in V1\u2013V3, and inferior ST changes are usually small.']
 };
 function leadList(vals,test){
   var out=[];for(var l=0;l<12;l++)if(test(vals[l]))out.push(LEADS[l]);
@@ -671,7 +678,7 @@ function updateText(cnt){
   var side=[];
   var segs=[];for(var n=1;n<=17;n++)if(segTotals[n]&&cnt[n]/segTotals[n]>=0.5)segs.push(n);
   f2.textContent=segs.length?'The downstream muscle (segments '+segs.join(', ')+' on the map) loses its blood supply. Injured muscle leaves a current flowing from healthy tissue towards it, so leads that face the area see ST elevation, and leads on the opposite side see the mirror image as ST depression.':'The branch feeds a small area, so little muscle is starved and the ECG barely changes.';
-  var cl=(S.dom==='left'&&CLINL[o.b])?CLINL[o.b]:CLIN[o.b];f3.textContent=cl?cl[0]+'. '+cl[1]:'';
+  var cl=(S.dom==='left'&&CLINL[o.b])?CLINL[o.b]:((S.dom==='balanced'&&CLINB[o.b])?CLINB[o.b]:CLIN[o.b]);f3.textContent=cl?cl[0]+'. '+cl[1]:'';
 }
 function updateExtra(){
   var ex=document.getElementById('extra'),nm=['V7','V8','V9','V4R'],h='';
@@ -772,7 +779,7 @@ function updateLabels(){
 document.querySelectorAll('input[name=dom]').forEach(function(r){r.addEventListener('change',function(){
   S.dom=r.value;document.querySelectorAll('#domRad label').forEach(function(l){l.classList.toggle('on',l.firstChild.checked);});
   buildTree(S.dom);rebuildOwnership();renderChips();
-  document.getElementById('domNote').textContent=S.dom==='left'?'The circumflex wraps round to the crux and gives off the posterior descending artery and the posterolateral branch. The right coronary artery is short and mainly feeds the right ventricle. The AV nodal artery comes from the circumflex.':'The right coronary artery gives off the posterior descending artery and the posterolateral branch, and feeds the inferior wall and the AV node.';
+  var DN={balanced:'Both arteries reach the crux. The RCA gives the posterior descending artery and the AV nodal artery; the circumflex gives the posterolateral branch. Neither dominates the inferior wall.',left:'The circumflex wraps round to the crux and gives off the posterior descending artery and the posterolateral branch. The right coronary artery is short and mainly feeds the right ventricle. The AV nodal artery comes from the circumflex.',right:'The right coronary artery gives off the posterior descending artery and the posterolateral branch, and feeds the inferior wall and the AV node.'};document.getElementById('domNote').textContent=DN[S.dom];
   dirty=true;});});
 document.getElementById('stageSl').addEventListener('input',function(e){S.stage=e.target.value/100;document.getElementById('stageLbl').textContent=stageName(S.stage);dirty=true;});
 document.getElementById('hr').addEventListener('input',function(e){S.hr=+e.target.value;document.getElementById('hrv').textContent=S.hr;dirty=true;});

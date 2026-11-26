@@ -61,6 +61,30 @@ header.top p{color:var(--ink-2);max-width:56ch}
 .ecg-box{position:relative;min-width:940px;width:100%}
 .ecg-box canvas{display:block;width:100%}
 .ecg-box .ov{position:absolute;left:0;top:0}
+.glbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.glhint{font-size:12.5px;color:var(--ink-2)}
+.mg{margin-top:22px}
+.mgnote{font-size:13px;color:var(--ink-2);margin-bottom:10px;max-width:80ch}
+.mgclock{font:500 13px var(--f-mono);background:var(--surface-2);display:inline-block;padding:6px 10px;border-radius:6px;margin-bottom:10px}
+.mgclock span{color:var(--ink-2)}
+.mgstep{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.mgstep.ok{border-left:4px solid var(--ok)}
+.mgstep.bad{border-left:4px solid var(--alert)}
+.mgstep.cur{border-left:4px solid var(--accent)}
+.mgwhen{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.mgq{font-weight:500;margin-bottom:8px}
+.mgopts{display:grid;gap:8px}
+.mgopt{text-align:left;font:400 14.5px var(--f-body);padding:10px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:6px;cursor:pointer}
+.mgopt:hover{border-color:var(--accent)}
+.mgpick{font-size:14.5px;margin-bottom:4px}
+.mgv{font:600 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;margin-left:6px}
+.mgstep.ok .mgv{color:var(--ok)} .mgstep.bad .mgv{color:var(--alert)}
+.mgwhy{font-size:14px;color:var(--ink-2);margin:6px 0 8px}
+.mgrec{background:var(--surface-2);border-radius:6px;padding:9px 12px;font-size:13.5px}
+.mgsrc{font:12px var(--f-mono);color:var(--ink-2);display:block;margin:2px 0 4px}
+.mgout{font-size:14px;margin-top:8px;font-style:italic}
+.mgsum{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.mgsum p{margin:6px 0 10px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
 .sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .checklist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
@@ -123,6 +147,7 @@ ul.tight{margin:0;padding-left:20px;display:grid;gap:6px}
     </div>
     <p>Read the 12-lead, commit to a diagnosis, then see the systematic read and an anatomical plate showing where the pathology sits. Or <a href="occlusion-lab.html" style="color:var(--accent)">block an artery in the 3D Occlusion Lab</a> and watch the ECG change.</p>
   </header>
+  <div class="glbar" role="group" aria-label="Interactive management mode"><span class="eyebrow">Interactive management</span><button class="btn" data-gl="off" aria-pressed="true">Off</button><button class="btn" data-gl="aha" aria-pressed="false">AHA/ACC guidelines</button><button class="btn" data-gl="esc" aria-pressed="false">ESC guidelines</button><span class="glhint">Turn it on to manage each patient after you diagnose them.</span></div>
   <nav class="stepper" id="stepper" aria-label="Cases"></nav>
   <main id="main"></main>
 </div>
@@ -775,7 +800,7 @@ function drawOverlay(ov,geo,idx,show){
   var dpr=window.devicePixelRatio||1;
   ov.width=Math.round(geo.w*dpr);ov.height=Math.round(geo.h*dpr);ov.style.width=geo.w+'px';ov.style.height=geo.h+'px';
   var ctx=ov.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  var mm=geo.mm,d=dataFor(idx),c=CASES[idx],revealed=!!state.ans[idx];
+  var mm=geo.mm,d=curData(idx),c=CASES[idx],revealed=!!state.ans[idx]&&!(state.useAlt[idx]&&state.alt[idx]);
   function base(r){return (TOP+r*ROWH+ROWH*0.58)*mm;}
   if(revealed&&show){
     var cols={r:['rgba(200,40,30,0.95)','rgba(224,60,40,0.10)'],b:['rgba(31,95,168,0.95)','rgba(31,95,168,0.09)']};
@@ -1240,6 +1265,522 @@ function figs(a,st){
 }
 
 
+
+/* ============================================================
+   MANAGEMENT SCENARIOS (interactive mode)
+   Each step: when, q, opts [text, why, minutes], ans (index of the correct
+   option, or {aha,esc}), rec {aha,esc} and src {aha,esc}. Correct option is
+   written first and the order is shuffled on screen.
+   Paraphrased from the named guidelines; check the full text before relying on it.
+   ============================================================ */
+var SRC={
+  acsA:'2025 ACC/AHA/ACEP/NAEMSP/SCAI acute coronary syndromes guideline',
+  acsE:'2023 ESC acute coronary syndromes guidelines',
+  afA:'2023 ACC/AHA/ACCP/HRS atrial fibrillation guideline',
+  afE:'2024 ESC/EACTS atrial fibrillation guidelines',
+  brA:'2025 AHA adult advanced life support (bradycardia algorithm) and 2018 ACC/AHA/HRS bradycardia guideline',
+  brE:'2021 ESC cardiac pacing and CRT guidelines (emergency drug doses follow the ERC resuscitation guideline)',
+  vtA:'2025 AHA adult advanced life support (tachycardia algorithm) and 2017 AHA/ACC/HRS ventricular arrhythmia guideline',
+  vtE:'2022 ESC ventricular arrhythmias and sudden cardiac death guidelines',
+  periA:'No dedicated AHA/ACC pericarditis guideline: the 2025 ESC guideline is shown',
+  periE:'2025 ESC myocarditis and pericarditis guidelines',
+  svtA:'2015 ACC/AHA/HRS supraventricular tachycardia guideline (with the 2023 AF guideline)',
+  svtE:'2019 ESC supraventricular tachycardia guidelines (with the 2024 AF guidelines)',
+  peA:'2026 AHA/ACC acute pulmonary embolism guideline',
+  peE:'2019 ESC acute pulmonary embolism guidelines'
+};
+var MG={
+inf:{
+  clock:{base:{aha:30,esc:20},target:{aha:['First medical contact to device',90],esc:['STEMI diagnosis to wire crossing',60]}},
+  steps:[
+  {when:'First 10 minutes, ED with a 24-hour cath lab',clk:true,
+   q:'He arrives with 45 minutes of crushing pain. The ECG above was recorded on arrival. What do you do now?',
+   opts:[
+    ['Diagnose STEMI from the ECG, activate the cath lab for primary PCI, and give aspirin while he is monitored','STEMI is diagnosed from the ECG and the history. Reperfusion should not wait for a troponin result.',8],
+    ['Wait for the first troponin before deciding','A troponin result takes too long. Waiting adds avoidable delay.',45],
+    ['Repeat the ECG in 30 minutes to see if it evolves','Serial ECGs help when the first one is non-diagnostic. This one already meets criteria and he is still in pain.',30],
+    ['Give a thrombolytic here because it is quicker than the cath lab','Primary PCI is preferred when it can be done within the target times. Fibrinolysis is for when it cannot.',15]],
+   ans:0,
+   rec:{aha:'Record and read the ECG within 10 minutes of first medical contact and activate the STEMI pathway on the ECG alone. Primary PCI is the preferred strategy when first medical contact to device can be 90 minutes or less (120 minutes or less if transfer is needed).',
+        esc:'ECG within 10 minutes of first medical contact and an immediate invasive strategy for STEMI. Primary PCI is preferred when the expected time from STEMI diagnosis to wire crossing is 120 minutes or less, with a target of 60 minutes or less in a PCI centre.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'The cath lab is activated. He chews aspirin and is on the monitor with defibrillator pads.'},
+  {when:'Before the cath lab',clk:true,
+   q:'BP 104/66, HR 54, SpO₂ 97% on air, chest clear, JVP not raised, pain 8/10. What else do you do before the lab?',
+   opts:[
+    ['Record right-sided leads (V4R), give aspirin, a potent P2Y12 inhibitor per local protocol and heparin, treat pain with titrated IV analgesia, and hold nitrates until RV infarction is excluded','Inferior STEMI with a slow rate raises the chance of right ventricular infarction, where nitrates can drop the preload and cause shock.',7],
+    ['Start an IV nitroglycerin infusion and give IV furosemide','Nitrates and diuretics lower preload. Both are risky in inferior MI with possible RV involvement and a slow heart rate.',12],
+    ['Give IV metoprolol to slow the heart and ease the pain','His rate is already 54. Early IV beta-blockade is harmful with bradycardia, AV block or a risk of shock.',15],
+    ['Give high-flow oxygen to everyone with chest pain','Oxygen is for SpO₂ below 90%. Routine oxygen at normal saturation is not recommended.',8]],
+   ans:0,
+   rec:{aha:'Aspirin loading, ticagrelor or prasugrel in preference to clopidogrel for patients going to PCI, anticoagulation in the lab, and oxygen only if SpO₂ is below 90%. Avoid nitrates with suspected RV infarction or hypotension. Right-sided leads are part of the work-up of inferior STEMI.',
+        esc:'Aspirin 150–300 mg orally with a potent P2Y12 inhibitor (prasugrel or ticagrelor), parenteral anticoagulation during PCI and oxygen only if SpO₂ is below 90%. Additional leads (V3R, V4R, V7–V9) are used when the standard leads are not enough.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'V4R shows 1.5 mm of ST elevation. Nitrates are held and he is taken to the lab.'},
+  {when:'While the lab is being prepared',clk:true,
+   q:'He becomes grey and sweaty. BP 76/44, HR 38, and the monitor shows complete heart block. V4R shows ST elevation. What next?',
+   opts:[
+    ['Give a fluid bolus for the right ventricular infarct, atropine for the bradycardia, temporary pacing if it persists, and go straight to primary PCI','RV infarction is preload dependent. Treat the bradycardia and keep going towards reperfusion, which also restores conduction.',10],
+    ['Give sublingual nitroglycerin for the pain','Nitrates would make the hypotension worse in RV infarction.',15],
+    ['Give IV furosemide to offload the right heart','Diuretics are harmful when the RV is infarcted and the patient depends on his preload.',15],
+    ['Give an IV beta-blocker for presumed arrhythmia','The problem is a slow rhythm with AV block. A beta-blocker would worsen it.',15]],
+   ans:0,
+   rec:{aha:'For symptomatic bradycardia the ACLS algorithm gives atropine first and pacing or a catecholamine infusion if it fails. In RV infarction support the preload and proceed to reperfusion.',
+        esc:'Treat haemodynamically significant bradycardia in inferior MI with atropine and pacing while proceeding to reperfusion. A permanent pacemaker is considered only if high-degree AV block persists, with a waiting period (up to 5 days) because it often resolves.'},
+   src:{aha:SRC.acsA+'; '+SRC.brA,esc:SRC.acsE},
+   out:'His pressure comes up with fluid and atropine. He goes to the lab with pacing pads on.'},
+  {when:'After primary PCI',
+   q:'Primary PCI reopens a mid-RCA occlusion. An hour later the ST elevation has fallen by about 80% and the heart block has resolved. What should the discharge plan include?',
+   opts:[
+    ['Aspirin plus ticagrelor or prasugrel for 12 months, a high-intensity statin, an ACE inhibitor or ARB if indicated, and cardiac rehabilitation','Dual antiplatelet therapy for at least 12 months and a high-intensity statin are standard after ACS treated with PCI (unless bleeding risk is high).',5],
+    ['Aspirin alone because the artery is open','Stopping the P2Y12 inhibitor early raises the risk of stent thrombosis and recurrent events.',5],
+    ['Clopidogrel alone for six weeks','A potent dual antiplatelet regimen is recommended after STEMI treated with PCI.',5],
+    ['No cholesterol treatment if his LDL is not high','High-intensity statins are recommended for everyone after ACS, whatever the starting LDL.',5]],
+   ans:0,
+   rec:{aha:'Dual antiplatelet therapy with aspirin and an oral P2Y12 inhibitor for at least 12 months by default when bleeding risk is not high, a high-intensity statin for all patients with ACS, and the radial route preferred for PCI.',
+        esc:'Dual antiplatelet therapy for 12 months (shortened only for high bleeding risk), a high-intensity statin with further LDL lowering to reach targets, and cardiac rehabilitation.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   ecg:'reperf',out:'The repeat ECG shows the ST segments back close to the baseline.'}
+  ],
+  ecgs:{reperf:function(c){return reperfDef(c,true);}}
+},
+af:{
+  steps:[
+  {when:'In the emergency department',
+   q:'She is alert, BP 128/78, HR 118 and irregular. She has had palpitations for 6 hours. What is the best first approach?',
+   opts:[
+    ['Check for instability, monitor, send bloods (including thyroid and electrolytes), start rate control with a beta-blocker or diltiazem, assess stroke risk and look for triggers','She is stable, so the priorities are rate control, stroke prevention and finding the cause (alcohol, thyroid disease, infection).',10],
+    ['Give IV amiodarone to cardiovert her now, without anticoagulation','Cardioversion, whether electrical or by drugs, carries a stroke risk and needs the anticoagulation question settled first.',10],
+    ['Perform immediate synchronised DC cardioversion','Immediate cardioversion is for instability (shock, ischaemia, acute heart failure). She is stable.',10],
+    ['Give IV metoprolol and IV verapamil together','Combining a beta-blocker and a calcium channel blocker risks profound bradycardia and hypotension.',10]],
+   ans:0,
+   rec:{aha:'Synchronised cardioversion for AF with haemodynamic instability. In stable patients, rate control with a beta-blocker or a non-dihydropyridine calcium channel blocker (when LVEF is preserved), anticoagulation by stroke risk, and treatment of reversible triggers.',
+        esc:'The AF-CARE pathway: Comorbidity and risk factor management (including reducing alcohol), Avoid stroke, Reduce symptoms by rate and rhythm control, and Evaluate. Beta-blockers, digoxin, or diltiazem/verapamil (LVEF above 40%) are options for rate control.'},
+   src:{aha:SRC.afA,esc:SRC.afE},
+   out:'Her rate settles to about 95 on a beta-blocker. TSH is normal. She drinks about three glasses of wine most evenings.'},
+  {when:'Stroke prevention',
+   q:'She is 72, female and hypertensive. Which approach to anticoagulation is right?',
+   opts:[
+    ['Start a DOAC (apixaban, rivaroxaban, edoxaban or dabigatran): her stroke risk score is above the threshold','Age 65–74 plus hypertension (plus female sex in CHA₂DS₂-VASc) puts her above the threshold. DOACs are preferred over warfarin.',5],
+    ['Start warfarin as first choice','DOACs are preferred over vitamin K antagonists unless she has a mechanical valve or moderate-to-severe mitral stenosis.',5],
+    ['Give aspirin alone','Aspirin is not an effective or safe alternative for stroke prevention in AF.',5],
+    ['No anticoagulation, because the AF began only 6 hours ago','Stroke risk depends on her risk profile, not how long this episode has lasted.',5]],
+   ans:0,
+   rec:{aha:'CHA₂DS₂-VASc of 2 or more in men, or 3 or more in women, is a strong indication for oral anticoagulation. DOACs are recommended over warfarin in eligible patients. She scores 3.',
+        esc:'CHA₂DS₂-VA (no sex category): anticoagulation is recommended at a score of 2 or more and should be considered at 1. DOACs are preferred over vitamin K antagonists, and antiplatelet therapy is not an alternative. She scores 2.'},
+   src:{aha:SRC.afA,esc:SRC.afE},
+   out:'She starts a DOAC.'},
+  {when:'Still symptomatic',
+   q:'Despite rate control she is breathless on walking. The AF began 8 hours ago and anticoagulation has been started. What next?',
+   opts:[
+    ['Offer cardioversion (electrical or pharmacological) with anticoagulation in place, and continue the anticoagulant for at least 4 weeks afterwards','A rhythm-control strategy helps symptoms. Cardioversion needs anticoagulation around it, and the DOAC continues afterwards according to her risk.',10],
+    ['Cardiovert and stop the anticoagulant straight after the shock','Atrial stunning after cardioversion raises stroke risk for weeks, and her long-term risk remains.',10],
+    ['Add digoxin and a second rate-control drug, and never attempt rhythm control','Rhythm control is a recognised option for symptoms, and early cardioversion is reasonable at this stage.',10],
+    ['Do nothing: AF is harmless once the rate is below 110','Persistent symptoms are an indication to consider rhythm control.',10]],
+   ans:0,
+   rec:{aha:'Cardioversion is reasonable for symptomatic AF, with anticoagulation before (unless the AF is clearly under 48 hours with low risk) and for at least 4 weeks afterwards, and long-term according to stroke risk.',
+        esc:'Early cardioversion is an option when AF is recent (the guideline now uses a 24-hour window for early cardioversion), with anticoagulation around the procedure. Rhythm control is considered in all suitable patients to reduce symptoms.'},
+   src:{aha:SRC.afA,esc:SRC.afE},
+   ecg:'sinus',out:'She is cardioverted to sinus rhythm and feels much better.'}
+  ],
+  ecgs:{sinus:function(c){return sinusDef(0.8,1201);}}
+},
+ant:{
+  clock:{base:{aha:0,esc:0},target:{aha:['Door to needle (fibrinolysis)',30],esc:['STEMI diagnosis to fibrinolysis',10]}},
+  steps:[
+  {when:'Hospital without a cath lab',clk:true,
+   q:'He has had 70 minutes of pain and has the ECG above. The nearest PCI centre is about 150 minutes away. He has no contraindication to fibrinolysis. What is your plan?',
+   opts:[
+    ['Give fibrinolysis now, then transfer him to the PCI centre','When primary PCI cannot be done within 120 minutes, fibrinolysis early after symptom onset is the right reperfusion strategy, with transfer afterwards.',5],
+    ['Transfer for primary PCI and give no reperfusion treatment until he arrives','A 150-minute delay is beyond the 120-minute threshold. Muscle is lost every minute.',60],
+    ['Wait for the troponin and an echo first','Neither changes the need for immediate reperfusion.',45],
+    ['Admit and arrange angiography in the morning','STEMI needs reperfusion now, not an elective strategy.',90]],
+   ans:0,
+   rec:{aha:'When first medical contact to device cannot be within 120 minutes, give fibrinolysis within 30 minutes of arrival (symptom onset under 12 hours, no contraindication), then transfer for angiography.',
+        esc:'If primary PCI cannot be performed within 120 minutes of diagnosis, give fibrinolysis, starting within 10 minutes of diagnosis, and transfer to a PCI centre.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'He is screened for contraindications and consents to fibrinolysis.'},
+  {when:'Adjunct drugs',clk:true,
+   q:'Which antithrombotic regimen goes with the fibrinolytic?',
+   opts:[
+    ['Aspirin, clopidogrel and an anticoagulant (enoxaparin or heparin)','This is the standard adjunct regimen with fibrinolysis.',5],
+    ['Aspirin, ticagrelor and bivalirudin','Ticagrelor and prasugrel are not recommended with fibrinolysis. Clopidogrel is.',8],
+    ['Aspirin alone','Under-treats the patient. A P2Y12 inhibitor and an anticoagulant reduce reinfarction.',8],
+    ['Warfarin','Too slow and not used in the acute setting.',8]],
+   ans:0,
+   rec:{aha:'With fibrinolysis give aspirin, clopidogrel and an anticoagulant. Ticagrelor and prasugrel are for patients undergoing PCI.',
+        esc:'With fibrinolysis give aspirin, clopidogrel and an anticoagulant (enoxaparin preferred, or heparin).'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'The lytic is given and he is monitored for reperfusion.'},
+  {when:'90 minutes after the lytic',
+   q:'He still has pain and the ST elevation has fallen by only 20%. What now?',
+   opts:[
+    ['Rescue PCI: transfer him immediately for angiography','Failed reperfusion (under about 50% ST resolution at 60–90 minutes, or ongoing pain) needs rescue PCI.',5],
+    ['Give a second dose of the lytic','Repeat fibrinolysis is not recommended.',10],
+    ['Observe for another six hours','A persistent occlusion means muscle loss continues.',20],
+    ['Start an IV beta-blocker and wait','This does not reopen the artery.',10]],
+   ans:0,
+   rec:{aha:'Rescue PCI for failed fibrinolysis, and urgent transfer for heart failure or shock. After successful lysis, angiography within 2–24 hours.',
+        esc:'Rescue PCI if ST resolution is under 50% at 60–90 minutes or there is instability or ongoing pain. After successful lysis, routine angiography 2–24 hours later.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   ecg:'reperf',out:'At angiography the LAD is occluded. It is opened and stented. The repeat ECG shows the ST elevation resolving.'},
+  {when:'Day 3',
+   q:'The echo shows an LVEF of 35% with an akinetic apex. Which plan is right?',
+   opts:[
+    ['Start an ACE inhibitor or ARB (or ARNI), a beta-blocker, a mineralocorticoid antagonist, a high-intensity statin and dual antiplatelet therapy, and reassess the LVEF at least 40 days after the infarct before any ICD decision','Heart-failure therapy is indicated after MI with an LVEF of 40% or less. Function may recover, so an ICD decision waits until about 40 days after the infarct and 3 months of optimal therapy.',5],
+    ['Implant an ICD before discharge','An ICD is not implanted in the first 40 days after MI unless there is another indication.',5],
+    ['Stop the heart-failure drugs once the artery is open','The reduced LVEF still needs treatment: it lowers the risk of remodelling and death.',5],
+    ['Anticoagulate everyone with a low LVEF for life','Anticoagulation is not routine. An echo-detected LV thrombus would be a separate indication.',5]],
+   ans:0,
+   rec:{aha:'Guideline-directed medical therapy after MI with an LVEF of 40% or less. Consider a primary-prevention ICD at least 40 days after MI and after at least 3 months of optimal therapy if the LVEF is 35% or less.',
+        esc:'ACE inhibitor or ARB, beta-blocker and mineralocorticoid antagonist for an LVEF of 40% or less. Reassess LVEF at 6–12 weeks and consider an ICD at least 40 days after MI if it is 35% or less despite 3 months of optimal therapy.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'He is discharged on therapy with an echo planned at 6 weeks.'}
+  ],
+  ecgs:{reperf:function(c){return reperfDef(c,true);}}
+},
+chb:{
+  steps:[
+  {when:'On arrival',
+   q:'HR 34, BP 86/50, two syncopal episodes, a wide-complex escape rhythm with complete AV dissociation. What is your first drug and plan?',
+   opts:[
+    ['Atropine IV with pacing pads on and a plan for pacing if it does not work','Atropine is the first drug for symptomatic bradycardia while you prepare for pacing. It often fails in infranodal block.',5],
+    ['Start a beta-blocker infusion','This would slow the rhythm further.',10],
+    ['Wait and observe because she is conscious','Syncope, hypotension and a rate of 34 are unstable features.',20],
+    ['Give adenosine','Adenosine is for tachycardias and would worsen the block.',10]],
+   ans:0,
+   rec:{aha:'In symptomatic bradycardia with a pulse, look for and treat causes, give atropine as first-line therapy (1 mg IV, repeated every 3–5 minutes), and if it is ineffective use transcutaneous pacing and/or a dopamine or epinephrine infusion.',
+        esc:'The ESC pacing guideline is about long-term pacing. Emergency doses follow the ERC resuscitation guideline: atropine 500 micrograms IV, repeated to a maximum of 3 mg, then pacing or an adrenaline infusion. The principle is the same: treat unstable high-degree block with drugs and pace early.'},
+   src:{aha:SRC.brA,esc:SRC.brE},
+   out:'Atropine has no effect. The rate stays at 33 and her BP falls to 78/42.'},
+  {when:'Atropine has failed',
+   q:'BP 78/42, HR 33. What do you do now?',
+   opts:[
+    ['Transcutaneous pacing with analgesia and sedation, and/or an epinephrine or dopamine infusion, as a bridge to transvenous pacing','This is the standard next step when atropine fails in unstable high-degree AV block.',5],
+    ['Repeat atropine and keep waiting','Atropine rarely works in infranodal block. More doses only delay pacing.',15],
+    ['Give a large fluid bolus only','The problem is the rate, not the volume.',15],
+    ['Start IV amiodarone','Amiodarone slows conduction and would worsen the block.',10]],
+   ans:0,
+   rec:{aha:'If atropine is ineffective, use transcutaneous pacing and/or a dopamine or epinephrine infusion, and prepare for transvenous pacing.',
+        esc:'Pace temporarily when the patient is unstable and drug therapy fails. Pacing, transcutaneous initially, is a bridge to a transvenous wire or to permanent pacing.'},
+   src:{aha:SRC.brA,esc:SRC.brE},
+   ecg:'paced',out:'The pacing pads capture. The ECG shows pacing spikes, wide paced QRS complexes at 70/min, and her own P waves still firing at 88/min.'},
+  {when:'Definitive treatment',
+   q:'Her potassium, calcium and TSH are normal, her troponin is negative, and no drug explains the block. What is the definitive treatment?',
+   opts:[
+    ['A permanent pacemaker (dual-chamber)','Complete heart block with syncope and no reversible cause is a clear indication for permanent pacing.',5],
+    ['Stop her amlodipine and review in three months','Amlodipine does not cause complete heart block. Waiting risks another syncope or sudden death.',5],
+    ['Implant a loop recorder and decide later','The block is already documented. More monitoring is unnecessary.',5],
+    ['Implant an ICD','An ICD treats ventricular arrhythmias. It does not treat bradycardia.',5]],
+   ans:0,
+   rec:{aha:'Permanent pacing is recommended for symptomatic third-degree AV block that is not caused by a reversible or physiological factor.',
+        esc:'Permanent pacing is indicated for AV block of this type once reversible causes are excluded, with imaging to look for structural heart disease. Conduction system pacing is emerging as an option.'},
+   src:{aha:SRC.brA,esc:SRC.brE},
+   out:'She has a pacemaker implanted and recovers.'}
+  ],
+  ecgs:{paced:function(c){return {seed:1301,build:chbPacedBuild,mods:{}};}}
+},
+vt:{
+  steps:[
+  {when:'On arrival',
+   q:'The rhythm is a regular wide-complex tachycardia at 172/min. BP 96/62, breathless, anterior MI four years ago, LVEF about 30%. What now?',
+   opts:[
+    ['Sedate him and give synchronised DC cardioversion with a defibrillator ready','He has adverse features (hypotension, breathlessness) and structural heart disease. Synchronised cardioversion is the right treatment.',5],
+    ['Give IV verapamil','Verapamil can cause collapse in VT and with an LVEF of 30%. Never give it to a wide-complex tachycardia of unknown origin.',10],
+    ['Give IV adenosine, assuming it is SVT','With known structural heart disease, VT is by far the likelier diagnosis. Treat it as VT.',10],
+    ['Give amiodarone 300 mg and watch for 20 minutes','Amiodarone is for stable VT. He has adverse features, so cardioversion should not wait.',20]],
+   ans:0,
+   rec:{aha:'Unstable VT with a pulse (hypotension, altered consciousness, shock, ischaemic pain or acute heart failure): synchronised cardioversion, initial energy 100 J for monomorphic VT (sedate a conscious patient). For stable wide-complex tachycardia, amiodarone or procainamide.',
+        esc:'Synchronised DC cardioversion is recommended for haemodynamically intolerable sustained monomorphic VT. In tolerated VT, IV procainamide (and amiodarone in selected cases) may be considered.'},
+   src:{aha:SRC.vtA,esc:SRC.vtE},
+   ecg:'sinus',out:'He is cardioverted to sinus rhythm after one shock. The ECG now shows sinus rhythm with the changes of the old anterior infarct.'},
+  {when:'After cardioversion',
+   q:'He is in sinus rhythm. Potassium 3.6 mmol/L, magnesium low-normal, troponin flat, LVEF 30%. What do you do next?',
+   opts:[
+    ['Replace potassium and magnesium, look for ischaemia, optimise heart-failure therapy and the beta-blocker, and refer for ICD and electrophysiology assessment','Correct triggers, treat the substrate, and assess for device therapy and ablation.',5],
+    ['Start flecainide to prevent recurrence','Class Ic drugs are contraindicated in structural heart disease after MI because of excess mortality.',5],
+    ['Prescribe oral verapamil as needed','Verapamil is harmful in VT and in reduced LVEF.',5],
+    ['Discharge him because he has converted','VT with a low LVEF carries a high risk of recurrence and sudden death.',5]],
+   ans:0,
+   rec:{aha:'Treat reversible causes (including electrolytes and ischaemia), give guideline-directed heart-failure therapy including a beta-blocker, and evaluate for an ICD. Class I antiarrhythmics are avoided in structural heart disease.',
+        esc:'Correct triggers, optimise heart-failure therapy, and use antiarrhythmic drugs (amiodarone, or a beta-blocker) selectively. Class Ic drugs are avoided in ischaemic cardiomyopathy.'},
+   src:{aha:SRC.vtA,esc:SRC.vtE},
+   out:'Electrolytes are corrected and an ICD and electrophysiology referral are arranged.'},
+  {when:'Long-term plan',
+   q:'He has had sustained monomorphic VT with an LVEF of 30% and an old scar. There is no reversible cause. What is the right long-term plan?',
+   opts:[
+    ['ICD for secondary prevention, with catheter ablation of the scar if VT recurs or he receives shocks','Survivors of sustained VT with structural heart disease and no reversible cause benefit from an ICD. Ablation reduces recurrences and shocks.',5],
+    ['Amiodarone alone, with no device','Drugs do not protect from sudden death as well as an ICD in this setting.',5],
+    ['A wearable defibrillator for the long term','A wearable defibrillator is a temporary bridge, not a long-term solution.',5],
+    ['Catheter ablation alone, with no ICD','Ablation lowers recurrences but does not replace an ICD at this LVEF.',5]],
+   ans:0,
+   rec:{aha:'An ICD is recommended for survivors of sustained VT with structural heart disease when it is not due to a reversible cause and life expectancy is over a year. Catheter ablation is recommended for recurrent VT in ischaemic heart disease despite antiarrhythmic drugs, or with ICD shocks.',
+        esc:'An ICD is recommended for patients with documented VT causing haemodynamic instability and structural heart disease (secondary prevention), and catheter ablation is recommended for recurrent monomorphic VT or ICD shocks in ischaemic cardiomyopathy.'},
+   src:{aha:SRC.vtA,esc:SRC.vtE},
+   out:'He receives an ICD and is seen in the VT ablation clinic.'}
+  ],
+  ecgs:{sinus:function(c){return {seed:1401,build:sinus(0.8,0.03),mods:{V1:{Q:0,R:0.4},V2:{Q:0,R:0.5,T:0.6},V3:{R:0.6,T:0.7}}};}}
+},
+peri:{
+  steps:[
+  {when:'After the ECG',
+   q:'Troponin is normal, CRP is mildly raised, and the ECG is above. He is well, afebrile and has no signs of a large effusion. What is the right approach?',
+   opts:[
+    ['Treat as acute pericarditis: do an echo, look for high-risk features, and manage as an outpatient if there are none','Diffuse concave ST elevation with PR depression after a viral illness is classic. Echo and risk stratification decide who needs admission.',10],
+    ['Activate the cath lab for STEMI','Diffuse, concave elevation without reciprocal change is not a coronary pattern. Echo and clinical features separate the two, and angiography is unnecessary here.',30],
+    ['Start a heparin infusion','Anticoagulation does not treat pericarditis and adds a bleeding risk (haemopericardium).',10],
+    ['Start prednisolone 1 mg/kg as first-line','Corticosteroids are not first-line and are linked with more recurrences.',10]],
+   ans:0,
+   rec:{aha:'There is no dedicated AHA/ACC pericarditis guideline. The ACS guideline reminds clinicians to consider non-coronary causes of ST elevation. The ESC approach is shown: diagnose, look for high-risk features, and treat.',
+        esc:'Acute pericarditis is diagnosed from the typical chest pain, a rub, the ECG and any effusion. Take blood tests (including troponin and CRP) and an echo. High-risk features, such as fever, a subacute course, a large effusion, tamponade or no response to NSAIDs, indicate admission.'},
+   src:{aha:SRC.periA,esc:SRC.periE},
+   out:'The echo shows a trivial effusion and normal wall motion. He has no high-risk features.'},
+  {when:'Treatment',
+   q:'Which treatment do you start?',
+   opts:[
+    ['An NSAID (ibuprofen or aspirin at anti-inflammatory dose) plus colchicine, with gastric protection and rest from strenuous exercise','Anti-inflammatory therapy with colchicine is first-line for acute pericarditis. Colchicine lowers recurrence.',5],
+    ['Colchicine alone with no anti-inflammatory drug','Colchicine is used together with an aspirin/NSAID for pain control and to reduce recurrence.',5],
+    ['Prednisolone for six weeks','Corticosteroids are a later-line option and raise the risk of recurrence.',5],
+    ['Paracetamol only and no follow-up','Pain control alone does not treat the inflammation or lower recurrence.',5]],
+   ans:0,
+   rec:{aha:'No AHA/ACC guideline for this topic. The ESC recommendation is shown.',
+        esc:'First-line therapy for acute pericarditis is aspirin or an NSAID combined with colchicine, with gastric protection, and exercise restriction until symptoms settle and the markers are normal. Corticosteroids are avoided as first-line therapy.'},
+   src:{aha:SRC.periA,esc:SRC.periE},
+   out:'Within two days the pain has largely gone.'},
+  {when:'Follow-up at one week',
+   q:'Pain has gone and CRP is normalising. What is the plan?',
+   opts:[
+    ['Continue colchicine for about 3 months, taper the NSAID gradually, and keep him off strenuous exercise until symptoms and markers have settled','Treatment continues for weeks after symptoms resolve to reduce recurrence. The NSAID is tapered, not stopped abruptly.',5],
+    ['Stop all drugs now because the pain is gone','Early withdrawal raises the risk of relapse. Colchicine is usually continued for around 3 months.',5],
+    ['Continue high-dose NSAID for six months','Prolonged high-dose NSAID causes harm and is not needed.',5],
+    ['Change to steroids to be safe','Steroids increase recurrence and side effects, and are for specific indications.',5]],
+   ans:0,
+   rec:{aha:'No AHA/ACC guideline for this topic. The ESC recommendation is shown.',
+        esc:'Continue colchicine for about 3 months for a first episode, with a gradual NSAID taper once symptoms have resolved and CRP is normal. Return to sport after symptoms and markers settle, and review for recurrence.'},
+   src:{aha:SRC.periA,esc:SRC.periE},
+   out:'He recovers fully without a recurrence.'}
+  ],
+  ecgs:{}
+},
+flut:{
+  steps:[
+  {when:'On arrival',
+   q:'He is well, BP 122/74, HR 150 and perfectly regular. The ECG shows typical flutter with 2:1 conduction. What is the right initial approach?',
+   opts:[
+    ['Control the rate with a beta-blocker or diltiazem, assess stroke risk as for AF, and consider rhythm control','Flutter is treated like AF for rate control and stroke prevention, and rhythm control or ablation is often preferred.',10],
+    ['Give adenosine to convert it','Adenosine will not terminate flutter. It only briefly slows the AV node and reveals the flutter waves.',10],
+    ['Give flecainide alone','Without AV-nodal blockade, class Ic drugs can slow the flutter and allow 1:1 conduction at a very fast rate.',10],
+    ['Give a digoxin load alone','Digoxin alone is slow and often inadequate for rate control in flutter.',10]],
+   ans:0,
+   rec:{aha:'Rate control with an AV-nodal blocker (beta-blocker or non-dihydropyridine calcium channel blocker), with anticoagulation decisions as for AF. Synchronised cardioversion if unstable.',
+        esc:'Rate control and anticoagulation follow the AF rules. Beta-blockers, or diltiazem/verapamil with LVEF above 40%, control the rate. Avoid class I antiarrhythmic drugs without AV-nodal blockade.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   out:'Diltiazem slows the ventricular rate a little. The flutter continues.'},
+  {when:'Definitive treatment',
+   q:'He is breathless on exertion and wants a lasting fix. What do you advise?',
+   opts:[
+    ['Refer for catheter ablation of the cavotricuspid isthmus','Ablation of the isthmus-dependent circuit is highly effective for typical flutter and is first-line for symptomatic patients.',5],
+    ['Long-term flecainide','Class Ic drugs have a poor record in flutter and carry a risk of 1:1 conduction.',5],
+    ['Amiodarone for six months then stop','Amiodarone has side effects and the flutter usually recurs.',5],
+    ['Rate control alone, forever','Rate control is hard in flutter. A definitive cure is usually possible.',5]],
+   ans:0,
+   rec:{aha:'Catheter ablation of the cavotricuspid isthmus is useful for symptomatic or drug-refractory atrial flutter. If AF has also been detected, anticoagulation continues after the ablation according to AF stroke risk.',
+        esc:'Catheter ablation of typical (cavotricuspid isthmus-dependent) flutter is recommended as first-line or after the first recurrence, with anticoagulation as per the AF rules.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   out:'He is referred for ablation.'},
+  {when:'Three days later',
+   q:'He collapses. HR 150, BP 80/50, pale and sweating. What do you do?',
+   opts:[
+    ['Synchronised DC cardioversion under sedation','This is haemodynamic instability due to flutter. Synchronised cardioversion treats it, often at low energy.',5],
+    ['More IV diltiazem','Further AV-nodal blockade in a hypotensive patient may worsen shock.',10],
+    ['IV adenosine','Adenosine does not treat flutter and wastes time.',10],
+    ['IV flecainide','This would risk 1:1 conduction.',10]],
+   ans:0,
+   rec:{aha:'Synchronised cardioversion for unstable tachyarrhythmia. The 2025 ACLS algorithm gives an initial synchronised shock of 200 J for atrial flutter and AF.',
+        esc:'Immediate synchronised DC cardioversion for haemodynamic instability due to atrial flutter or AF.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   ecg:'sinus',out:'One shock restores sinus rhythm and his blood pressure recovers.'}
+  ],
+  ecgs:{sinus:function(c){return sinusDef(0.85,1501);}}
+},
+wpw:{
+  steps:[
+  {when:'In clinic',
+   q:'She has the ECG above, with episodes of fast regular palpitations. What is the best next step?',
+   opts:[
+    ['Refer to electrophysiology for risk assessment and catheter ablation','Symptomatic pre-excitation with tachycardia is an indication for ablation, which is curative in most patients.',5],
+    ['Reassure and discharge without follow-up','Symptomatic pre-excitation needs definitive assessment because some pathways can conduct very fast and cause sudden death.',5],
+    ['Start verapamil to prevent episodes','AV-nodal blocking drugs are not safe if she develops pre-excited AF.',5],
+    ['Start digoxin','Digoxin can shorten the pathway refractory period and speed conduction in pre-excited AF.',5]],
+   ans:0,
+   rec:{aha:'Catheter ablation is recommended for symptomatic patients with WPW (accessory pathway) syndrome and tachyarrhythmias. Electrophysiology evaluation helps risk stratify.',
+        esc:'Catheter ablation of the accessory pathway is recommended for symptomatic pre-excitation. In patients with high-risk features or occupations, ablation is also considered when asymptomatic.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   out:'She is referred and placed on the ablation list.'},
+  {when:'In the emergency department, before ablation',
+   q:'She arrives with a regular narrow-complex tachycardia at 190/min and BP 118/70. What is first-line treatment?',
+   opts:[
+    ['Vagal manoeuvres (modified Valsalva), then IV adenosine if needed','This is a re-entry tachycardia using the AV node. Vagal manoeuvres and adenosine terminate it.',5],
+    ['IV amiodarone first','Amiodarone is slower and not the first-line treatment for a stable AV-node-dependent tachycardia.',10],
+    ['Immediate DC cardioversion','She is stable. Cardioversion is for instability or when drugs fail.',10],
+    ['IV digoxin','Digoxin is slow and unsuitable.',10]],
+   ans:0,
+   rec:{aha:'Vagal manoeuvres first, then adenosine, for regular narrow-complex tachycardia. Synchronised cardioversion if unstable or if drugs fail.',
+        esc:'Vagal manoeuvres first, then adenosine, for orthodromic atrioventricular re-entrant tachycardia. Cardioversion if unstable or drugs fail.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   out:'The tachycardia terminates with adenosine.'},
+  {when:'A month later, before the ablation',
+   q:'She collapses with an irregular, very fast, wide-complex tachycardia at 230/min and BP 80/50. What do you do?',
+   opts:[
+    ['Synchronised DC cardioversion','This is pre-excited AF with instability. Cardioversion is the treatment of choice.',5],
+    ['IV adenosine','Blocking the AV node pushes more conduction down the accessory pathway and can cause VF.',10],
+    ['IV verapamil','Verapamil can speed conduction down the pathway and precipitate VF.',10],
+    ['IV digoxin','Digoxin shortens the refractory period of the pathway and can worsen the ventricular rate.',10]],
+   ans:0,
+   rec:{aha:'In pre-excited AF, avoid AV-nodal blocking drugs (adenosine, digoxin, beta-blockers, verapamil, diltiazem). Use synchronised cardioversion when unstable, or IV procainamide or ibutilide when stable.',
+        esc:'In pre-excited AF, avoid AV-nodal blockers. Electrical cardioversion is recommended when unstable, and ibutilide or procainamide when stable.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   out:'One shock restores sinus rhythm. Her ablation is brought forward.'},
+  {when:'After ablation',
+   q:'The ablation was successful and the ECG no longer shows a delta wave. What do you advise?',
+   opts:[
+    ['Stop any antiarrhythmic drugs, return to sport and routine follow-up','A successful ablation is curative in most patients. She needs no long-term antiarrhythmic therapy.',5],
+    ['Lifelong anticoagulation','There is no indication for anticoagulation after a successful accessory pathway ablation.',5],
+    ['Continue flecainide indefinitely','There is no reason to continue an antiarrhythmic drug after a successful ablation.',5],
+    ['Repeat the ablation immediately','Not needed when the pathway is eliminated.',5]],
+   ans:0,
+   rec:{aha:'Successful ablation is curative in most patients and antiarrhythmic drugs can be stopped, with follow-up for recurrence.',
+        esc:'Ablation success is high, and after confirmed abolition of pre-excitation patients can stop drugs and resume normal activity, with follow-up for recurrence.'},
+   src:{aha:SRC.svtA,esc:SRC.svtE},
+   ecg:'ablated',out:'The ECG shows a normal PR interval, no delta wave and a narrow QRS.'}
+  ],
+  ecgs:{ablated:function(c){return sinusDef(0.81,1601);}}
+},
+pe:{
+  steps:[
+  {when:'On arrival',
+   q:'She has pleuritic pain, SpO₂ 90% and a swollen left calf after a long flight, and she takes the oral contraceptive pill. The clinical probability of PE is high. What do you do?',
+   opts:[
+    ['Start therapeutic anticoagulation now while arranging CT pulmonary angiography','When probability is high, anticoagulation should not wait for imaging.',10],
+    ['Send a D-dimer and wait for the result','D-dimer is used to exclude PE when the clinical probability is low or intermediate. It is not useful in high probability.',45],
+    ['Give systemic thrombolysis immediately','She is normotensive. Thrombolysis is for high-risk PE with haemodynamic compromise.',15],
+    ['Discharge for an outpatient V/Q scan','She is hypoxic and tachycardic and needs admission.',60]],
+   ans:0,
+   rec:{aha:'Assess the clinical probability, then confirm with CT pulmonary angiography. In high suspicion, anticoagulation is started while awaiting imaging. The guideline assigns patients to categories A to E by severity and risk, which guides disposition and treatment.',
+        esc:'Start anticoagulation without delay while diagnostic work-up is in progress if clinical probability is high or intermediate. D-dimer is for patients with low or intermediate probability.'},
+   src:{aha:SRC.peA,esc:SRC.peE},
+   out:'Anticoagulation starts. CT shows a saddle embolus with RV dilatation.'},
+  {when:'Risk stratification',
+   q:'BP 108/70, HR 118, SpO₂ 90%, troponin raised and the RV dilated on CT. Where should she be treated?',
+   opts:[
+    ['Admit to a monitored bed, anticoagulate, and keep rescue reperfusion available','Normotensive PE with RV dysfunction and a raised troponin carries a real risk of deterioration (ESC intermediate-high risk). She needs monitoring.',5],
+    ['Treat as an outpatient with a DOAC','RV strain, hypoxia and a raised troponin exclude outpatient care.',5],
+    ['Give routine thrombolysis to every normotensive patient','Routine thrombolysis in intermediate-risk PE does not improve outcomes and increases bleeding.',5],
+    ['Place an IVC filter first','A filter is for patients who cannot be anticoagulated. It is not first-line.',5]],
+   ans:0,
+   rec:{aha:'Under the 2026 AHA/ACC guideline, categorise the patient by symptom severity and risk (categories A–E). A symptomatic, hypoxic patient with RV strain is not low-risk. Categories C and above are hospitalised. Advanced therapies are reasonable in category E1 and can be considered in D1–D2.',
+        esc:'The 2019 ESC guideline stratifies by early mortality risk. Normotensive PE with RV dysfunction on imaging and a raised troponin is intermediate-high risk: hospital monitoring, anticoagulation, and rescue reperfusion if the patient deteriorates.'},
+   src:{aha:SRC.peA,esc:SRC.peE},
+   out:'She is admitted to a monitored bed.'},
+  {when:'Two hours later',
+   q:'BP 82/50, HR 134, SpO₂ 85% and a syncopal episode. The RV is severely dilated on echo. What now?',
+   opts:[
+    ['Systemic thrombolysis, unless contraindicated (and catheter-directed or surgical treatment if lysis fails or is contraindicated)','Haemodynamic collapse from PE is high-risk PE, where reperfusion treatment saves lives.',5],
+    ['Continue the same anticoagulant and observe','Anticoagulation alone does not clear the clot fast enough in shock.',20],
+    ['Give 2 litres of fluid rapidly','Aggressive fluid loading can overdistend the failing RV and worsen the shock.',10],
+    ['Place an IVC filter','A filter does not treat the clot already in the lungs.',20]],
+   ans:0,
+   rec:{aha:'Advanced therapies are reasonable for patients in AHA/ACC category E1: systemic thrombolysis, catheter-based thrombolysis or thrombectomy, or surgical embolectomy.',
+        esc:'High-risk PE: systemic thrombolysis is recommended, with surgical embolectomy or catheter-directed treatment when thrombolysis is contraindicated or has failed. Avoid aggressive fluid loading.'},
+   src:{aha:SRC.peA,esc:SRC.peE},
+   out:'Alteplase is given. Her blood pressure recovers within the hour.'},
+  {when:'Recovery',
+   q:'She is stable on a DOAC. How long should she be anticoagulated?',
+   opts:[
+    ['At least 3 months, stop the oral contraceptive, and reassess at 3 months','A first PE provoked by a transient risk factor (and a hormonal one) is treated for at least 3 months, then reviewed.',5],
+    ['Two weeks','Far too short. The risk of recurrence is high.',5],
+    ['Lifelong warfarin automatically','Extended therapy is a decision based on recurrence risk. Warfarin is not first-line.',5],
+    ['Stop once her symptoms resolve','Symptoms resolving does not mean the clot burden has cleared.',5]],
+   ans:0,
+   rec:{aha:'Anticoagulate for at least 3 months, then reassess, with a DOAC preferred in most patients. Remove or treat the provoking factor, including stopping oestrogen.',
+        esc:'At least 3 months of anticoagulation for PE with a transient or reversible risk factor, with a DOAC preferred, then review the need for extended therapy.'},
+   src:{aha:SRC.peA,esc:SRC.peE},
+   ecg:'recovered',out:'Her heart rate is 76 and the T-wave inversion has resolved.'}
+  ],
+  ecgs:{recovered:function(c){return sinusDef(0.8,1701);}}
+},
+post:{
+  clock:{base:{aha:30,esc:20},target:{aha:['First medical contact to device',90],esc:['Diagnosis to wire crossing',60]}},
+  steps:[
+  {when:'First 10 minutes',clk:true,
+   q:'ST depression in V1–V3 with tall R waves and upright T waves, and ongoing severe pain at 90 minutes. What do you do?',
+   opts:[
+    ['Record posterior leads V7–V9 now, and treat as an occluded artery (a STEMI equivalent) with immediate cath lab activation if positive or suspicion is high','ST depression with tall R waves in V1–V3 is the mirror image of posterior ST elevation. Ongoing pain makes this an emergency.',8],
+    ['Treat as NSTEMI: aspirin, heparin, and angiography within 24–72 hours','This delays reperfusion in a patient with an acutely occluded circumflex or posterolateral branch.',40],
+    ['Repeat the ECG in six hours','Waiting loses myocardium while the artery stays occluded.',60],
+    ['Arrange an outpatient stress test','He has ongoing ischaemic pain and needs urgent assessment.',60]],
+   ans:0,
+   rec:{aha:'Ongoing ischaemia with an ECG pattern suggesting an occluded artery (including posterior MI) is treated like STEMI, with immediate angiography. Posterior leads (V7–V9) help to confirm it. Check the guideline’s section on STEMI equivalents for the exact criteria.',
+        esc:'Record additional leads (V3R, V4R and V7–V9) when the standard ECG is not diagnostic but ischaemia is ongoing. Patients with an ECG pattern of acute coronary occlusion and ongoing ischaemia need an immediate invasive strategy.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'V7–V9 show 1.5 mm of ST elevation.'},
+  {when:'Reperfusion strategy',clk:true,
+   q:'You are in a PCI hospital with a free lab. Which reperfusion strategy do you choose?',
+   opts:[
+    ['Primary PCI now (the culprit is likely the circumflex)','Primary PCI is preferred when the lab is available within the target times.',8],
+    ['Give a thrombolytic in the ED while the lab is free','Fibrinolysis is for when primary PCI cannot be done in time.',10],
+    ['Wait for the troponin','Waiting adds delay and does not change the diagnosis.',45],
+    ['Medical therapy only','He needs reperfusion.',60]],
+   ans:0,
+   rec:{aha:'Primary PCI is preferred when first medical contact to device can be 90 minutes or less.',
+        esc:'Primary PCI is preferred when the diagnosis-to-wire-crossing time can be within 120 minutes, aiming for 60 minutes or less in a PCI centre.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   out:'He goes straight to the lab.'},
+  {when:'In the lab',
+   q:'Which approach and antithrombotic strategy do you use?',
+   opts:[
+    ['Radial access, aspirin with ticagrelor or prasugrel, and heparin during the procedure','The radial route lowers bleeding. A potent P2Y12 inhibitor and heparin are standard with primary PCI.',5],
+    ['Femoral access, aspirin and clopidogrel only','Radial access is preferred, and ticagrelor or prasugrel are preferred over clopidogrel.',5],
+    ['No antiplatelet until the stent is in','Antiplatelets are started early, ideally before PCI.',5],
+    ['Warfarin and aspirin','Warfarin is not part of acute STEMI treatment.',5]],
+   ans:0,
+   rec:{aha:'The radial approach is preferred over the femoral approach for PCI in ACS. Ticagrelor or prasugrel is recommended in preference to clopidogrel in patients undergoing PCI, and dual antiplatelet therapy continues for at least 12 months by default.',
+        esc:'Radial access is recommended. Prasugrel (or ticagrelor) in preference to clopidogrel, with aspirin and parenteral anticoagulation during PCI.'},
+   src:{aha:SRC.acsA,esc:SRC.acsE},
+   ecg:'reperf',out:'The circumflex is opened. The repeat ECG shows the ST depression and tall R waves resolving.'}
+  ],
+  ecgs:{reperf:function(c){return reperfDef(c,false);}}
+}
+};
+CASES.forEach(function(c){c.mg=MG[c.key]||null;});
+
+/* ---------- alternative ECGs ---------- */
+function reperfDef(c,inv){
+  var mods={};
+  Object.keys(c.ecg.mods).forEach(function(L){
+    var m=c.ecg.mods[L],n={},k;for(k in m)n[k]=m[k];
+    if(n.st)n.st=n.st*0.15;
+    if(n.T!=null){if(n.T>1)n.T=inv?-0.7:1;else if(n.T<0)n.T=n.T*0.3;}
+    if(n.R!=null&&n.R<0)n.R=0.4;
+    mods[L]=n;
+  });
+  return {seed:c.ecg.seed+777,build:c.ecg.build,mods:mods};
+}
+function sinusDef(rr,seed){return {seed:seed,build:sinus(rr,0.03),mods:{}};}
+function chbPacedBuild(rng){
+  var beats=[],atrial=[],t=0.7,k;
+  while(t<DUR+1){
+    beats.push({t:t,narrow:false,comps:[
+      {k:'SP',t:-0.045,s:0.0018,d:[0.7,0.6,0.4],a:0.9},
+      {k:'W',t:-0.012,s:0.026,d:[0.9,0.2,-0.4],a:1.35},
+      {k:'W',t:0.048,s:0.03,d:[0.55,0.1,-0.2],a:0.35},
+      {k:'W',t:0.27,s:0.062,d:[-0.8,-0.3,0.4],a:0.6}]});
+    t+=0.857;
+  }
+  for(k=0;0.3+k*0.68<DUR+0.5;k++)atrial.push(0.3+k*0.68);
+  return {beats:beats,atrial:atrial};
+}
+
 /* Lead correlation: which leads face which wall, and what they show here */
 var LEADROWS=[
  [ {g:'Inferior',l:['II','III','aVF'],sees:'Inferior wall, resting on the diaphragm',here:'ST elevation, III higher than II: these leads face the infarct.'},
@@ -1295,7 +1836,11 @@ function leadTable(i){
 /* ============================================================
    APP
    ============================================================ */
-var state={i:0,ans:CASES.map(function(){return null;}),showAnn:true,hint:false,sel:null,view:'case'};
+var state={i:0,ans:CASES.map(function(){return null;}),showAnn:true,hint:false,sel:null,view:'case',gl:'off',mg:{},alt:{},useAlt:{}};
+var altCache={};
+function altData(i,name){var k=i+name;if(!altCache[k]){var c=CASES[i];altCache[k]=synth(c.mg.ecgs[name](c));}return altCache[k];}
+function curData(i){return (state.useAlt[i]&&state.alt[i])?altData(i,state.alt[i]):dataFor(i);}
+var GLN={aha:'AHA/ACC',esc:'ESC'};
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 var $stepper=document.getElementById('stepper'),$main=document.getElementById('main');
 
@@ -1315,7 +1860,8 @@ function renderCase(){
   var h='<div class="head"><span class="eyebrow">Case '+(i+1)+' of '+CASES.length+'</span><h2>'+esc(c.title)+'</h2></div>';
   h+='<div class="two"><article class="card"><p class="who">'+esc(c.who)+'</p><p>'+esc(c.story)+'</p></article><aside class="vitals" aria-label="Observations">'+
     c.vitals.map(function(v){return '<div class="vit"><small>'+v[0]+'</small><b>'+v[1]+'</b></div>';}).join('')+'</aside></div>';
-  h+='<section class="card ecg-card" aria-label="12-lead ECG"><div class="ecg-bar"><div class="sp"><span>12-lead ECG</span><span>25 mm/s</span><span>10 mm/mV</span></div><div class="btnrow">'+
+  h+='<section class="card ecg-card" aria-label="12-lead ECG"><div class="ecg-bar"><div class="sp"><span>12-lead ECG</span><span>25 mm/s</span><span>10 mm/mV</span><span id="ecgTag"></span></div><div class="btnrow">'+
+    '<button class="btn" id="altBtn" data-act="alt" hidden></button>'+
     '<button class="btn" id="calBtn" data-act="cal" aria-pressed="'+cal.on+'">Calipers</button>'+
     '<button class="btn" id="annBtn" data-act="ann" aria-pressed="'+state.showAnn+'" '+(state.ans[i]?'':'hidden')+'>Annotations</button></div></div>'+
     '<div class="ecg-scroll"><div class="ecg-box" id="ecgbox"><canvas id="paper" aria-label="ECG tracing"></canvas><canvas id="ov" class="ov"></canvas></div></div>'+
@@ -1327,7 +1873,7 @@ function renderCase(){
 }
 function setupCanvas(){
   var box=document.getElementById('ecgbox');
-  function redraw(){geo=drawPaper(paper,dataFor(state.i));drawOverlay(ovc,geo,state.i,state.showAnn);}
+  function redraw(){geo=drawPaper(paper,curData(state.i));drawOverlay(ovc,geo,state.i,state.showAnn);}
   redraw();
   if(ro)ro.disconnect();
   if('ResizeObserver' in window){ro=new ResizeObserver(function(){redraw();});ro.observe(box);}
@@ -1339,6 +1885,7 @@ function setupCanvas(){
 function setCal(){if(ovc){ovc.style.pointerEvents=cal.on?'auto':'none';ovc.style.cursor='col-resize';ovc.style.touchAction=cal.on?'none':'auto';}}
 function renderLegend(){
   var el=document.getElementById('legend'),a=state.ans[state.i],c=CASES[state.i];
+  if(state.useAlt[state.i]&&state.alt[state.i]){el.innerHTML='<span>This is the ECG after your treatment. Use the calipers to measure intervals, or switch back to the presenting ECG.</span>';return;}
   if(!a){el.innerHTML='<span>Tip: turn on Calipers, then drag across the trace to measure an interval and its rate.</span>';return;}
   var t='';
   if(Object.keys(c.hl.lead).some(function(k){return c.hl.lead[k][1]==='r';}))t+='<span><i class="sw" style="background:#C8281E"></i>Primary abnormality</span>';
@@ -1371,7 +1918,7 @@ function renderReveal(){
   var i=state.i,c=CASES[i],a=state.ans[i],el=document.getElementById('reveal');
   if(!a){el.innerHTML='';return;}
   var good=c.options.filter(function(o){return o.ok;})[0].t,h='';
-  h+='<div class="banner '+(a.ok?'ok':'bad')+'"><h3>'+(a.ok?'Correct':'Not quite')+'</h3><p>'+(a.ok?'This ECG shows ':'This ECG shows ')+'<b>'+esc(good)+'</b>. The annotated tracing above marks where to look.</p></div>';
+  h+='<div class="banner '+(a.ok?'ok':'bad')+'"><h3>'+(a.ok?'Correct':'Not quite')+'</h3><p>'+(a.ok?'This ECG shows ':'This ECG shows ')+'<b>'+esc(good)+'</b>. The annotated tracing above marks where to look.</p></div><div id="mgBox"></div>';
   h+='<div class="sect"><h3>Systematic read</h3><div class="card tblwrap"><table class="read"><tbody>'+c.read.map(function(r){return '<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>';}).join('')+'</tbody></table></div></div>';
   h+='<div class="sect"><h3>Why this is the answer</h3><div class="card"><ul class="tight">'+c.points.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul></div></div>';
   h+='<div class="sect"><h3>'+esc(c.anat.title)+'</h3><div class="plate"><div class="plate-grid">'+figs(c.anat,leadStates(i))+'</div></div><div class="desc">'+c.anat.text.map(function(t){return '<p>'+esc(t)+'</p>';}).join('')+'</div></div>'+
@@ -1379,7 +1926,63 @@ function renderReveal(){
   h+='<div class="sect"><h3>Clinical pearls</h3><div class="card"><ul class="tight">'+c.pearls.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul></div></div>';
   var last=i===CASES.length-1;
   h+='<div class="nextrow">'+(last?'<button class="btn primary" data-act="results">See your results</button>':'<button class="btn primary" data-act="next">Next case</button>')+'<button class="btn" data-act="top">Back to the ECG</button></div>';
-  el.innerHTML=h;
+  el.innerHTML=h;renderMgmt();updateAltUI();
+}
+
+/* ---------- interactive management ---------- */
+function permute(n,seed){var a=[],i;for(i=0;i<n;i++)a.push(i);var r=mulberry32(seed);for(i=n-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function mgS(i){var k=state.gl+':'+i;return state.mg[k]||(state.mg[k]={picks:[]});}
+function correctIdx(st){return typeof st.ans==='number'?st.ans:st.ans[state.gl];}
+function mgClock(c,ms){
+  var cl=c.mg.clock;if(!cl)return null;var g=state.gl,t=cl.base[g],n=0;
+  c.mg.steps.forEach(function(st,s){if(st.clk&&ms.picks[s]){t+=st.opts[ms.picks[s].k][2];n++;}});
+  return {t:t,label:cl.target[g][0],lim:cl.target[g][1]};
+}
+function updateAltUI(){
+  var i=state.i,b=document.getElementById('altBtn'),tg=document.getElementById('ecgTag');if(!b)return;
+  if(state.alt[i]){b.hidden=false;b.textContent=state.useAlt[i]?'Show presenting ECG':'Show ECG after treatment';if(tg)tg.textContent=state.useAlt[i]?'· after treatment':'· presenting ECG';}
+  else{b.hidden=true;if(tg)tg.textContent='';}
+}
+function redrawEcg(){
+  var pc=document.getElementById('paper'),ov=document.getElementById('ov');if(!pc||!ov)return;
+  geo=drawPaper(pc,curData(state.i));drawOverlay(ov,geo,state.i,state.showAnn);updateAltUI();renderLegend();
+}
+function renderMgmt(){
+  var i=state.i,c=CASES[i],box=document.getElementById('mgBox');if(!box)return;
+  if(state.gl==='off'||!c.mg||!state.ans[i]){box.innerHTML='';return;}
+  var g=state.gl,ms=mgS(i),steps=c.mg.steps,h='';
+  h+='<div class="sect mg"><h3>Manage the patient <span class="pill">'+GLN[g]+'</span></h3>';
+  h+='<p class="mgnote">Each decision is scored against the '+GLN[g]+' guideline named in the step. The summaries are paraphrased and may be incomplete, and several guideline pages could not be read directly while they were written, so check the full text before relying on them. Educational use only.</p>';
+  var ck=mgClock(c,ms);
+  if(ck&&ms.picks.length)h+='<p class="mgclock">Reperfusion clock: <b>'+ck.t+' min</b> <span>('+esc(ck.label)+', target '+ck.lim+' min or less)</span></p>';
+  steps.forEach(function(st,s){
+    var pk=ms.picks[s],ci=correctIdx(st);
+    if(pk){
+      h+='<div class="mgstep '+(pk.ok?'ok':'bad')+'"><div class="mgwhen">'+esc(st.when)+'</div><p class="mgq">'+esc(st.q)+'</p>'+
+        '<p class="mgpick"><b>You chose:</b> '+esc(st.opts[pk.k][0])+' <span class="mgv">'+(pk.ok?'Best answer':'Not the best choice')+'</span></p>'+
+        (pk.ok?'':'<p class="mgpick"><b>Best answer:</b> '+esc(st.opts[ci][0])+'</p>')+
+        '<p class="mgwhy">'+esc(st.opts[pk.k][1])+(pk.ok?'':' '+esc(st.opts[ci][1])+(st.clk?' (Your choice cost about '+st.opts[pk.k][2]+' minutes.)':''))+'</p>'+
+        '<div class="mgrec"><b>'+GLN[g]+'</b> <span class="mgsrc">'+esc(st.src[g])+'</span><br>'+esc(st.rec[g])+'</div>'+
+        (st.out?'<p class="mgout">'+esc(st.out)+'</p>':'')+'</div>';
+    }else if(s===ms.picks.length){
+      var ord=permute(st.opts.length,i*131+s*17+(g==='aha'?1:2));
+      h+='<div class="mgstep cur"><div class="mgwhen">'+esc(st.when)+'</div><p class="mgq">'+esc(st.q)+'</p><div class="mgopts">'+
+        ord.map(function(k){return '<button class="mgopt" data-act="mgpick" data-k="'+k+'">'+esc(st.opts[k][0])+'</button>';}).join('')+'</div></div>';
+    }
+  });
+  if(ms.picks.length===steps.length){
+    var good=ms.picks.filter(function(p){return p.ok;}).length;
+    h+='<div class="mgsum"><h3>'+good+' of '+steps.length+' decisions were the best choice</h3>';
+    if(ck){h+='<p>'+esc(ck.label)+': about <b>'+ck.t+' minutes</b> against the '+GLN[g]+' target of '+ck.lim+' minutes or less. '+(ck.t<=ck.lim?'You met the target.':'You missed the target: delays in the early decisions cost time.')+'</p>';}
+    h+='<button class="btn" data-act="mgreset">Try this patient again</button></div>';
+  }
+  h+='</div>';
+  box.innerHTML=h;
+}
+function mgTotals(g){
+  var ok=0,tot=0,cases=0;
+  CASES.forEach(function(c,i){var ms=state.mg[g+':'+i];if(ms&&ms.picks.length){cases++;ms.picks.forEach(function(p){tot++;if(p.ok)ok++;});}});
+  return {ok:ok,tot:tot,cases:cases};
 }
 function renderResults(){
   var done=state.ans.filter(Boolean).length,ok=state.ans.filter(function(a){return a&&a.ok;}).length;
@@ -1389,18 +1992,32 @@ function renderResults(){
     var a=state.ans[i],good=c.options.filter(function(o){return o.ok;})[0].t;
     h+='<div class="resrow"><span class="eyebrow">Case '+(i+1)+'</span><div><b>'+esc(c.title)+'</b><div style="color:var(--ink-2);font-size:14px">Answer: '+esc(good)+'</div><div style="font-size:14px;color:'+(a?(a.ok?'var(--ok)':'var(--alert)'):'var(--ink-2)')+'">'+(a?(a.ok?'You got this one.':'You chose: '+esc(c.options[a.choice].t)):'Not attempted')+'</div></div></div>';
   });
-  h+='</div><div class="nextrow"><button class="btn primary" data-act="restart">Start again</button></div>';
+  h+='</div>';
+  var mgh='';['aha','esc'].forEach(function(g){var t=mgTotals(g);if(t.tot)mgh+='<div class="resrow"><span class="eyebrow">'+GLN[g]+'</span><div><b>Management: '+t.ok+' of '+t.tot+' decisions were the best choice</b><div style="color:var(--ink-2);font-size:14px">Across '+t.cases+' patient'+(t.cases>1?'s':'')+'.</div></div></div>';});
+  if(mgh)h+='<h3 style="margin-top:18px">Management decisions</h3><div class="res">'+mgh+'</div>';
+  h+='<div class="nextrow"><button class="btn primary" data-act="restart">Start again</button></div>';
   $main.innerHTML=h;
 }
 function show(){renderStepper();if(state.view==='results'){renderResults();}else{renderCase();}}
 
 document.addEventListener('click',function(e){
+  var gb=e.target.closest('[data-gl]');
+  if(gb){state.gl=gb.getAttribute('data-gl');state.alt={};state.useAlt={};document.querySelectorAll('[data-gl]').forEach(function(b){b.setAttribute('aria-pressed',b===gb);});
+    if(state.view==='case'){renderMgmt();redrawEcg();}return;}
   var t=e.target.closest('[data-act]');if(!t)return;
   var act=t.getAttribute('data-act');
   if(act==='go'){state.i=+t.getAttribute('data-i');state.view='case';state.hint=false;show();window.scrollTo(0,0);}
   else if(act==='results'){state.view='results';show();window.scrollTo(0,0);}
   else if(act==='next'){state.i=Math.min(CASES.length-1,state.i+1);state.hint=false;show();window.scrollTo(0,0);}
-  else if(act==='restart'){state.ans=CASES.map(function(){return null;});state.i=0;state.view='case';state.hint=false;show();window.scrollTo(0,0);}
+  else if(act==='restart'){state.ans=CASES.map(function(){return null;});state.mg={};state.alt={};state.useAlt={};state.i=0;state.view='case';state.hint=false;show();window.scrollTo(0,0);}
+  else if(act==='mgpick'){
+    var ms=mgS(state.i),st=CASES[state.i].mg.steps[ms.picks.length],k=+t.getAttribute('data-k');
+    if(!st)return;var ok=k===correctIdx(st);ms.picks.push({k:k,ok:ok});
+    if(ok&&st.ecg){state.alt[state.i]=st.ecg;state.useAlt[state.i]=true;}
+    renderMgmt();redrawEcg();
+  }
+  else if(act==='mgreset'){state.mg[state.gl+':'+state.i]={picks:[]};state.alt[state.i]=null;state.useAlt[state.i]=false;renderMgmt();redrawEcg();}
+  else if(act==='alt'){state.useAlt[state.i]=!state.useAlt[state.i];redrawEcg();}
   else if(act==='hint'){state.hint=!state.hint;renderQuiz();}
   else if(act==='lock'){
     if(state.sel==null)return;var c=CASES[state.i];
@@ -1417,6 +2034,7 @@ document.addEventListener('click',function(e){
 document.addEventListener('change',function(e){
   if(e.target.name==='dx'&&!state.ans[state.i]){state.sel=+e.target.value;renderQuiz();}
 });
+window.__app={CASES:CASES,state:state,correctIdx:correctIdx};
 show();
 })();
 </script>
