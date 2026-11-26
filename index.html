@@ -1,0 +1,903 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ECG Reading Room</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one working column. Case stepper on top, vignette + vitals, ECG paper, answer, then a reveal stack ending in the anatomy plate. */
+:root{
+  --bg:#F2F4F2; --surface:#FFFFFF; --surface-2:#E8EEEB; --ink:#16211E; --ink-2:#4A5A55; --line:#D1DAD6;
+  --accent:#0E7A68; --accent-ink:#FFFFFF; --alert:#B3261E; --alert-soft:#F8E1DE; --ok:#17743F; --ok-soft:#DDF1E5; --recip:#1F5FA8; --recip-soft:#DEEAF8;
+  --plate-bg:#F6F5F1; --plate-ink:#3B2A27; --plate-line:#DDD8CF;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --recip:#86B9F6; --recip-soft:#1B2B40; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --recip:#86B9F6; --recip-soft:#1B2B40; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;letter-spacing:.005em;margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.1}
+h2{font-size:26px;line-height:1.15}
+h3{font-size:18px;line-height:1.2}
+p{margin:0}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+header.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+header.top p{color:var(--ink-2);max-width:56ch}
+.stepper{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.step{font:500 13px var(--f-mono);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.step:hover{border-color:var(--accent)}
+.step[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;opacity:.55}
+.step.ok .dot{background:var(--ok);border-color:var(--ok);opacity:1}
+.step.bad .dot{background:var(--alert);border-color:var(--alert);opacity:1}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.head{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;min-width:0}
+.who{font-weight:600;margin-bottom:6px}
+.vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.vit{background:#0C1413;color:#7BF0D2;border-radius:6px;padding:10px 12px;font-family:var(--f-mono)}
+.vit small{display:block;font-size:11px;letter-spacing:.08em;color:#7FA79D;text-transform:uppercase}
+.vit b{font-size:24px;font-weight:500}
+.ecg-card{padding:0;overflow:hidden;margin-bottom:16px}
+.ecg-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.ecg-bar .sp{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink-2);font-family:var(--f-mono);font-size:12px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);padding:10px 18px;font-weight:600;font-size:14px}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.ecg-scroll{overflow-x:auto;background:#FFF6F3}
+.ecg-box{position:relative;min-width:940px;width:100%}
+.ecg-box canvas{display:block;width:100%}
+.ecg-box .ov{position:absolute;left:0;top:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.checklist{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.chip{font:500 12px var(--f-mono);padding:4px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.opts{display:grid;gap:10px;margin:12px 0 14px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:12px 14px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:4px;accent-color:var(--accent)}
+.opt.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--alert-soft);border-color:var(--alert)}
+.opt .why{display:block;font-size:13.5px;color:var(--ink-2);margin-top:4px}
+.opt .tag{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;margin-right:8px}
+.opt.right .tag{color:var(--ok)} .opt.wrong .tag{color:var(--alert)}
+.hint{background:var(--surface-2);border-radius:6px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.banner{border-radius:8px;padding:14px 18px;margin:20px 0 16px;border:1px solid}
+.banner.ok{background:var(--ok-soft);border-color:var(--ok)}
+.banner.bad{background:var(--alert-soft);border-color:var(--alert)}
+.banner h3{margin-bottom:4px}
+.sect{margin-top:22px}
+.sect>h3{margin-bottom:10px}
+table.read{width:100%;border-collapse:collapse;font-size:14.5px}
+.tblwrap{overflow-x:auto}
+table.read th,table.read td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.read th{font:500 12px var(--f-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2);width:140px;white-space:nowrap}
+ul.tight{margin:0;padding-left:20px;display:grid;gap:6px}
+.plate{background:var(--plate-bg);color:var(--plate-ink);border:1px solid var(--plate-line);border-radius:8px;padding:16px}
+.plate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.plate figure{margin:0;min-width:0}
+.plate svg{width:100%;height:auto;display:block}
+.plate-grid figure:only-child{max-width:560px}
+.plate figcaption{font-size:12.5px;color:#6B5A55;margin-top:6px;font-family:var(--f-mono)}
+.plate svg text{font-family:'IBM Plex Sans',system-ui,sans-serif}
+.desc{display:grid;gap:10px;margin-top:14px}
+.desc p{max-width:75ch}
+.nextrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.res{display:grid;gap:10px;margin-top:14px}
+.resrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.score{font:500 52px var(--f-mono);line-height:1}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Interpret first, then see why</p>
+      <h1>ECG Reading Room</h1>
+    </div>
+    <p>Read the 12-lead, commit to a diagnosis, then see the systematic read and an anatomical plate showing where the pathology sits.</p>
+  </header>
+  <nav class="stepper" id="stepper" aria-label="Cases"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   ECG ENGINE: dipole model. Every wave is a Gaussian heart vector,
+   projected on each lead axis. Pathology adds per-lead modifiers.
+   ============================================================ */
+var FS=500, DUR=10, N=FS*DUR;
+var LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
+var rad=function(d){return d*Math.PI/180;};
+var LVEC=[0,60,120,-150,-30,90].map(function(a){return [Math.cos(rad(a)),Math.sin(rad(a)),0];})
+ .concat([[110,0.95],[85,1.25],[65,1.3],[45,1.2],[25,1.1],[5,1.0]].map(function(p){return [Math.cos(rad(p[0]))*p[1],0,Math.sin(rad(p[0]))*p[1]];}));
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function norm(v){var l=Math.hypot(v[0],v[1],v[2]);return [v[0]/l,v[1]/l,v[2]/l];}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2831853*r());}
+function sigm(x){return 1/(1+Math.exp(-x));}
+function addG(arr,t0,s,amp){
+  var w=4*s,i0=Math.max(0,Math.floor((t0-w)*FS)),i1=Math.min(N-1,Math.ceil((t0+w)*FS));
+  for(var i=i0;i<=i1;i++){var x=(i/FS-t0)/s;arr[i]+=amp*Math.exp(-0.5*x*x);}
+}
+function narrowBeat(rr,amp){
+  var tc=0.14+0.1*Math.sqrt(rr),ts=0.038+0.012*Math.sqrt(rr),g=amp||1;
+  return {narrow:true,tc:tc,comps:[
+    {k:'Q',t:-0.034,s:0.0075,d:[-0.55,0.1,0.82],a:0.2*g},
+    {k:'R',t:0,s:0.0115,d:[0.85,0.45,-0.25],a:1.55*g},
+    {k:'S',t:0.028,s:0.009,d:[0.2,-0.4,-0.6],a:0.3*g},
+    {k:'T',t:tc,s:ts,d:[0.62,0.55,0.35],a:0.5}
+  ]};
+}
+var P_COMP=function(a){return {k:'P',t:0,s:0.026,d:[0.55,0.8,0.18],a:a||0.16};};
+
+function synth(def){
+  var rng=mulberry32(def.seed), ev=def.build(rng), mods=def.mods||{};
+  var sig=LEADS.map(function(){return new Float32Array(N);});
+  LEADS.forEach(function(L,li){
+    var arr=sig[li], m=mods[L]||{}, lv=LVEC[li];
+    ev.beats.forEach(function(b){
+      b.comps.forEach(function(c){
+        var sc=(m[c.k]!=null)?m[c.k]:1;
+        addG(arr,b.t+c.t,c.s,c.a*dot(c.d,lv)*sc);
+      });
+      if(b.narrow){
+        (m.ex||[]).forEach(function(e){addG(arr,b.t+e.t,e.s,e.a);});
+        if(m.st){
+          var i0=Math.max(0,Math.floor((b.t)*FS)),i1=Math.min(N-1,Math.floor((b.t+0.6)*FS));
+          for(var i=i0;i<=i1;i++){
+            var x=i/FS-b.t;
+            var w=sigm((x-0.032)/0.009)*(1-sigm((x-(b.tc+0.07))/0.035));
+            var hump=0.72+0.28*Math.exp(-0.5*Math.pow((x-b.tc)/0.07,2));
+            arr[i]+=m.st*w*hump;
+          }
+        }
+      }
+    });
+    (ev.atrial||[]).forEach(function(ta){
+      var pc=ev.pComp||P_COMP(), sc=(m.P!=null)?m.P:1;
+      addG(arr,ta,pc.s,pc.a*dot(pc.d,lv)*sc);
+    });
+    if(ev.fib){
+      var fa=ev.fibAmp[li], ph=li*1.7+0.4;
+      for(var i=0;i<N;i++){
+        var t=i/FS, mod=1.2*Math.sin(6.2832*0.7*t+ph);
+        arr[i]+=fa*(0.55*Math.sin(6.2832*5.6*t+ph+mod)+0.3*Math.sin(6.2832*7.1*t+ph*2+mod*1.3)+0.25*Math.sin(6.2832*8.3*t+ph*0.5-mod));
+      }
+    }
+    var wph=li*0.9;
+    for(var j=0;j<N;j++){var tt=j/FS;arr[j]+=0.025*Math.sin(6.2832*0.24*tt+wph)+0.006*gauss(rng);}
+  });
+  return {sig:sig,rt:ev.beats.map(function(b){return b.t;}),pt:(ev.atrial||[])};
+}
+
+/* ---------- rhythm builders ---------- */
+function sinus(rrMean,jit,prDelay){
+  return function(rng){
+    var beats=[],atrial=[],t=0.6;
+    while(t<DUR+1){
+      var rr=rrMean*(1+jit*(rng()*2-1)), b=narrowBeat(rr);
+      b.t=t;beats.push(b);atrial.push(t-(prDelay||0.16)+0.004*(rng()-0.5));t+=rr;
+    }
+    return {beats:beats,atrial:atrial};
+  };
+}
+function afBuild(rng){
+  var beats=[],t=0.35;
+  while(t<DUR+1){
+    var rr=0.34+0.5*Math.pow(rng(),1.6), b=narrowBeat(rr,0.93+0.12*rng());
+    b.t=t;beats.push(b);t+=rr;
+  }
+  return {beats:beats,fib:true,fibAmp:[0.02,0.05,0.04,0.03,0.02,0.045,0.11,0.07,0.05,0.03,0.025,0.02]};
+}
+function chbBuild(rng){
+  var beats=[],atrial=[],t=0.9,k;
+  while(t<DUR+1.8){
+    var rr=1.76*(1+0.025*(rng()*2-1));
+    beats.push({t:t,narrow:false,comps:[
+      {k:'W',t:-0.012,s:0.026,d:[0.9,0.2,-0.4],a:1.35},
+      {k:'W',t:0.048,s:0.03,d:[0.55,0.1,-0.2],a:0.35},
+      {k:'W',t:0.27,s:0.062,d:[-0.8,-0.3,0.4],a:0.6}
+    ]});
+    t+=rr;
+  }
+  for(k=0;0.3+k*0.68<DUR+0.5;k++)atrial.push(0.3+k*0.68);
+  return {beats:beats,atrial:atrial};
+}
+var A_VT=norm([-0.65,-0.6,0.35]), B_VT=norm([0.45,0.5,-0.7]);
+function vtBuild(rng){
+  var beats=[],atrial=[],t=0.3,k;
+  while(t<DUR+1){
+    beats.push({t:t,narrow:false,comps:[
+      {k:'W',t:-0.036,s:0.022,d:A_VT,a:1.15},
+      {k:'W',t:0.036,s:0.026,d:B_VT,a:1.0},
+      {k:'W',t:0.17,s:0.05,d:A_VT,a:0.4}
+    ]});
+    t+=0.35;
+  }
+  for(k=0;0.1+k*0.667<DUR+0.5;k++)atrial.push(0.1+k*0.667);
+  return {beats:beats,atrial:atrial,pComp:P_COMP(0.13)};
+}
+
+/* ============================================================
+   CASE DATA
+   ============================================================ */
+var CASES=[
+{
+  key:'inf',title:'Crushing chest pain',who:'58-year-old man',
+  story:'Forty-five minutes of central, crushing chest pain spreading to the jaw. He is sweaty, nauseated and has vomited once. Smoker, treated hypertension. He looks pale and clammy; chest clear, JVP not raised.',
+  vitals:[['HR','54'],['BP','104/66'],['SpO₂','97%'],['RR','18']],
+  hint:'Find the leads where the ST segment lifts off the baseline. Which leads look at the same wall? Then look for the mirror image elsewhere.',
+  options:[
+    {t:'Acute pericarditis',why:'Pericarditis gives widespread, concave ST elevation with PR depression and no reciprocal change. Here the elevation is convex, limited to II, III, aVF, with mirror-image depression in I and aVL.'},
+    {t:'Anterior STEMI (LAD)',why:'The ST elevation is in the inferior leads. Leads V1–V4 are not elevated.'},
+    {t:'Inferior STEMI (right coronary artery)',ok:true,why:'ST elevation in II, III and aVF, with III higher than II and reciprocal change in I and aVL, in a patient with ongoing pain.'},
+    {t:'Benign early repolarisation',why:'Early repolarisation is concave, stable over time and has no reciprocal depression. It would not explain a patient with ongoing crushing pain and hyperacute T waves.'}
+  ],
+  read:[
+    ['Rate','About 55 bpm (R–R interval about 5.5 large squares).'],
+    ['Rhythm','Sinus bradycardia. A P wave precedes every QRS, upright in II, inverted in aVR.'],
+    ['Axis','Normal. QRS is positive in I and aVF.'],
+    ['PR / QRS','PR about 160 ms, QRS narrow at about 90 ms.'],
+    ['ST / T','ST elevation in II, III, aVF (III > II) with tall, broad hyperacute T waves. Reciprocal ST depression and T-wave flattening or inversion in I and aVL.'],
+    ['QT','Normal.']
+  ],
+  points:[
+    'Three contiguous leads with ST elevation (II, III, aVF) means the inferior wall is injured.',
+    'Reciprocal ST depression in aVL is a very sensitive sign that the elevation is real and not pericarditis.',
+    'III > II with ST depression in I and aVL points to the right coronary artery. A dominant circumflex more often gives II ≥ III and lateral involvement.',
+    'Sinus bradycardia fits: the RCA supplies the SA node in about 60% and the AV node in about 90% of people.'
+  ],
+  hl:{lead:{II:['ST↑','r'],III:['ST↑','r'],aVF:['ST↑','r'],I:['ST↓','b'],aVL:['ST↓','b']},strip:'none'},
+  anat:{
+    title:'Where it sits: inferior wall, right coronary artery',
+    text:[
+      'Culprit vessel: the mid to distal right coronary artery, which runs in the right atrioventricular groove and wraps round the inferior border of the heart to the crux. The anterior view shows the occlusion; the inferior wall itself lies on the underside of the heart, resting on the diaphragm, so it cannot be seen from the front.',
+      'Infarcted muscle: the inferior wall of the left ventricle, usually with the inferoseptal segment (posterior descending artery territory), shown in the short-axis slice. The posteromedial papillary muscle has a single blood supply from the RCA, so it can rupture or stop working and cause acute mitral regurgitation.',
+      'A proximal RCA occlusion also infarcts the right ventricular free wall. Always record V4R and look for a preload-dependent patient.'
+    ],
+    fig:['ant','sax'],art:'rca',zone:['inferior','inferoseptal']
+  },
+  pearls:[
+    'Record right-sided leads (V4R). RV infarction makes the patient preload dependent, so avoid nitrates and give fluid cautiously.',
+    'Check V7–V9 for posterior extension.',
+    'Bradycardia and AV block are common with RCA occlusion and are often vagal or ischaemic nodal dysfunction that settles after reperfusion.',
+    'Time matters: aim for primary PCI as fast as your pathway allows.'
+  ],
+  ecg:{seed:101,build:sinus(1.1,0.04),mods:{
+    I:{st:-0.16,T:0.2},II:{st:0.36,T:1.3},III:{st:0.58,T:1.9,ex:[{t:-0.02,s:0.008,a:-0.12}]},
+    aVR:{st:-0.1},aVL:{st:-0.32,T:-2.2},aVF:{st:0.48,T:1.6},
+    V2:{st:-0.05},V5:{st:0.04},V6:{st:0.05}}}
+},
+{
+  key:'af',title:'Racing heart',who:'72-year-old woman',
+  story:'Six hours of palpitations and mild breathlessness. No chest pain or syncope. Hypertension; drinks about three glasses of wine most evenings. Her pulse is fast and has no rhythm you can tap along to.',
+  vitals:[['HR','118'],['BP','128/78'],['SpO₂','96%'],['RR','18']],
+  hint:'Ignore the QRS for a moment. Is there a P wave in front of every complex? Then measure a few R–R intervals with the calipers.',
+  options:[
+    {t:'Atrial fibrillation',ok:true,why:'No P waves, a quivering baseline (best seen in V1 and II), and R–R intervals that follow no pattern. Narrow QRS means the ventricles are being activated normally through the AV node.'},
+    {t:'Atrial flutter with variable block',why:'Flutter has regular saw-tooth waves at about 300/min, and the R–R intervals fall in multiples of the flutter cycle. Here the baseline and the intervals are random.'},
+    {t:'Sinus tachycardia with frequent ectopics',why:'You would see a P wave before the sinus beats. There are no P waves anywhere on this tracing.'},
+    {t:'Multifocal atrial tachycardia',why:'MAT shows at least three different P-wave shapes with varying PR intervals, typically in severe lung disease. There are no discrete P waves here.'}
+  ],
+  read:[
+    ['Rate','Average about 110–115 bpm. Count the QRS complexes in the 10-second strip and multiply by 6.'],
+    ['Rhythm','Irregularly irregular. No two consecutive R–R intervals follow a pattern.'],
+    ['Axis','Normal.'],
+    ['P waves','Absent. The baseline is replaced by fine, chaotic fibrillatory waves, coarsest in V1.'],
+    ['QRS','Narrow (about 90 ms). Ventricular conduction is normal.'],
+    ['ST / T','Mild rate-related ST depression in V4–V6. No ST elevation.']
+  ],
+  points:[
+    'Irregularly irregular rhythm plus absent P waves is atrial fibrillation until proven otherwise.',
+    'Narrow QRS shows the AV node is filtering the atrial storm, which is why the ventricular rate is not 400 per minute.',
+    'The mild ST depression is a rate effect, not ischaemia, but a repeat ECG after rate control is worthwhile.',
+    'Look for triggers: alcohol, thyroid disease, sepsis, electrolytes, structural heart disease, sleep apnoea.'
+  ],
+  hl:{lead:{V1:['f waves','b']},strip:'rr'},
+  anat:{
+    title:'Where it sits: the atria and the pulmonary vein ostia',
+    text:[
+      'Trigger site: rapid ectopic firing from the muscular sleeves of the pulmonary veins, where they join the posterior wall of the left atrium. This is why catheter ablation isolates the veins from the rest of the atrium.',
+      'Substrate: both atria, but especially the left, where the wall dilates and scars over time. Multiple wandering re-entrant wavelets replace the single orderly SA node wave, so the atria quiver instead of contracting.',
+      'The left atrial appendage is a blind pouch where blood stagnates and clots form. That is the source of cardio-embolic stroke, and the reason anticoagulation is the central decision in AF. The AV node, at the base of the septum, passes on only some of the atrial impulses, which makes the ventricular response irregular.'
+    ],
+    fig:['c4','pla'],zone:['atria'],pv:true
+  },
+  pearls:[
+    'Calculate CHA₂DS₂-VASc and bleeding risk, and decide on anticoagulation, regardless of whether you control rate or rhythm.',
+    'If unstable (shock, ischaemia, acute heart failure, reduced consciousness), the answer is synchronised DC cardioversion.',
+    'In a stable patient with onset over 48 hours or unknown, do not cardiovert electively without anticoagulation or a TOE.',
+    'Check TFTs, electrolytes, and get an echo.'
+  ],
+  ecg:{seed:202,build:afBuild,mods:{V4:{st:-0.06},V5:{st:-0.08},V6:{st:-0.08},II:{st:-0.03},aVF:{st:-0.03},I:{st:-0.04}}}
+},
+{
+  key:'ant',title:'Pain with a sense of doom',who:'49-year-old man',
+  story:'Seventy minutes of severe central chest tightness with sweating and a sense of impending doom. Smoker, high cholesterol, father had a heart attack at 52. Pale, sweaty and distressed; lungs clear.',
+  vitals:[['HR','92'],['BP','142/94'],['SpO₂','95%'],['RR','22']],
+  hint:'Start from V1 and walk across the chest. What happens to the R waves and the ST segments? Then check the limb leads for mirror images.',
+  options:[
+    {t:'Left ventricular aneurysm (old anterior MI)',why:'Persistent ST elevation with Q waves can follow an old infarct, but the T waves stay small and nothing is hyperacute or reciprocal. This man has an acute, evolving history.'},
+    {t:'Anterior STEMI (proximal LAD)',ok:true,why:'ST elevation V1–V5 with QS complexes in V1–V3, plus elevation in I and aVL and reciprocal inferior depression.'},
+    {t:'Acute pericarditis',why:'Pericarditis is diffuse, concave, with PR depression and no reciprocal depression other than aVR and V1. Here the elevation is convex and territorial, with inferior mirror-image depression.'},
+    {t:'Inferior STEMI (RCA)',why:'The inferior leads show ST depression, not elevation. That is the mirror image of the anterior injury.'}
+  ],
+  read:[
+    ['Rate','About 90 bpm.'],
+    ['Rhythm','Sinus rhythm.'],
+    ['Axis','Normal.'],
+    ['PR / QRS','PR normal, QRS narrow. R waves are lost in V1–V3 (QS complexes).'],
+    ['ST / T','Marked convex ST elevation V1–V5, peaking in V2–V3 at roughly 5 mm, with hyperacute T waves. ST elevation in I and aVL. Reciprocal ST depression in II, III and aVF.'],
+    ['QT','Normal.']
+  ],
+  points:[
+    'ST elevation across V1–V5 means a large anterior injury.',
+    'Elevation in I and aVL means the high lateral wall is involved too. That places the occlusion before the first diagonal branch: the proximal LAD.',
+    'Loss of the r wave in V1–V3 means some of the myocardium is already dying. The QS pattern develops early in a big infarct.',
+    'Inferior ST depression is reciprocal, the electrical mirror image, and confirms the elevation is genuine.'
+  ],
+  hl:{lead:{V1:['ST↑','r'],V2:['ST↑','r'],V3:['ST↑','r'],V4:['ST↑','r'],V5:['ST↑','r'],I:['ST↑','r'],aVL:['ST↑','r'],II:['ST↓','b'],III:['ST↓','b'],aVF:['ST↓','b']},strip:'none'},
+  anat:{
+    title:'Where it sits: anterior wall and septum, proximal LAD',
+    text:[
+      'Culprit vessel: the left anterior descending artery, in the anterior interventricular groove, blocked proximal to its first diagonal branch and its septal perforators.',
+      'Infarcted muscle: the anterior wall of the left ventricle, the anterior two-thirds of the interventricular septum and the apex. Because the diagonal is cut off too, the anterolateral wall is involved, which is why I and aVL are elevated. Leads V1–V4 face this anterior surface directly.',
+      'The septal perforators also feed the bundle branches. A large anterior infarct can therefore cause new bundle branch block or high-grade AV block, and the large territory carries a high risk of pump failure, aneurysm and ventricular arrhythmia.'
+    ],
+    fig:['ant','sax'],art:'lad',zone:['anterior','anteroseptal','anterolateral']
+  },
+  pearls:[
+    'Anterior STEMI is a big infarct. Early reperfusion saves the most muscle here.',
+    'Watch for pump failure and ventricular arrhythmia in the first 48 hours.',
+    'Persistent ST elevation with Q waves weeks later suggests a ventricular aneurysm. A quick check: T-wave height relative to QRS height.',
+    'Echo early for LV function and mechanical complications.'
+  ],
+  ecg:{seed:303,build:sinus(0.66,0.02),mods:{
+    V1:{Q:0,st:0.2,T:1.6},V2:{Q:0,R:0.7,st:0.55,T:2.4},V3:{Q:0,R:0.6,st:0.5,T:2.2},V4:{st:0.4,T:1.9},V5:{st:0.2,T:1.3},V6:{st:0.07},
+    I:{st:0.15,T:1.2},aVL:{st:0.22,T:1.5},II:{st:-0.06},III:{st:-0.16},aVF:{st:-0.12}}}
+},
+{
+  key:'chb',title:'Two collapses today',who:'78-year-old woman',
+  story:'Two sudden blackouts today with no warning, then fatigue and dizziness. She had no chest pain. Treated hypertension only; no AV-nodal drugs. Pale and slow. There are intermittent cannon waves in the neck, and the first heart sound varies in loudness.',
+  vitals:[['HR','34'],['BP','86/50'],['SpO₂','95%'],['RR','16']],
+  hint:'Measure the P–P interval and the R–R interval separately. Do they march together? What does the QRS width tell you about where the escape rhythm is coming from?',
+  options:[
+    {t:'Mobitz I (Wenckebach) block',why:'Wenckebach shows a PR interval that lengthens until a beat is dropped, with most P waves conducted. No P wave here is related to a QRS.'},
+    {t:'Mobitz II block',why:'In Mobitz II the PR interval stays constant before a dropped beat, so some P waves do conduct. Here none do.'},
+    {t:'Sinus bradycardia with left bundle branch block',why:'In that case every P wave would be followed by a QRS at the same rate. Here the atrial rate (about 88) is far faster than the ventricular rate (about 34).'},
+    {t:'Complete (third-degree) heart block',ok:true,why:'Regular P waves at about 88/min and regular wide QRS complexes at about 34/min, with no relationship between them.'}
+  ],
+  read:[
+    ['Rate','Atrial about 88 bpm; ventricular about 34 bpm.'],
+    ['Rhythm','Complete AV dissociation. P–P intervals are regular, R–R intervals are regular, and neither is related to the other. P waves march through the QRS and T waves.'],
+    ['Axis','Leftward, from the escape focus.'],
+    ['PR','Variable, because the P waves are not conducting.'],
+    ['QRS','Wide (about 140 ms), bundle-branch-like with discordant ST–T. This is a ventricular escape rhythm.'],
+    ['QT','Prolonged at slow rates. Do not rely on it.']
+  ],
+  points:[
+    'Count the P waves with the annotations on: they keep to their own steady rhythm regardless of the QRS.',
+    'A wide, slow escape rhythm means the pacemaker sits below the His bundle, in the distal conduction system. That is unstable and unreliable.',
+    'Compare: block at the AV node usually gives a junctional escape that is narrow and about 40–60 per minute.',
+    'Syncope (a Stokes–Adams attack) happens when the escape rhythm pauses or fails.'
+  ],
+  hl:{lead:{},strip:'p'},
+  anat:{
+    title:'Where it sits: His bundle and bundle branches (infranodal block)',
+    text:[
+      'The SA node fires normally and the atria depolarise at about 88 per minute. The wave reaches the AV node, but no impulse crosses to the ventricles. The block lies below it, in the His bundle or in both bundle branches, which is infranodal, a pattern seen with fibrosis and calcification of the conduction tissue (Lenègre–Lev disease).',
+      'Below the block, a slow ventricular escape focus in the distal His–Purkinje system takes over at about 34 per minute. It spreads cell to cell through ordinary myocardium rather than through the fast Purkinje network, hence the wide QRS.',
+      'The bundle branches run on either side of the interventricular septum, so septal disease (a proximal LAD infarct, calcific aortic stenosis, an aortic root abscess) can damage them.'
+    ],
+    fig:['c4'],cond:true,block:true
+  },
+  pearls:[
+    'Adverse features (syncope, hypotension, heart failure, shock) mean this is an emergency.',
+    'Atropine is often ineffective for an infranodal block. Be ready with transcutaneous pacing or an adrenaline infusion while arranging transvenous pacing.',
+    'Look for reversible causes: inferior MI, drugs (beta-blockers, verapamil, digoxin), hyperkalaemia, Lyme disease, endocarditis.',
+    'This patient needs an urgent pacemaker.'
+  ],
+  ecg:{seed:404,build:chbBuild,mods:{}}
+},
+{
+  key:'vt',title:'Sudden palpitations',who:'66-year-old man',
+  story:'Twenty minutes of sudden-onset palpitations, then light-headedness and breathlessness. Anterior heart attack four years ago; known ejection fraction about 30%. No chest pain. He is alert, sweaty and anxious.',
+  vitals:[['HR','172'],['BP','96/62'],['SpO₂','94%'],['RR','22']],
+  hint:'This is a regular wide-complex tachycardia. Are there any clues that the atria and ventricles are working separately? What does the axis look like?',
+  options:[
+    {t:'Ventricular tachycardia',ok:true,why:'Regular wide-complex tachycardia at about 170, extreme axis, and independent P waves, in a man with an old infarct and poor LV function.'},
+    {t:'SVT with RBBB aberrancy',why:'It can look similar, but AV dissociation, an extreme axis and a structurally abnormal heart make VT far more likely. When in doubt, treat a wide-complex tachycardia as VT.'},
+    {t:'AF with pre-excitation (WPW)',why:'Pre-excited AF is irregularly irregular with changing QRS widths and rates often above 200. This rhythm is perfectly regular.'},
+    {t:'Torsades de pointes',why:'Torsades is polymorphic, with QRS peaks that twist around the baseline, in a patient with a long QT. This is monomorphic.'}
+  ],
+  read:[
+    ['Rate','About 170 bpm.'],
+    ['Rhythm','Regular wide-complex tachycardia. Monomorphic.'],
+    ['Axis','Extreme (north-west). The dominant deflection is negative in I and aVF and positive in aVR.'],
+    ['P waves','The atria carry on at their own rate of about 90/min, unrelated to the QRS (AV dissociation). The ▼ marks show where they fall. They are hard to see inside the wide complexes, which is why AV dissociation is often missed.'],
+    ['QRS','About 160 ms. Positive in V1 (right bundle branch block pattern), which places the exit in the left ventricle.'],
+    ['ST / T','Secondary repolarisation changes.']
+  ],
+  points:[
+    'AV dissociation is the clue that clinches VT: the atria keep their own rhythm, independent of the ventricles.',
+    'An extreme axis and a very wide QRS support VT over SVT with aberrancy.',
+    'History matters: previous MI with a poor ejection fraction makes VT the default.',
+    'He is hypotensive and breathless, so treat this as an emergency.'
+  ],
+  hl:{lead:{V1:['R pos.','r'],aVR:['R pos.','r']},strip:'p'},
+  anat:{
+    title:'Where it sits: scar in the left ventricle, re-entry circuit',
+    text:[
+      'Substrate: the scar from the old anterior infarct, in the apical septum and anterior wall of the left ventricle. Scar is a patchwork of dead and surviving muscle bundles. Impulses crawl slowly through surviving channels inside the scar.',
+      'Mechanism: re-entry. The wave of activation leaves the scar through an exit site, spreads through normal ventricle, and re-enters the slow channel before the tissue has finished recovering, so the circuit chases its own tail at 170 per minute.',
+      'Exit site and QRS shape: a positive QRS in V1 (RBBB-like) means the wave starts in the left ventricle. A north-west axis fits an exit near the apex, where the wave travels upward towards the base. The atria carry on separately, giving AV dissociation.'
+    ],
+    fig:['c4','sax'],scar:true,zone:['anteroseptal','anterior'],reentry:true
+  },
+  pearls:[
+    'Pulse present but adverse features (hypotension, ischaemia, heart failure, syncope): synchronised DC cardioversion under sedation.',
+    'Amiodarone is an option if more stable. Do not give verapamil to a wide-complex tachycardia.',
+    'Correct potassium and magnesium. Look for an ischaemic trigger.',
+    'He needs ICD assessment and consideration for catheter ablation of the scar.'
+  ],
+  ecg:{seed:505,build:vtBuild,mods:{V3:{W:1.5},V4:{W:3.2},V5:{W:1.9}}}
+}
+];
+
+/* ============================================================
+   ECG DRAWING
+   ============================================================ */
+var GRID=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']];
+var MM_W=270, MM_H=129, X0=14, TOP=6, ROWH=30;
+var cache={};
+function dataFor(i){if(!cache[i])cache[i]=synth(CASES[i].ecg);return cache[i];}
+
+function drawPaper(cv,d){
+  var cssW=cv.parentElement.clientWidth, dpr=window.devicePixelRatio||1;
+  var cssH=Math.round(cssW*MM_H/MM_W);
+  cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);cv.style.height=cssH+'px';
+  var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  var mm=cssW/MM_W;
+  ctx.fillStyle='#FFF6F3';ctx.fillRect(0,0,cssW,cssH);
+  var minor=new Path2D(),major=new Path2D(),i;
+  for(i=0;i<=MM_W;i++){var p=i%5===0?major:minor;p.moveTo(i*mm,0);p.lineTo(i*mm,cssH);}
+  for(i=0;i<=MM_H;i++){var q=i%5===0?major:minor;q.moveTo(0,i*mm);q.lineTo(cssW,i*mm);}
+  ctx.lineWidth=0.5;ctx.strokeStyle='#F2CBC5';ctx.stroke(minor);
+  ctx.lineWidth=1;ctx.strokeStyle='#E5A29B';ctx.stroke(major);
+  ctx.strokeStyle='#14181A';ctx.lineWidth=1.35;ctx.lineJoin='round';ctx.fillStyle='#14181A';
+  ctx.font='600 '+Math.max(11,mm*3.1)+'px "IBM Plex Mono",monospace';
+  function base(r){return (TOP+r*ROWH+ROWH*0.58)*mm;}
+  function trace(li,t0,t1,row){
+    var arr=d.sig[li],b=base(row);ctx.beginPath();
+    for(var s=Math.round(t0*FS);s<Math.min(N,Math.round(t1*FS));s++){
+      var x=(X0+(s/FS)*25)*mm,y=b-arr[s]*10*mm;
+      if(s===Math.round(t0*FS))ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  GRID.forEach(function(row,r){
+    row.forEach(function(L,c){
+      var li=LEADS.indexOf(L);
+      trace(li,c*2.5,(c+1)*2.5,r);
+      ctx.fillText(L,(X0+c*62.5+1.5)*mm,(TOP+r*ROWH+4.5)*mm);
+      if(c>0){ctx.beginPath();ctx.moveTo((X0+c*62.5)*mm,base(r)-1.8*mm);ctx.lineTo((X0+c*62.5)*mm,base(r)+1.8*mm);ctx.stroke();}
+    });
+  });
+  trace(1,0,10,3);
+  ctx.fillText('II',(X0+1.5)*mm,(TOP+3*ROWH+7.5)*mm);
+  for(var r=0;r<4;r++){
+    var b=base(r);ctx.beginPath();ctx.moveTo(2*mm,b);ctx.lineTo(3*mm,b);ctx.lineTo(3*mm,b-10*mm);ctx.lineTo(8*mm,b-10*mm);ctx.lineTo(8*mm,b);ctx.lineTo(X0*mm-1*mm,b);ctx.stroke();
+  }
+  ctx.font='500 '+Math.max(9,mm*2.4)+'px "IBM Plex Mono",monospace';ctx.fillStyle='#4C3A38';
+  ctx.fillText('25 mm/s    10 mm/mV',(MM_W-46)*mm,(MM_H-1.4)*mm);
+  return {mm:mm,w:cssW,h:cssH};
+}
+
+var cal={on:false,drag:null};
+function drawOverlay(ov,geo,idx,show){
+  var dpr=window.devicePixelRatio||1;
+  ov.width=Math.round(geo.w*dpr);ov.height=Math.round(geo.h*dpr);ov.style.width=geo.w+'px';ov.style.height=geo.h+'px';
+  var ctx=ov.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  var mm=geo.mm,d=dataFor(idx),c=CASES[idx],revealed=!!state.ans[idx];
+  function base(r){return (TOP+r*ROWH+ROWH*0.58)*mm;}
+  if(revealed&&show){
+    var cols={r:['rgba(200,40,30,0.95)','rgba(224,60,40,0.10)'],b:['rgba(31,95,168,0.95)','rgba(31,95,168,0.09)']};
+    GRID.forEach(function(row,r){row.forEach(function(L,ci){
+      var h=c.hl.lead[L];if(!h)return;
+      var x=(X0+ci*62.5)*mm,y=(TOP+r*ROWH)*mm,w=62.5*mm,hh=ROWH*mm,cc=cols[h[1]];
+      ctx.fillStyle=cc[1];ctx.fillRect(x,y,w,hh);ctx.strokeStyle=cc[0];ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,hh-2);
+      ctx.font='600 '+Math.max(10,mm*2.9)+'px "IBM Plex Mono",monospace';var tw=ctx.measureText(h[0]).width+10;
+      ctx.fillStyle=cc[0];ctx.fillRect(x+w-tw-3,y+3,tw,mm*4.4);ctx.fillStyle='#fff';ctx.fillText(h[0],x+w-tw+2,y+3+mm*3.3);
+    });});
+    var rowTop=(TOP+3*ROWH)*mm;
+    if(c.hl.strip==='p'){
+      ctx.fillStyle='rgba(31,95,168,0.95)';
+      d.pt.forEach(function(t){if(t<0||t>DUR)return;var x=(X0+t*25)*mm,y=rowTop+mm*3.2;
+        ctx.beginPath();ctx.moveTo(x-5,y-8);ctx.lineTo(x+5,y-8);ctx.lineTo(x,y+1);ctx.closePath();ctx.fill();});
+    }
+    if(c.hl.strip==='rr'){
+      ctx.strokeStyle='rgba(200,40,30,0.9)';ctx.fillStyle='rgba(200,40,30,0.95)';ctx.lineWidth=1.2;
+      ctx.font='500 '+Math.max(9,mm*2.4)+'px "IBM Plex Mono",monospace';
+      var rts=d.rt.filter(function(t){return t>=0&&t<=DUR;});
+      for(var k=0;k<rts.length-1;k++){
+        var xa=(X0+rts[k]*25)*mm,xb=(X0+rts[k+1]*25)*mm,yy=rowTop+mm*3.4;
+        ctx.beginPath();ctx.moveTo(xa,yy);ctx.lineTo(xb,yy);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(xa,yy-3);ctx.lineTo(xa,yy+3);ctx.moveTo(xb,yy-3);ctx.lineTo(xb,yy+3);ctx.stroke();
+        var txt=Math.round((rts[k+1]-rts[k])*1000)+'';var tw=ctx.measureText(txt).width;
+        if(xb-xa>tw+2)ctx.fillText(txt,(xa+xb)/2-tw/2,yy-5);
+      }
+    }
+  }
+  if(cal.drag){
+    var a=cal.drag,x1=Math.min(a.x0,a.x1),x2=Math.max(a.x0,a.x1),yy2=a.y0;
+    ctx.strokeStyle='#0A57C2';ctx.fillStyle='#0A57C2';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x1,yy2-30);ctx.lineTo(x1,yy2+30);ctx.moveTo(x2,yy2-30);ctx.lineTo(x2,yy2+30);ctx.moveTo(x1,yy2);ctx.lineTo(x2,yy2);ctx.stroke();
+    var ms=Math.abs(x2-x1)/mm/25*1000;
+    var label=Math.round(ms)+' ms'+(ms>60?'  =  '+Math.round(60000/ms)+' /min':'');
+    ctx.font='600 13px "IBM Plex Mono",monospace';var tw=ctx.measureText(label).width+12;
+    ctx.fillStyle='#0A57C2';ctx.fillRect((x1+x2)/2-tw/2,yy2-52,tw,22);ctx.fillStyle='#fff';ctx.fillText(label,(x1+x2)/2-tw/2+6,yy2-36);
+  }
+}
+
+/* ============================================================
+   ANATOMY PLATES (SVG)
+   ============================================================ */
+var OUT='stroke="#4A3430" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"';
+var C={mus:'#D9A096',musd:'#C27F74',atr:'#CC8E8B',art:'#D4706A',ven:'#7C98BD',fat:'#EBD9A6',cor:'#A3170F',blood:'#F0DAD5',path:'#C62012',cond:'#E9A417'};
+function defs(id){return '<defs><pattern id="h'+id+'" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(224,48,30,.22)"/><line x1="0" y1="0" x2="0" y2="7" stroke="#C62012" stroke-width="2.3"/></pattern>'+
+ '<marker id="a'+id+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#C62012"/></marker></defs>';}
+function lbl(x,y,t,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.s||11.5)+'" fill="'+(o.c||'#3B2A27')+'" text-anchor="'+(o.a||'start')+'" font-weight="'+(o.w||500)+'">'+t+'</text>';}
+function leader(x1,y1,x2,y2){return '<path d="M'+x1+','+y1+' L'+x2+','+y2+'" stroke="#6B5A55" stroke-width=".8" fill="none"/>';}
+function xmark(x,y,r){r=r||8;return '<g class="pulse"><circle cx="'+x+'" cy="'+y+'" r="'+(r+3)+'" fill="#fff" stroke="'+C.path+'" stroke-width="2"/><path d="M'+(x-r*.6)+','+(y-r*.6)+' L'+(x+r*.6)+','+(y+r*.6)+' M'+(x+r*.6)+','+(y-r*.6)+' L'+(x-r*.6)+','+(y+r*.6)+'" stroke="'+C.path+'" stroke-width="3" stroke-linecap="round"/></g>';}
+
+function anterior(o){
+  var id='A'+o.art, s='<svg viewBox="0 0 420 450" role="img" aria-label="Anterior view of the heart with coronary arteries">'+defs(id);
+  // SVC and aorta (behind)
+  s+='<path d="M124,16 L158,16 L162,124 L122,128 Z" fill="'+C.ven+'" '+OUT+'/>';
+  s+='<path d="M170,192 C158,140 160,80 195,56 C225,36 275,40 300,70 C312,84 318,102 316,128 L286,128 C288,108 280,92 262,86 C242,80 224,90 218,112 C214,132 214,162 216,192 Z" fill="'+C.art+'" '+OUT+'/>';
+  s+='<path d="M198,58 L198,24 L212,24 L212,52 M226,46 L226,18 L240,18 L240,44 M252,46 L252,22 L266,22 L266,52" fill="'+C.art+'" '+OUT+'/>';
+  // ventricles
+  var V='M172,178 L296,168 C326,194 342,262 326,322 C313,366 286,392 266,402 C225,398 150,365 118,305 C135,262 160,215 172,178 Z';
+  s+='<path d="'+V+'" fill="'+C.mus+'" '+OUT+'/>';
+  s+='<path d="M246,176 L296,168 C326,194 342,262 326,322 C313,366 286,392 266,402 L258,392 C251,330 247,250 246,176 Z" fill="'+C.musd+'" '+OUT+'/>';
+  // fat in grooves
+  s+='<path d="M246,176 C247,250 251,330 258,392" stroke="'+C.fat+'" stroke-width="9" fill="none" opacity=".9" stroke-linecap="round"/>';
+  s+='<path d="M172,178 C160,215 135,262 118,305" stroke="'+C.fat+'" stroke-width="9" fill="none" opacity=".9" stroke-linecap="round"/>';
+  // RA
+  s+='<path d="M158,112 C110,120 84,175 90,230 C94,265 106,292 118,305 C136,262 160,215 172,180 C176,150 172,128 158,112 Z" fill="'+C.atr+'" '+OUT+'/>';
+  // pulmonary trunk
+  s+='<path d="M196,192 C190,158 196,128 220,112 C238,100 258,96 278,96 L340,86 L346,112 L296,124 C280,128 268,138 262,152 C257,166 256,178 258,192 Z" fill="'+C.ven+'" '+OUT+'/>';
+  // appendages
+  s+='<path d="M150,128 C176,134 198,156 204,190 L170,186 C158,168 150,148 150,128 Z" fill="'+C.atr+'" '+OUT+'/><path d="M158,140 C172,150 184,164 190,180 M166,138 C180,150 192,166 196,184" stroke="#8A5A56" stroke-width=".9" fill="none"/>';
+  s+='<path d="M296,128 C322,130 340,152 336,186 C334,202 322,210 312,198 L292,172 C298,156 298,142 296,128 Z" fill="'+C.atr+'" '+OUT+'/>';
+  // pathology shading
+  if(o.zone==='anterior'){
+    s+='<path d="M246,176 L296,168 C326,194 342,262 326,322 C313,366 286,392 266,402 L258,392 C251,330 247,250 246,176 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.5" class="pulse"/>';
+  }
+  if(o.zone==='inferior'){
+    s+='<path d="M123,312 C150,352 215,390 262,400 L270,386 C226,372 160,340 134,298 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.5" stroke-dasharray="5 3" class="pulse"/>';
+  }
+  // coronaries
+  var cs='stroke="'+C.cor+'" fill="none" stroke-linecap="round"';
+  s+='<path d="M190,184 C170,190 150,206 140,232 C130,258 124,282 119,304" '+cs+' stroke-width="5"/>';
+  s+='<path d="M119,304 C126,318 140,328 154,336" '+cs+' stroke-width="4" stroke-dasharray="4 4"/>';
+  s+='<path d="M133,262 C150,300 180,340 230,372" '+cs+' stroke-width="3"/>';
+  s+='<path d="M214,176 L238,194" '+cs+' stroke-width="4" stroke-dasharray="3 3"/>';
+  s+='<path d="M238,194 C244,205 247,218 247,232 C249,290 253,340 258,390" '+cs+' stroke-width="5"/>';
+  s+='<path d="M247,222 C268,228 292,246 306,272" '+cs+' stroke-width="3"/><path d="M250,282 C272,292 294,314 302,342" '+cs+' stroke-width="3"/>';
+  s+='<path d="M238,194 C262,182 292,192 306,208" '+cs+' stroke-width="4" stroke-dasharray="4 3"/>';
+  s+='<path d="M306,208 C322,242 322,292 306,342" '+cs+' stroke-width="3"/>';
+  if(o.art==='rca')s+=xmark(133,262);
+  if(o.art==='lad')s+=xmark(246,208);
+  // labels
+  s+=lbl(26,48,'SVC')+leader(60,46,124,48);
+  s+=lbl(30,205,'Right atrium')+leader(86,208,100,214);
+  s+=lbl(26,360,'Right ventricle')+leader(100,356,142,348);
+  s+=lbl(344,335,'Left',{})+lbl(344,349,'ventricle')+leader(346,324,320,314);
+  s+=lbl(304,36,'Aorta')+leader(302,40,290,56);
+  s+=lbl(414,58,'Pulmonary trunk',{a:'end',s:11.5})+leader(372,62,344,88);
+  s+=lbl(352,160,'LAA')+leader(350,156,334,152);
+  s+=lbl(270,424,'Apex',{a:'middle'})+leader(268,414,266,402);
+  s+=lbl(26,262,'RCA',{c:C.cor,w:600})+leader(52,258,124,262);
+  s+=lbl(214,300,'LAD',{c:C.cor,w:600,a:'end'})+leader(218,296,246,296);
+  s+=lbl(348,206,'LCx',{c:C.cor,w:600})+leader(346,204,312,208);
+  if(o.art==='rca')s+=lbl(26,296,'Occlusion',{c:C.path,w:600,s:11})+lbl(26,309,'(mid RCA)',{c:C.path,w:600,s:11});
+  if(o.art==='lad')s+=lbl(346,238,'Occlusion',{c:C.path,w:600,s:11})+lbl(346,251,'proximal LAD',{c:C.path,w:600,s:11})+leader(344,236,258,212);
+  if(o.zone==='inferior')s+=lbl(100,418,'Inferior (diaphragmatic) wall',{c:C.path,w:600,s:11})+lbl(100,431,'lies underneath, hatched outline',{c:C.path,s:10.5});
+  if(o.zone==='anterior')s+=lbl(414,404,'Anterior LV + apex',{c:C.path,w:600,s:11,a:'end'})+lbl(414,417,'(hatched)',{c:C.path,s:10.5,a:'end'});
+  s+='</svg>';return s;
+}
+
+function sector(cx,cy,r1,r2,a0,a1){
+  function p(r,a){return [cx+r*Math.cos(rad(a)),cy+r*Math.sin(rad(a))];}
+  var A=p(r2,a0),B=p(r2,a1),Cc=p(r1,a1),D=p(r1,a0),lg=(a1-a0)>180?1:0;
+  return 'M'+A[0].toFixed(1)+','+A[1].toFixed(1)+' A'+r2+','+r2+' 0 '+lg+' 1 '+B[0].toFixed(1)+','+B[1].toFixed(1)+' L'+Cc[0].toFixed(1)+','+Cc[1].toFixed(1)+' A'+r1+','+r1+' 0 '+lg+' 0 '+D[0].toFixed(1)+','+D[1].toFixed(1)+' Z';
+}
+function shortAxis(o){
+  var cx=225,cy=185,id='S'+(o.zone||[]).join(''), s='<svg viewBox="0 0 440 370" role="img" aria-label="Short-axis slice through the left ventricle">'+defs(id);
+  s+='<ellipse cx="148" cy="152" rx="96" ry="104" fill="'+C.mus+'" '+OUT+'/><ellipse cx="148" cy="152" rx="82" ry="92" fill="'+C.blood+'" stroke="#8A5A56" stroke-width="1"/>';
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="106" fill="'+C.musd+'" '+OUT+'/>';
+  var segs=[['Ant','anterior',270],['Ant-lat','anterolateral',330],['Inf-lat','inferolateral',30],['Inf','inferior',90],['Inf-sept','inferoseptal',150],['Ant-sept','anteroseptal',210]];
+  segs.forEach(function(g){var hit=(o.zone||[]).indexOf(g[1])>=0;
+    s+='<path d="'+sector(cx,cy,58,106,g[2]-30,g[2]+30)+'" fill="'+(hit?'url(#h'+id+')':'none')+'" stroke="'+(hit?C.path:'#F6EDE8')+'" stroke-width="'+(hit?2:1.5)+'" '+(hit?'class="pulse"':'')+'/>';});
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="58" fill="'+C.blood+'" stroke="#8A5A56" stroke-width="1.2"/>';
+  s+='<ellipse cx="'+(cx+34)+'" cy="'+(cy-22)+'" rx="9" ry="12" fill="'+C.musd+'" '+OUT+'/><ellipse cx="'+(cx-14)+'" cy="'+(cy+40)+'" rx="10" ry="9" fill="'+C.musd+'" '+OUT+'/>';
+  segs.forEach(function(g){var a=rad(g[2]);s+=lbl((cx+82*Math.cos(a)).toFixed(1),(cy+82*Math.sin(a)+3).toFixed(1),g[0],{a:'middle',s:9.5,c:(o.zone||[]).indexOf(g[1])>=0?'#7A0F07':'#3B2A27',w:600});});
+  function arc(a0,a1,col,name){var m=(a0+a1)/2;var p=[cx+127*Math.cos(rad(m)),cy+127*Math.sin(rad(m))+4];
+    return '<path d="'+sector(cx,cy,112,116,a0,a1)+'" fill="'+col+'"/>'+lbl(p[0].toFixed(1),p[1].toFixed(1),name,{a:'middle',s:11,w:600,c:col});}
+  s+=arc(180,300,'#B5551B','LAD')+arc(300,420,'#2E7D4F','LCx')+arc(60,180,'#7B4FA3','RCA');
+  s+=lbl(100,148,'Right',{a:'middle',s:11})+lbl(100,162,'ventricle',{a:'middle',s:11});
+  s+=lbl(cx,36,'ANTERIOR',{a:'middle',s:10.5,w:600,c:'#6B5A55'})+lbl(cx,364,'INFERIOR',{a:'middle',s:10.5,w:600,c:'#6B5A55'});
+  s+=lbl(356,154,'Lateral',{s:10.5,c:'#6B5A55'})+lbl(356,167,'wall',{s:10.5,c:'#6B5A55'});
+  s+=lbl(cx,cy+3,'LV cavity',{a:'middle',s:10,c:'#6B5A55'});
+  s+='</svg>';return s;
+}
+
+function fourChamber(o){
+  var id='F'+(o.cond?'c':'')+(o.scar?'s':'')+(o.atria?'a':''),s='<svg viewBox="0 0 450 450" role="img" aria-label="Four-chamber section of the heart">'+defs(id);
+  // great veins
+  s+='<path d="M136,100 L136,44 L170,44 L170,100 Z" fill="'+C.ven+'" '+OUT+'/>';
+  s+='<path d="M98,226 L74,258 L96,272 L128,240 Z" fill="'+C.ven+'" '+OUT+'/>';
+  // pulmonary veins (enter LA)
+  s+='<path d="M234,112 C232,90 236,66 244,48 L266,52 C260,72 258,92 262,108 Z" fill="'+C.art+'" '+OUT+'/>';
+  s+='<path d="M314,120 C330,100 346,84 364,72 L376,92 C360,102 346,114 334,132 Z" fill="'+C.art+'" '+OUT+'/>';
+  // heart silhouette
+  s+='<path d="M118,232 C98,200 96,150 112,118 C128,92 168,92 196,104 L214,108 C240,92 290,90 318,108 C336,126 332,190 316,222 C345,260 346,340 300,392 C285,408 272,414 262,414 C215,408 150,380 128,320 C118,290 116,255 118,232 Z" fill="'+C.musd+'" '+OUT+'/>';
+  // thin RV wall
+  s+='<path d="M118,232 C116,255 118,290 128,320 C150,380 215,408 262,414 L268,396 C220,390 168,362 146,320 C134,296 130,262 132,238 Z" fill="'+C.mus+'"/>';
+  // LAA
+  s+='<path d="M312,104 C330,92 352,100 352,124 C352,142 336,146 326,134 Z" fill="'+C.atr+'" '+OUT+'/>';
+  // cavities
+  var cav='fill="'+C.blood+'" stroke="#8A5A56" stroke-width="1.1"';
+  s+='<path d="M128,228 C112,198 110,152 124,128 C140,106 170,106 196,116 L208,120 L208,228 Z" '+cav+'/>';
+  s+='<path d="M220,122 C244,106 288,104 310,120 C324,134 322,186 306,218 L220,222 Z" '+cav+'/>';
+  s+='<path d="M132,240 C124,268 128,302 142,326 C160,364 208,394 244,402 C236,372 222,306 210,240 Z" '+cav+'/>';
+  s+='<path d="M232,230 C238,300 254,352 270,392 C292,372 318,330 316,264 C314,244 312,232 308,226 Z" '+cav+'/>';
+  // atria fill
+  if(o.atria){
+    s+='<path d="M128,228 C112,198 110,152 124,128 C140,106 170,106 196,116 L208,120 L208,228 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.5" class="pulse"/>';
+    s+='<path d="M220,122 C244,106 288,104 310,120 C324,134 322,186 306,218 L220,222 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="1.5" class="pulse"/>';
+  }
+  // valves
+  s+='<path d="M130,236 C150,252 168,262 180,268 M208,238 C196,252 188,262 182,268" stroke="#6B3F3A" stroke-width="2.2" fill="none"/><path d="M130,234 L208,238" stroke="#6B3F3A" stroke-width="1.6" stroke-dasharray="3 3"/>';
+  s+='<path d="M226,224 C240,248 256,262 266,270 M308,226 C300,246 288,258 276,266" stroke="#6B3F3A" stroke-width="2.2" fill="none"/><path d="M224,224 L308,226" stroke="#6B3F3A" stroke-width="1.6" stroke-dasharray="3 3"/>';
+  // papillary + chordae
+  s+='<path d="M296,336 C290,316 292,300 300,290 L312,296 C312,312 310,326 306,340 Z" fill="'+C.musd+'" '+OUT+'/><path d="M298,292 L276,268 M304,292 L270,268" stroke="#8A5A56" stroke-width=".9"/>';
+  s+='<path d="M150,330 C148,316 152,304 160,298 L170,306 C168,318 166,328 162,336 Z" fill="'+C.mus+'" '+OUT+'/><path d="M162,300 L172,270 M168,302 L180,270" stroke="#8A5A56" stroke-width=".9"/>';
+  // labels
+  s+=lbl(18,164,'Right',{s:11.5})+lbl(18,178,'atrium',{s:11.5});
+  s+=lbl(178,170,'Right atrium',{a:'middle',s:0.1,c:'none'});
+  s+=lbl(262,164,'Left atrium',{a:'middle',s:11.5});
+  s+=lbl(18,338,'Right',{s:11.5})+lbl(18,352,'ventricle',{s:11.5});
+  s+=lbl(o.scar?300:286,o.scar?252:364,'LV',{a:'middle',s:12,w:600});
+  s+=lbl(188,50,'SVC')+lbl(268,38,'Pulm. veins',{a:'middle',s:11});
+  s+=lbl(372,64,'Pulm. veins',{a:'end',s:11})+lbl(358,148,'LAA',{});
+  s+=lbl(56,282,'IVC',{});
+  s+=lbl(158,252,'TV',{a:'middle',s:10.5,c:'#6B3F3A',w:600})+lbl(266,247,'MV',{a:'middle',s:10.5,c:'#6B3F3A',w:600});
+  if(!o.scar&&!o.cond)s+=lbl(228,322,'IVS',{s:10.5,a:'middle',c:'#6B3F3A',w:600});
+  // conduction system
+  if(o.cond){
+    var cs='stroke="'+C.cond+'" fill="none" stroke-linecap="round"';
+    s+='<path d="M154,118 C170,150 186,184 194,214" '+cs+' stroke-width="2.5" stroke-dasharray="1 5"/>';
+    s+='<path d="M162,112 C190,102 224,102 258,112" '+cs+' stroke-width="2.5" stroke-dasharray="1 5"/>';
+    s+='<ellipse cx="152" cy="116" rx="11" ry="7" fill="'+C.cond+'" '+OUT+'/>';
+    s+='<ellipse cx="196" cy="218" rx="10" ry="7" fill="'+C.cond+'" '+OUT+'/>';
+    s+='<path d="M198,224 L212,246" '+cs+' stroke-width="5"/>';
+    s+='<path d="M212,246 C224,290 240,340 252,384" '+cs+' stroke-width="3.2"/>';
+    s+='<path d="M216,248 C238,290 258,340 268,384" '+cs+' stroke-width="3.2"/>';
+    s+='<path d="M240,340 C224,350 208,352 190,350" '+cs+' stroke-width="2.4"/>';
+    s+='<path d="M236,280 C262,292 292,302 304,326" '+cs+' stroke-width="2.4"/><path d="M244,310 C264,334 280,352 286,376" '+cs+' stroke-width="2.4"/>';
+    s+='<path d="M252,386 C238,396 214,388 190,366 M270,386 C294,378 312,340 314,290" '+cs+' stroke-width="1.8" stroke-dasharray="2 4"/>';
+    s+=lbl(130,100,'SA node',{c:'#7A4B00',w:600,s:11,a:'end'})+leader(132,98,144,112);
+    s+=lbl(172,214,'AV node',{c:'#7A4B00',w:600,s:11,a:'end'})+leader(174,212,188,216);
+    s+=lbl(204,266,'His',{c:'#7A4B00',w:600,s:11,a:'end'});
+    s+=lbl(204,330,'RBB',{c:'#7A4B00',w:600,s:11,a:'end'});
+    s+=lbl(322,308,'LBB',{c:'#7A4B00',w:600,s:11});
+    s+=lbl(266,136,'Bachmann bundle',{c:'#7A4B00',s:10,a:'middle'});
+  }
+  if(o.block){
+    s+='<g class="pulse"><path d="M196,240 L222,252" stroke="'+C.path+'" stroke-width="5" stroke-linecap="round"/><path d="M198,250 L224,240" stroke="'+C.path+'" stroke-width="0"/></g>';
+    s+='<circle cx="209" cy="246" r="13" fill="none" stroke="'+C.path+'" stroke-width="2.5" class="pulse"/>';
+    s+='<path d="M160,120 C180,160 190,190 193,210" stroke="'+C.path+'" stroke-width="2.4" fill="none" marker-end="url(#a'+id+')"/>';
+    s+=lbl(6,204,'Atrial impulses',{c:C.path,w:600,s:11})+lbl(6,217,'(~88/min)',{c:C.path,s:10.5})+lbl(6,230,'stop here',{c:C.path,s:10.5});
+    s+='<g class="pulse"><path d="M262,372 l-9,-14 l7,0 l-6,-14 l17,18 l-8,0 l8,10 Z" fill="'+C.path+'"/></g>';
+    s+=lbl(322,394,'Ventricular escape',{c:C.path,w:600,s:11})+lbl(322,407,'focus (~34/min)',{c:C.path,s:10.5})+leader(320,392,276,372);
+    s+=lbl(344,236,'Block here:',{c:C.path,w:600,s:11})+lbl(344,249,'His bundle and',{c:C.path,w:600,s:11})+lbl(344,262,'bundle branches',{c:C.path,w:600,s:11})+lbl(344,275,'(infranodal)',{c:C.path,s:10.5});
+    s+=leader(342,246,226,248);
+  }
+  if(o.atria){
+    var arr=function(d){return '<path d="'+d+'" stroke="'+C.path+'" stroke-width="1.8" fill="none" marker-end="url(#a'+id+')"/>';};
+    s+=arr('M236,196 C250,170 270,170 280,184')+arr('M286,150 C270,160 250,150 244,136')+arr('M150,150 C164,136 184,150 178,172')+arr('M146,206 C150,186 168,184 180,198');
+    s+='<g class="pulse"><path d="M258,64 l6,-12 h-4 l5,-12 l-10,15 h5 z" fill="'+C.path+'"/><path d="M356,86 l6,-12 h-4 l5,-12 l-10,15 h5 z" fill="'+C.path+'"/></g>';
+  }
+  if(o.scar){
+    s+='<path d="M232,306 L256,310 C268,342 274,372 280,396 L270,414 L246,406 C244,370 238,336 232,306 Z" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="2" class="pulse"/>';
+    s+=lbl(330,410,'Scar from old',{c:C.path,w:600,s:11})+lbl(330,423,'anterior MI',{c:C.path,w:600,s:11});
+    s+=leader(328,408,280,396);
+    if(o.reentry){
+      s+='<path d="M232,326 C214,312 210,288 228,274 C250,262 296,274 294,318 C294,352 276,368 266,378" stroke="'+C.path+'" stroke-width="2.4" fill="none" stroke-dasharray="6 4" marker-end="url(#a'+id+')"/>';
+      s+=lbl(354,296,'Re-entry loop',{c:C.path,w:600,s:11})+lbl(354,309,'around scar',{c:C.path,w:600,s:11})+leader(352,300,296,298);
+    }
+  }
+  s+='</svg>';return s;
+}
+
+function posteriorLA(o){
+  var id='P',s='<svg viewBox="0 0 380 320" role="img" aria-label="Posterior view of the left atrium and pulmonary veins">'+defs(id);
+  var vs='stroke="'+C.art+'" stroke-width="24" stroke-linecap="round" fill="none"';
+  var vo='stroke="#4A3430" stroke-width="27" stroke-linecap="round" fill="none"';
+  [['M112,128 C90,106 66,92 38,78'],['M110,214 C88,226 64,236 36,244'],['M268,128 C292,106 316,92 344,78'],['M270,214 C292,226 316,236 344,244']].forEach(function(p){s+='<path d="'+p[0]+'" '+vo+'/>';});
+  [['M112,128 C90,106 66,92 38,78'],['M110,214 C88,226 64,236 36,244'],['M268,128 C292,106 316,92 344,78'],['M270,214 C292,226 316,236 344,244']].forEach(function(p){s+='<path d="'+p[0]+'" '+vs+'/>';});
+  s+='<path d="M96,132 C96,100 130,92 190,92 C250,92 284,100 284,132 L290,206 C290,238 252,250 190,250 C128,250 90,238 90,206 Z" fill="'+C.atr+'" '+OUT+'/>';
+  s+='<path d="M120,262 C160,274 220,274 262,262" stroke="'+C.ven+'" stroke-width="12" stroke-linecap="round" fill="none"/>';
+  // PV isolation lines
+  if(o.pv){
+    s+='<ellipse cx="102" cy="171" rx="34" ry="64" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="2" stroke-dasharray="6 3" class="pulse"/>';
+    s+='<ellipse cx="278" cy="171" rx="34" ry="64" fill="url(#h'+id+')" stroke="'+C.path+'" stroke-width="2" stroke-dasharray="6 3" class="pulse"/>';
+    s+='<g class="pulse"><path d="M104,174 l7,-14 h-5 l6,-14 l-12,17 h6 z" fill="'+C.path+'" stroke="#fff" stroke-width=".8"/><path d="M278,174 l7,-14 h-5 l6,-14 l-12,17 h6 z" fill="'+C.path+'" stroke="#fff" stroke-width=".8"/></g>';
+  }
+  s+=lbl(30,60,'Left superior PV',{s:11})+lbl(20,268,'Left inferior PV',{s:11})+lbl(350,60,'Right superior PV',{s:11,a:'end'})+lbl(360,268,'Right inferior PV',{s:11,a:'end'});
+  s+=lbl(190,174,'Left atrium',{a:'middle',s:12,w:600})+lbl(190,190,'posterior wall',{a:'middle',s:10.5,c:'#6B5A55'});
+  s+=lbl(190,292,'Coronary sinus',{a:'middle',s:10.5,c:'#4A5E80'});
+  s+=lbl(190,18,'Pulmonary vein ostia: where AF is triggered',{a:'middle',s:11,c:C.path,w:600});
+  s+=lbl(190,32,'dashed rings = catheter ablation lines (PV isolation)',{a:'middle',s:10.5,c:C.path});
+  s+='</svg>';return s;
+}
+
+function figs(a){
+  var out=[];
+  a.fig.forEach(function(f){
+    if(f==='ant')out.push(['<figure>'+anterior({art:a.art,zone:a.art==='rca'?'inferior':'anterior'})+'<figcaption>Anterior view (from the front). Coronary arteries in red; hatched red marks the occlusion and the muscle it supplies.</figcaption></figure>']);
+    if(f==='sax')out.push(['<figure>'+shortAxis({zone:a.zone})+'<figcaption>Short-axis slice through the ventricles, seen from the feet as on echo or MRI. Hatched red marks the affected segments.</figcaption></figure>']);
+    if(f==='c4')out.push(['<figure>'+fourChamber({cond:a.cond,block:a.block,atria:a.zone&&a.zone[0]==='atria',scar:a.scar,reentry:a.reentry})+'<figcaption>Four-chamber section, apex pointing down and to the viewer’s right.'+(a.cond?' Conduction system in gold.':'')+(a.zone&&a.zone[0]==='atria'?' Hatched atria show chaotic wavelets; bolts mark pulmonary-vein triggers.':'')+'</figcaption></figure>']);
+    if(f==='pla')out.push(['<figure>'+posteriorLA({pv:a.pv})+'<figcaption>Posterior view of the left atrium, seen from behind the patient.</figcaption></figure>']);
+  });
+  return out.join('');
+}
+
+/* ============================================================
+   APP
+   ============================================================ */
+var state={i:0,ans:[null,null,null,null,null],showAnn:true,hint:false,sel:null,view:'case'};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+var $stepper=document.getElementById('stepper'),$main=document.getElementById('main');
+
+function renderStepper(){
+  var h='';
+  CASES.forEach(function(c,i){
+    var a=state.ans[i],cls='step'+(a?(a.ok?' ok':' bad'):'');
+    h+='<button class="'+cls+'" data-act="go" data-i="'+i+'"'+(state.view==='case'&&state.i===i?' aria-current="true"':'')+'><span class="dot"></span>Case '+(i+1)+'</button>';
+  });
+  h+='<button class="step" data-act="results"'+(state.view==='results'?' aria-current="true"':'')+'>Results</button>';
+  $stepper.innerHTML=h;
+}
+
+var geo=null,paper,ovc,ro;
+function renderCase(){
+  var i=state.i,c=CASES[i];state.sel=state.ans[i]?state.ans[i].choice:null;
+  var h='<div class="head"><span class="eyebrow">Case '+(i+1)+' of '+CASES.length+'</span><h2>'+esc(c.title)+'</h2></div>';
+  h+='<div class="two"><article class="card"><p class="who">'+esc(c.who)+'</p><p>'+esc(c.story)+'</p></article><aside class="vitals" aria-label="Observations">'+
+    c.vitals.map(function(v){return '<div class="vit"><small>'+v[0]+'</small><b>'+v[1]+'</b></div>';}).join('')+'</aside></div>';
+  h+='<section class="card ecg-card" aria-label="12-lead ECG"><div class="ecg-bar"><div class="sp"><span>12-lead ECG</span><span>25 mm/s</span><span>10 mm/mV</span></div><div class="btnrow">'+
+    '<button class="btn" id="calBtn" data-act="cal" aria-pressed="'+cal.on+'">Calipers</button>'+
+    '<button class="btn" id="annBtn" data-act="ann" aria-pressed="'+state.showAnn+'" '+(state.ans[i]?'':'hidden')+'>Annotations</button></div></div>'+
+    '<div class="ecg-scroll"><div class="ecg-box" id="ecgbox"><canvas id="paper" aria-label="ECG tracing"></canvas><canvas id="ov" class="ov"></canvas></div></div>'+
+    '<div class="legend" id="legend"></div></section>';
+  h+='<section id="quiz"></section><section id="reveal"></section>';
+  $main.innerHTML=h;
+  paper=document.getElementById('paper');ovc=document.getElementById('ov');
+  setupCanvas();renderQuiz();renderReveal();renderLegend();
+}
+function setupCanvas(){
+  var box=document.getElementById('ecgbox');
+  function redraw(){geo=drawPaper(paper,dataFor(state.i));drawOverlay(ovc,geo,state.i,state.showAnn);}
+  redraw();
+  if(ro)ro.disconnect();
+  if('ResizeObserver' in window){ro=new ResizeObserver(function(){redraw();});ro.observe(box);}
+  setCal();
+  ovc.onpointerdown=function(e){if(!cal.on)return;var r=ovc.getBoundingClientRect();cal.drag={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left};ovc.setPointerCapture(e.pointerId);drawOverlay(ovc,geo,state.i,state.showAnn);};
+  ovc.onpointermove=function(e){if(!cal.drag)return;var r=ovc.getBoundingClientRect();cal.drag.x1=e.clientX-r.left;drawOverlay(ovc,geo,state.i,state.showAnn);};
+  ovc.onpointerup=function(){/* keep last measurement on screen until the next press */};
+}
+function setCal(){if(ovc){ovc.style.pointerEvents=cal.on?'auto':'none';ovc.style.cursor='col-resize';ovc.style.touchAction=cal.on?'none':'auto';}}
+function renderLegend(){
+  var el=document.getElementById('legend'),a=state.ans[state.i],c=CASES[state.i];
+  if(!a){el.innerHTML='<span>Tip: turn on Calipers, then drag across the trace to measure an interval and its rate.</span>';return;}
+  var t='';
+  if(Object.keys(c.hl.lead).some(function(k){return c.hl.lead[k][1]==='r';}))t+='<span><i class="sw" style="background:#C8281E"></i>Primary abnormality</span>';
+  if(Object.keys(c.hl.lead).some(function(k){return c.hl.lead[k][1]==='b';}))t+='<span><i class="sw" style="background:#1F5FA8"></i>Reciprocal or supporting</span>';
+  if(c.hl.strip==='p')t+='<span><i class="sw" style="background:#1F5FA8"></i>▼ P waves marking atrial rhythm</span>';
+  if(c.hl.strip==='rr')t+='<span><i class="sw" style="background:#C8281E"></i>R–R intervals in ms on the rhythm strip</span>';
+  el.innerHTML=t||'<span>Calipers available.</span>';
+}
+function renderQuiz(){
+  var i=state.i,c=CASES[i],a=state.ans[i],h='';
+  h+='<div class="sect"><h3>Your interpretation</h3>';
+  h+='<div class="checklist" aria-label="Systematic checklist">'+['Rate','Rhythm','Axis','P waves','PR','QRS','ST / T','QT'].map(function(x){return '<span class="chip">'+x+'</span>';}).join('')+'</div>';
+  if(!a){
+    h+='<div class="btnrow" style="margin-bottom:10px"><button class="btn" data-act="hint" aria-pressed="'+state.hint+'">'+(state.hint?'Hide hint':'Show hint')+'</button></div>';
+    if(state.hint)h+='<div class="hint">'+esc(c.hint)+'</div>';
+  }
+  h+='<div class="opts" role="radiogroup" aria-label="Diagnosis">';
+  c.options.forEach(function(o,k){
+    var cls='opt';
+    if(a){if(o.ok)cls+=' right';else if(a.choice===k)cls+=' wrong';}
+    else if(state.sel===k)cls+=' sel';
+    h+='<label class="'+cls+'"><input type="radio" name="dx" value="'+k+'" '+(state.sel===k?'checked':'')+(a?' disabled':'')+'><span><span class="t">'+(a&&o.ok?'<span class="tag">Correct</span>':(a&&a.choice===k?'<span class="tag">Your answer</span>':''))+esc(o.t)+'</span>'+(a?'<span class="why">'+esc(o.why)+'</span>':'')+'</span></label>';
+  });
+  h+='</div>';
+  if(!a)h+='<button class="btn primary" data-act="lock" '+(state.sel==null?'disabled':'')+'>Lock in answer</button>';
+  h+='</div>';
+  document.getElementById('quiz').innerHTML=h;
+}
+function renderReveal(){
+  var i=state.i,c=CASES[i],a=state.ans[i],el=document.getElementById('reveal');
+  if(!a){el.innerHTML='';return;}
+  var good=c.options.filter(function(o){return o.ok;})[0].t,h='';
+  h+='<div class="banner '+(a.ok?'ok':'bad')+'"><h3>'+(a.ok?'Correct':'Not quite')+'</h3><p>'+(a.ok?'This ECG shows ':'This ECG shows ')+'<b>'+esc(good)+'</b>. The annotated tracing above marks where to look.</p></div>';
+  h+='<div class="sect"><h3>Systematic read</h3><div class="card tblwrap"><table class="read"><tbody>'+c.read.map(function(r){return '<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>';}).join('')+'</tbody></table></div></div>';
+  h+='<div class="sect"><h3>Why this is the answer</h3><div class="card"><ul class="tight">'+c.points.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul></div></div>';
+  h+='<div class="sect"><h3>'+esc(c.anat.title)+'</h3><div class="plate"><div class="plate-grid">'+figs(c.anat)+'</div></div><div class="desc">'+c.anat.text.map(function(t){return '<p>'+esc(t)+'</p>';}).join('')+'</div></div>';
+  h+='<div class="sect"><h3>Clinical pearls</h3><div class="card"><ul class="tight">'+c.pearls.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul></div></div>';
+  var last=i===CASES.length-1;
+  h+='<div class="nextrow">'+(last?'<button class="btn primary" data-act="results">See your results</button>':'<button class="btn primary" data-act="next">Next case</button>')+'<button class="btn" data-act="top">Back to the ECG</button></div>';
+  el.innerHTML=h;
+}
+function renderResults(){
+  var done=state.ans.filter(Boolean).length,ok=state.ans.filter(function(a){return a&&a.ok;}).length;
+  var h='<div class="head"><span class="eyebrow">Session</span><h2>Your results</h2></div>';
+  h+='<div class="card"><div class="score">'+ok+'<span style="font-size:24px;color:var(--ink-2)"> / '+CASES.length+'</span></div><p style="margin-top:8px;color:var(--ink-2)">'+(done<CASES.length?(CASES.length-done)+' case'+(CASES.length-done>1?'s':'')+' not yet attempted.':'All cases attempted.')+'</p></div><div class="res">';
+  CASES.forEach(function(c,i){
+    var a=state.ans[i],good=c.options.filter(function(o){return o.ok;})[0].t;
+    h+='<div class="resrow"><span class="eyebrow">Case '+(i+1)+'</span><div><b>'+esc(c.title)+'</b><div style="color:var(--ink-2);font-size:14px">Answer: '+esc(good)+'</div><div style="font-size:14px;color:'+(a?(a.ok?'var(--ok)':'var(--alert)'):'var(--ink-2)')+'">'+(a?(a.ok?'You got this one.':'You chose: '+esc(c.options[a.choice].t)):'Not attempted')+'</div></div></div>';
+  });
+  h+='</div><div class="nextrow"><button class="btn primary" data-act="restart">Start again</button></div>';
+  $main.innerHTML=h;
+}
+function show(){renderStepper();if(state.view==='results'){renderResults();}else{renderCase();}}
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var act=t.getAttribute('data-act');
+  if(act==='go'){state.i=+t.getAttribute('data-i');state.view='case';state.hint=false;show();window.scrollTo(0,0);}
+  else if(act==='results'){state.view='results';show();window.scrollTo(0,0);}
+  else if(act==='next'){state.i=Math.min(CASES.length-1,state.i+1);state.hint=false;show();window.scrollTo(0,0);}
+  else if(act==='restart'){state.ans=[null,null,null,null,null];state.i=0;state.view='case';state.hint=false;show();window.scrollTo(0,0);}
+  else if(act==='hint'){state.hint=!state.hint;renderQuiz();}
+  else if(act==='lock'){
+    if(state.sel==null)return;var c=CASES[state.i];
+    state.ans[state.i]={choice:state.sel,ok:!!c.options[state.sel].ok};
+    renderStepper();renderQuiz();renderReveal();renderLegend();
+    var ab=document.getElementById('annBtn');ab.hidden=false;
+    drawOverlay(ovc,geo,state.i,state.showAnn);
+    document.getElementById('reveal').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  else if(act==='ann'){state.showAnn=!state.showAnn;t.setAttribute('aria-pressed',state.showAnn);drawOverlay(ovc,geo,state.i,state.showAnn);}
+  else if(act==='cal'){cal.on=!cal.on;cal.drag=null;t.setAttribute('aria-pressed',cal.on);setCal();drawOverlay(ovc,geo,state.i,state.showAnn);}
+  else if(act==='top'){window.scrollTo({top:0,behavior:'smooth'});}
+});
+document.addEventListener('change',function(e){
+  if(e.target.name==='dx'&&!state.ans[state.i]){state.sel=+e.target.value;renderQuiz();}
+});
+show();
+})();
+</script>
