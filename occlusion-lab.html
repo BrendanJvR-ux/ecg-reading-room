@@ -165,7 +165,7 @@ a{color:var(--accent)}
     <div class="card"><h3>Why it looks like this</h3><p id="fnd2"></p></div>
     <div class="card"><h3>Clinical picture</h3><p id="fnd3"></p></div>
   </div>
-  <p class="dis">A teaching simulation. The heart, arteries and ECG are simplified models: the ST changes come from a dipole model of the injured muscle, not from patient recordings, and anatomy varies from person to person (this model shows a right-dominant circulation).</p>
+  <p class="dis">A teaching simulation. The heart, arteries and ECG are simplified models: the ST changes come from a dipole model of the injured muscle, not from patient recordings, and anatomy varies from person to person (use the dominance toggle to compare right- and left-dominant hearts).</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -302,7 +302,7 @@ var SEGS=[ /* AHA coronary segments: branch, [from,to] along the branch, number,
  ['rca',0,0.33,'1','Proximal RCA'],['rca',0.33,0.66,'2','Mid RCA'],['rca',0.66,1,'3','Distal RCA'],['pda',0,1,'4','PDA'],
  ['lm',0,1,'5','Left main'],['lad',0,0.25,'6','Proximal LAD'],['lad',0.25,0.6,'7','Mid LAD'],['lad',0.6,1,'8','Distal LAD'],
  ['d1',0,1,'9','First diagonal'],['d2',0,1,'10','Second diagonal'],['lcx',0,0.4,'11','Proximal LCx'],['om1',0,1,'12','Obtuse marginal'],
- ['lcx',0.4,1,'13','Distal LCx'],['plv',0,1,'14','Posterolateral'],['am',0,1,'RV','RV marginal'],['om2',0,1,'12b','Obtuse marginal 2']
+ ['lcx',0.4,1,'13','Distal LCx'],['ramus',0,1,'12c','Ramus intermedius'],['plv',0,1,'14','Posterolateral'],['am',0,1,'RV','RV marginal'],['om2',0,1,'12b','Obtuse marginal 2']
 ];
 function segAt(b,t){var f=null;SEGS.forEach(function(s){if(s[0]===b&&t>=s[1]-1e-6&&t<=s[2]+1e-6&&!f)f=s;});if(!f){var br=BYID[b];if(br&&br.parent)return segAt(br.parent,br.t0);}return f;}
 
@@ -311,6 +311,7 @@ function buildTree(dom){
   BR.forEach(function(b){heart.remove(b.mesh);b.geo.dispose();b.mesh.material.dispose();});
   BR.length=0;Object.keys(BYID).forEach(function(k){delete BYID[k];});
   var left=dom==='left',om1t=left?0.22:0.35,om2t=left?0.5:0.7,amt=left?0.6:0.34;
+  SEGS.forEach(function(s){if(s[0]==='lcx'&&s[3]==='11')s[2]=om1t;if(s[0]==='lcx'&&s[3]==='13')s[1]=om1t;});
 var ladG=[new V3(0.16,0.58,0.30)];
 [0.45,0.25,0.0,-0.25,-0.5,-0.75].forEach(function(y){var p=crease(y,true);if(p)ladG.push(p);});
 ladG.push(vsnap(0.2,-0.5,0.12,-0.8));
@@ -329,6 +330,7 @@ mkBranch({id:'d1',name:'First diagonal',parent:'lad',t0:0.22,r:0.02,guides:[at(l
 mkBranch({id:'d2',name:'Second diagonal',parent:'lad',t0:0.5,r:0.018,guides:[at(lad,0.5),lvPt(12,-0.1),lvPt(28,-0.35),lvPt(38,-0.62)],pick:true,grp:'lad'});
 [['s1',0.14],['s2',0.32],['s3',0.55]].forEach(function(s){var p=at(lad,s[1]);mkBranch({id:s[0],name:'Septal perforator',parent:'lad',t0:s[1],r:0.012,guides:[p,p.clone().add(new V3(-0.05,-0.05,-0.18)),p.clone().add(new V3(-0.08,-0.12,-0.34))],pick:false,grp:'lad',septal:true});});
 mkBranch({id:'om1',name:'Obtuse marginal 1',parent:'lcx',t0:om1t,r:0.02,guides:[at(lcx,om1t),lvPt(90,0.2),lvPt(95,-0.05),lvPt(100,-0.3),lvPt(105,-0.55)],pick:true,grp:'lcx'});
+if(left)mkBranch({id:'ramus',name:'Ramus intermedius',parent:'lcx',t0:0.15,r:0.019,guides:[at(lcx,0.15),lvPt(52,0.3),lvPt(60,0.05),lvPt(68,-0.2),lvPt(76,-0.45)],pick:true,grp:'lcx'});
 mkBranch({id:'om2',name:'Obtuse marginal 2',parent:'lcx',t0:om2t,r:0.017,guides:[at(lcx,om2t),lvPt(125,0.1),lvPt(130,-0.15),lvPt(135,-0.4)],pick:true,grp:'lcx'});
 mkBranch({id:'am',name:'Acute marginal (RV branch)',parent:'rca',t0:amt,r:0.02,guides:[at(rca,amt),rvPt(-95,0.12),rvPt(-80,-0.2),rvPt(-55,-0.5),rvPt(-30,-0.72),rvPt(-5,-0.78)],pick:true,grp:'rca'});
 var domB=left?lcx:rca,domG=left?'lcx':'rca';
@@ -382,7 +384,9 @@ function ahaSeg(p){
 while(nLV<NLV){var s=shellSample(LVc,LVr,lvShape,0.62);if(s.d.y>0.88)continue;SP.push(s.p);SN.push(s.n);ST.push(0);segOf.push(ahaSeg(s.p));nLV++;}
 var guard=0;while(nRV<NRV&&guard++<40000){var s2=shellSample(RVc,RVr,rvShape,0.8);if(s2.d.y>0.85||insideLV(s2.p))continue;SP.push(s2.p);SN.push(s2.n);ST.push(1);segOf.push(-1);nRV++;}
 var NS=SP.length;
-var W=new Float32Array(NS);for(var i0=0;i0<NS;i0++)W[i0]=ST[i0]===0?1/NLV:0.38/NRV;
+/* septal injury sits between two cavities, so it shows less on the surface ECG: weight it down */
+var SEPTAL={2:1,3:1,8:1,9:1,14:1};
+var W=new Float32Array(NS);for(var i0=0;i0<NS;i0++)W[i0]=ST[i0]===0?(SEPTAL[segOf[i0]]?0.45:1)/NLV:0.38/NRV;
 
 /* artery points for ownership (rebuilt when dominance changes) */
 var AP=[],AB=[],AI=[],own=new Int32Array(NS),segOwners=[],nmLV,nmRV;
@@ -407,7 +411,7 @@ for(var i2=0;i2<NS;i2++){PP.push(SP[i2].clone().applyMatrix4(tilt.matrix));PN.pu
 var ELEC=[];  /* V1..V6, V7..V9, V4R */
 [100,80,62,44,24,5,-15,-35,-55].forEach(function(a){ELEC.push(new V3(0.1+1.65*Math.cos(rad(a)),-0.3,1.1*Math.sin(rad(a))));});
 ELEC.push(new V3(0.1-1.55,-0.4,0.95));
-var KER=ELEC.map(function(e){var k=new Float32Array(NS);for(var i=0;i<NS;i++){var d=e.clone().sub(PP[i]),r2=d.lengthSq();k[i]=PN[i].dot(d)/(r2*Math.sqrt(r2)+0.12);}return k;});
+var KER=ELEC.map(function(e){var k=new Float32Array(NS);for(var i=0;i<NS;i++){var d=e.clone().sub(PP[i]),r2=d.lengthSq();k[i]=PN[i].dot(d)/(Math.pow(r2,1.8)+0.12);}return k;});
 var LIMBU=[[1,0,0],[0.5,-0.866,0],[-0.5,-0.866,0],[-0.866,0.5,0],[0.866,0.5,0],[0,-1,0]];
 var gV=1,gL=1;
 
@@ -606,10 +610,10 @@ function blockSegment(n){
 }
 
 var segsEl=document.getElementById('segs');
-function segDisp(n){if(S.dom==='left'){if(n==='4')return '15';if(n==='14')return '16';}return n==='12b'?'12':n;}
+function segDisp(n){if(S.dom==='left'){if(n==='4')return '15';if(n==='14')return '16';}return (n==='12b'||n==='12c')?'12':n;}
 function renderChips(){
   var L=S.dom==='left';
-  var groups=[['Right coronary','rca',L?['1','2','3','RV']:['1','2','3','4','14','RV']],['Left main and LAD','lad',['5','6','7','8','9','10']],['Circumflex','lcx',L?['11','13','12','12b','4','14']:['11','13','12','12b']]];
+  var groups=[['Right coronary','rca',L?['1','2','3','RV']:['1','2','3','4','14','RV']],['Left main and LAD','lad',['5','6','7','8','9','10']],['Circumflex','lcx',L?['11','13','12','12b','12c','4','14']:['11','13','12','12b']]];
   var h='';
   groups.forEach(function(g){
     h+='<div class="seg-group"><span class="lab-g">'+g[0]+'</span>';
@@ -629,13 +633,14 @@ var CLIN={
  d2:['Limited anterolateral involvement','A small diagonal branch: usually a smaller area and subtle ST change.'],
  lcx:['Lateral or posterolateral STEMI','The circumflex supplies the lateral wall and, in some people, the posterior wall. The ECG can be subtle: ST elevation in I, aVL, V5–V6 and ST depression in V1–V3 (posterior).'],
  om1:['Lateral STEMI','The obtuse marginal supplies the lateral wall. ST elevation in I, aVL, V5–V6 may be small, and a lateral infarct is easily missed.'],
+ ramus:['Lateral and high lateral STEMI','The ramus intermedius runs over the anterolateral wall. A block gives ST elevation in I, aVL and V5\u2013V6.'],
  om2:['Posterolateral STEMI','Supplies the lower lateral and posterior wall: check posterior leads V7–V9.']
 };
 var CLINL={
  rca:['Small right coronary: right ventricle only','In a left-dominant heart the RCA is short and supplies mainly the right atrium and right ventricle. A block changes the standard ECG very little and the inferior wall is spared. Look for ST elevation in V4R and signs of right heart failure.'],
  pda:['Inferior STEMI from the circumflex system','Here the posterior descending artery arises from the circumflex, so the inferior wall and posterior septum depend on the left coronary. Expect ST elevation in II, III and aVF.'],
  plv:['Inferior and posterolateral involvement (circumflex system)','The posterolateral branch comes from the circumflex in this heart. A block affects the posterior and inferolateral wall: look for ST depression in V1\u2013V3 and record V7\u2013V9.'],
- lcx:['Large circumflex territory: lateral, posterior and inferior wall','In a left-dominant heart the circumflex also feeds the inferior wall and the posterior septum, so a proximal block can look like an inferior STEMI with lateral involvement, and a large area is at risk. The AV nodal artery also comes from here.']
+ lcx:['Large circumflex territory: lateral, posterior and inferior wall','In a left-dominant heart the circumflex also feeds the inferior wall and the posterior septum, so a proximal block (before the marginal branches) gives ST elevation in the inferior leads and in the lateral leads (I, aVL, V5\u2013V6), with ST depression in V1\u2013V3 from the posterior wall, and a large area is at risk. A block beyond the marginals spares the lateral wall. The AV nodal artery also comes from here.']
 };
 function leadList(vals,test){
   var out=[];for(var l=0;l<12;l++)if(test(vals[l]))out.push(LEADS[l]);
@@ -648,7 +653,7 @@ function updateText(cnt){
   if(!o){name.textContent='No blockage';sub.textContent='All arteries open. Click an artery or pick a segment.';pills.innerHTML='';
     f1.textContent='A normal sinus ECG: no ST shift in any lead.';f2.textContent='Every region of muscle has blood flow, so the resting ECG is normal.';f3.textContent='Place a blockage to see what happens.';return;}
   var b=BYID[o.b],seg=segAt(o.b,o.s);
-  name.textContent=(seg?seg[4]:b.name)+(seg&&seg[3]!=='RV'&&seg[3]!=='12b'?' (segment '+segDisp(seg[3])+')':'');
+  name.textContent=(seg?seg[4]:b.name)+(seg&&seg[3]!=='RV'&&seg[3]!=='12b'&&seg[3]!=='12c'?' (segment '+segDisp(seg[3])+')':'');
   sub.textContent=b.name+', '+Math.round(o.s*100)+'% of the way along.';
   if(seg){var chip=document.querySelector('.chip[data-chip="'+seg[3]+'"]');if(chip)chip.setAttribute('aria-pressed','true');}
   var pct=Math.round(cur.lvFrac*100);
