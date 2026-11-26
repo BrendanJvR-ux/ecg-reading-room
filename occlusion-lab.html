@@ -1,0 +1,759 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Occlusion Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: 3D heart on the left, controls and the 17-segment map on the right, live 12-lead ECG underneath. */
+:root{
+  --bg:#F2F4F2; --surface:#FFFFFF; --surface-2:#E8EEEB; --ink:#16211E; --ink-2:#4A5A55; --line:#D1DAD6;
+  --accent:#0E7A68; --accent-ink:#FFFFFF; --alert:#B3261E; --alert-soft:#F8E1DE; --recip:#1F5FA8; --recip-soft:#DEEAF8;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --recip:#86B9F6; --recip-soft:#1B2B40; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --recip:#86B9F6; --recip-soft:#1B2B40; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.1} h3{font-size:17px;margin-bottom:8px}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+header.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+header.top p{color:var(--ink-2);max-width:60ch}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start;margin-bottom:16px}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;aspect-ratio:1.18;background:#151210;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;color:#CFC6BF;font:12px var(--f-mono);pointer-events:none;text-shadow:0 1px 2px #000}
+.tip{position:absolute;pointer-events:none;background:rgba(20,16,14,.92);color:#fff;font:12px var(--f-mono);padding:5px 8px;border-radius:5px;white-space:nowrap;transform:translate(12px,-34px);display:none}
+.lab-lbl{position:absolute;font:600 11px var(--f-mono);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.btn{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:6px 11px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{border-color:var(--alert);color:var(--alert)}
+.sl{display:flex;align-items:center;gap:8px;font:12px var(--f-mono);color:var(--ink-2)}
+.sl input{accent-color:var(--accent)}
+.side{display:grid;gap:12px}
+.status{display:grid;gap:4px}
+.status b{font-size:18px;font-family:var(--f-head)}
+.pill{display:inline-block;font:600 11px var(--f-mono);padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--ink-2)}
+.pill.r{background:var(--alert-soft);color:var(--alert)} .pill.b{background:var(--recip-soft);color:var(--recip)}
+.seg-group{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.seg-group .lab-g{flex-basis:100%;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.chip{font:500 12px var(--f-body);padding:5px 9px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{font-style:normal;font-family:var(--f-mono);opacity:.6;margin-right:4px}
+.radios{display:flex;gap:8px;flex-wrap:wrap}
+.radios label{display:flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);cursor:pointer;font-size:13px}
+.radios input{accent-color:var(--accent)}
+.radios label.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bull svg{width:100%;max-width:300px;display:block;margin:0 auto}
+.bull text{font-family:'IBM Plex Mono',monospace;font-size:9px;fill:#222;pointer-events:none}
+.bull path{cursor:pointer}
+.ecg-card{padding:0;overflow:hidden}
+.ecg-bar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.ecg-bar .sp{font:12px var(--f-mono);color:var(--ink-2);display:flex;gap:14px;flex-wrap:wrap}
+.ecg-scroll{overflow-x:auto;background:#FFF6F3}
+.ecg-box{position:relative;min-width:940px;width:100%}
+.ecg-box canvas{display:block;width:100%}
+.ecg-box .ov{position:absolute;left:0;top:0}
+.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.find p{font-size:14.5px}
+.extra{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.xl{font:600 12px var(--f-mono);padding:3px 9px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
+.xl.r{background:var(--alert-soft);border-color:var(--alert);color:var(--alert)}
+.xl.b{background:var(--recip-soft);border-color:var(--recip);color:var(--recip)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:9px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-2)}
+.sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.dis{font-size:13px;color:var(--ink-2);margin-top:14px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Block an artery, watch the ECG respond</p>
+      <h1>Occlusion Lab</h1>
+    </div>
+    <p>A 3D heart with its coronary arteries. Click or drag along any artery to place a blockage. The muscle it starves, the 17-segment map and the 12-lead ECG all update as you move it. <a href="index.html">Back to the ECG cases</a></p>
+  </header>
+
+  <div class="lab">
+    <div class="side">
+    <section class="card">
+      <div class="stage" id="stage">
+        <canvas id="gl"></canvas>
+        <div id="labels"></div>
+        <div class="tip" id="tip"></div>
+        <div class="hint" id="hint">Drag an artery to move the blockage. Drag empty space to rotate. Scroll to zoom.</div>
+      </div>
+      <div class="bar">
+        <div class="btnrow" style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn" data-view="ant">Anterior</button>
+          <button class="btn" data-view="left">Left side</button>
+          <button class="btn" data-view="inf">Inferior</button>
+          <button class="btn" data-view="post">Posterior</button>
+        </div>
+        <label class="sl">Heart opacity <input type="range" id="op" min="20" max="100" value="100"></label>
+        <button class="btn" id="lblBtn" aria-pressed="true">Labels</button>
+        <button class="btn" id="iscBtn" aria-pressed="true">Show affected muscle</button>
+      </div>
+    </section>
+      <section class="card bull">
+        <h3>17-segment map</h3>
+        <svg id="bull" viewBox="0 0 300 300" role="img" aria-label="Seventeen segment map of the left ventricle, coloured by how much muscle is starved of blood"></svg>
+        <p style="font-size:12.5px;color:var(--ink-2);margin-top:6px">Click a segment to block its supply at the most distal point that still starves it. Red = affected.</p>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="card status" aria-live="polite">
+        <span class="eyebrow">Blockage</span>
+        <b id="stName">None</b>
+        <div id="stSub" style="color:var(--ink-2);font-size:14px"></div>
+        <div id="stPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div>
+        <div style="margin-top:6px"><button class="btn danger" id="clearBtn">Clear blockage</button></div>
+      </section>
+
+      <section class="card">
+        <h3>Pick a coronary segment</h3>
+        <div id="segs"></div>
+      </section>
+
+      <section class="card">
+        <h3>What kind of blockage?</h3>
+        <div class="radios" id="modeRad">
+          <label class="on"><input type="radio" name="mode" value="complete" checked>Complete (transmural)</label>
+          <label><input type="radio" name="mode" value="sub">Partial (subendocardial)</label>
+        </div>
+        <div class="sl" style="margin-top:10px" id="stageRow"><span style="min-width:96px">Time since block</span><input type="range" id="stageSl" min="0" max="100" value="45" style="flex:1"></div>
+        <div id="stageLbl" style="font:600 12px var(--f-mono);margin:2px 0 8px 104px">Acute STEMI</div>
+        <div class="sl"><span style="min-width:96px">Heart rate</span><input type="range" id="hr" min="40" max="130" value="72" style="flex:1"><b id="hrv" style="color:var(--ink)">72</b></div>
+      </section>
+
+
+    </aside>
+  </div>
+
+  <section class="card ecg-card" aria-label="Live 12-lead ECG">
+    <div class="ecg-bar"><div class="sp"><span>Live 12-lead ECG</span><span>25 mm/s</span><span>10 mm/mV</span><span id="ecgHR"></span></div><span style="color:var(--ink-2)">Numbers in each box are the ST shift in mm</span></div>
+    <div class="ecg-scroll"><div class="ecg-box" id="ecgbox"><canvas id="paper"></canvas><canvas id="ov" class="ov"></canvas></div></div>
+    <div class="legend"><span><i class="sw" style="background:#C8281E"></i>ST elevation of 1 mm or more</span><span><i class="sw" style="background:#1F5FA8"></i>ST depression of 0.75 mm or more</span><span>Other leads not on the standard 12-lead:</span><span class="extra" id="extra" style="margin:0"></span></div>
+  </section>
+
+  <div class="find">
+    <div class="card"><h3>What the ECG should show</h3><p id="fnd1"></p></div>
+    <div class="card"><h3>Why it looks like this</h3><p id="fnd2"></p></div>
+    <div class="card"><h3>Clinical picture</h3><p id="fnd3"></p></div>
+  </div>
+  <p class="dis">A teaching simulation. The heart, arteries and ECG are simplified models: the ST changes come from a dipole model of the injured muscle, not from patient recordings, and anatomy varies from person to person (this model shows a right-dominant circulation).</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   ECG ENGINE (same dipole model as the case trainer)
+   ============================================================ */
+var FS=500,DUR=10,N=FS*DUR;
+var LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
+var rad=function(d){return d*Math.PI/180;};
+var LVEC=[0,60,120,-150,-30,90].map(function(a){return [Math.cos(rad(a)),Math.sin(rad(a)),0];})
+ .concat([[110,0.95],[85,1.25],[65,1.3],[45,1.2],[25,1.1],[5,1.0]].map(function(p){return [Math.cos(rad(p[0]))*p[1],0,Math.sin(rad(p[0]))*p[1]];}));
+function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gaussR(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2831853*r());}
+function sigm(x){return 1/(1+Math.exp(-x));}
+function addG(arr,t0,s,amp){var w=4*s,i0=Math.max(0,Math.floor((t0-w)*FS)),i1=Math.min(N-1,Math.ceil((t0+w)*FS));for(var i=i0;i<=i1;i++){var x=(i/FS-t0)/s;arr[i]+=amp*Math.exp(-0.5*x*x);}}
+function narrowBeat(rr){
+  var tc=0.14+0.1*Math.sqrt(rr),ts=0.038+0.012*Math.sqrt(rr);
+  return {tc:tc,comps:[
+    {k:'Q',t:-0.034,s:0.0075,d:[-0.55,0.1,0.82],a:0.2},
+    {k:'R',t:0,s:0.0115,d:[0.85,0.45,-0.25],a:1.55},
+    {k:'S',t:0.028,s:0.009,d:[0.2,-0.4,-0.6],a:0.3},
+    {k:'T',t:tc,s:ts,d:[0.62,0.55,0.35],a:0.5}]};
+}
+var P_COMP={s:0.026,d:[0.55,0.8,0.18],a:0.16};
+function synth(o){
+  var rr=60/o.hr,rng=mulberry32(11),beats=[],atrial=[],t=0.55,i;
+  while(t<DUR+1){var b=narrowBeat(rr);b.t=t;beats.push(b);atrial.push(t-o.pr);t+=rr*(1+0.012*(rng()*2-1));}
+  var sig=LEADS.map(function(){return new Float32Array(N);});
+  LEADS.forEach(function(L,li){
+    var arr=sig[li],m=o.mods[li]||{},lv=LVEC[li];
+    beats.forEach(function(b){
+      b.comps.forEach(function(c){var sc=(m[c.k]!=null)?m[c.k]:1;addG(arr,b.t+c.t,c.s,c.a*dot3(c.d,lv)*sc);});
+      (m.ex||[]).forEach(function(e){addG(arr,b.t+e.t,e.s,e.a);});
+      if(m.st){
+        var i0=Math.max(0,Math.floor(b.t*FS)),i1=Math.min(N-1,Math.floor((b.t+0.6)*FS));
+        for(i=i0;i<=i1;i++){var x=i/FS-b.t;var w=sigm((x-0.032)/0.009)*(1-sigm((x-(b.tc+0.07))/0.035));var hump=0.72+0.28*Math.exp(-0.5*Math.pow((x-b.tc)/0.07,2));arr[i]+=m.st*w*hump;}
+      }
+    });
+    atrial.forEach(function(ta){addG(arr,ta,P_COMP.s,P_COMP.a*dot3(P_COMP.d,lv));});
+    var rr2=mulberry32(300+li);
+    for(var j=0;j<N;j++){var tt=j/FS;arr[j]+=0.02*Math.sin(6.2832*0.24*tt+li*0.9)+0.005*gaussR(rr2);}
+  });
+  return {sig:sig,rt:beats.map(function(b){return b.t;})};
+}
+
+/* ============================================================
+   3D HEART
+   ============================================================ */
+var V3=THREE.Vector3;
+var stage=document.getElementById('stage'),canvas=document.getElementById('gl');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setClearColor(0x151210,1);
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(34,1.18,0.1,60);
+camera.position.set(0,0.05,5.0);
+scene.add(new THREE.AmbientLight(0xffffff,0.62));
+var key=new THREE.DirectionalLight(0xffffff,0.8);key.position.set(3,4,6);scene.add(key);
+var rim=new THREE.DirectionalLight(0x9ab8ff,0.32);rim.position.set(-4,-1,-3);scene.add(rim);
+var spin=new THREE.Group(),tilt=new THREE.Group(),heart=new THREE.Group();
+scene.add(spin);spin.add(tilt);tilt.add(heart);
+tilt.rotation.set(rad(-18),0,rad(28),'ZXY');
+tilt.updateMatrix();
+
+var LVc=new V3(0.22,-0.18,-0.08),LVr=new V3(0.55,0.88,0.50);
+var RVc=new V3(-0.30,-0.10,0.30),RVr=new V3(0.46,0.70,0.40);
+function lvShape(d){var f=1-0.42*Math.pow(Math.max(0,-d.y),1.5);return new V3(d.x*f,d.y,d.z*f);}
+function rvShape(d){var f=1-0.25*Math.pow(Math.max(0,-d.y),1.5);return new V3(d.x*f,d.y,d.z*f);}
+function ellipsoidGeo(c,r,shape,ws,hs){
+  var g=new THREE.SphereGeometry(1,ws,hs),p=g.attributes.position;
+  for(var i=0;i<p.count;i++){var d=new V3(p.getX(i),p.getY(i),p.getZ(i)),q=shape?shape(d):d;p.setXYZ(i,c.x+q.x*r.x,c.y+q.y*r.y,c.z+q.z*r.z);}
+  g.computeVertexNormals();return g;
+}
+function tube(pts,r,seg){var cv=new THREE.CatmullRomCurve3(pts.map(function(p){return new V3(p[0],p[1],p[2]);}));return new THREE.TubeGeometry(cv,seg||40,r,12,false);}
+var MUS=new THREE.Color(0xb9645d),ISC=new THREE.Color(0x7c5f8f),ISC2=new THREE.Color(0x4a3a63);
+function vcolMat(op){return new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0,transparent:true,opacity:op});}
+var matLV=vcolMat(1),matRV=vcolMat(1);
+function solid(col,rough){return new THREE.MeshStandardMaterial({color:col,roughness:rough||0.6,transparent:true,opacity:1});}
+var matAtr=solid(0xb8787a),matArt=solid(0xc4645a),matVen=solid(0x7087b4);
+var hearts=[matLV,matRV,matAtr,matArt,matVen];
+
+function addMesh(g,m){var me=new THREE.Mesh(g,m);heart.add(me);return me;}
+var lvGeo=ellipsoidGeo(LVc,LVr,lvShape,72,56),rvGeo=ellipsoidGeo(RVc,RVr,rvShape,64,48);
+var lvMesh=addMesh(lvGeo,matLV),rvMesh=addMesh(rvGeo,matRV);
+[lvGeo,rvGeo].forEach(function(g){var n=g.attributes.position.count,c=new Float32Array(n*3);for(var i=0;i<n;i++){c[i*3]=MUS.r;c[i*3+1]=MUS.g;c[i*3+2]=MUS.b;}g.setAttribute('color',new THREE.BufferAttribute(c,3));});
+var raMesh=addMesh(ellipsoidGeo(new V3(-0.66,0.34,-0.02),new V3(0.34,0.40,0.36),null,40,32),matAtr);
+var laMesh=addMesh(ellipsoidGeo(new V3(0.18,0.62,-0.42),new V3(0.44,0.28,0.34),null,40,32),matAtr);
+var raaMesh=addMesh(ellipsoidGeo(new V3(-0.36,0.60,0.40),new V3(0.22,0.15,0.20),null,28,20),matAtr);
+var laaMesh=addMesh(ellipsoidGeo(new V3(0.52,0.56,0.14),new V3(0.17,0.24,0.13),null,28,20),matAtr);
+var aoRoot=addMesh(ellipsoidGeo(new V3(-0.10,0.62,0.10),new V3(0.22,0.22,0.22),null,28,20),matArt);
+var aoMesh=addMesh(tube([[-0.10,0.6,0.10],[-0.12,0.98,0.12],[-0.06,1.3,0.05],[0.2,1.44,-0.1],[0.48,1.3,-0.3],[0.52,0.9,-0.38]],0.17,50),matArt);
+var ptMesh=addMesh(tube([[-0.02,0.46,0.50],[0.08,0.85,0.5],[0.28,1.08,0.36],[0.5,1.14,0.18]],0.145,40),matVen);
+addMesh(tube([[0.5,1.14,0.18],[0.7,1.08,-0.02]],0.1,16),matVen);
+addMesh(tube([[0.28,1.08,0.36],[-0.1,1.06,-0.12],[-0.45,1.0,-0.18]],0.1,24),matVen);
+addMesh(tube([[-0.62,0.66,0.0],[-0.6,1.34,0.0]],0.12,20),matVen);
+addMesh(tube([[-0.62,0.12,-0.05],[-0.58,-0.5,-0.12]],0.13,16),matVen);
+[[[0.0,0.7,-0.5],[-0.3,0.82,-0.8]],[[0.0,0.56,-0.5],[-0.3,0.5,-0.82]],[[0.5,0.7,-0.5],[0.82,0.8,-0.76]],[[0.52,0.56,-0.45],[0.86,0.5,-0.72]]].forEach(function(p){addMesh(tube(p,0.06,10),matArt);});
+heart.updateMatrixWorld(true);
+
+/* ----- coronary arteries ----- */
+var snapMeshes=[lvMesh,rvMesh,raMesh,laMesh,aoRoot,aoMesh,ptMesh];
+var ray=new THREE.Raycaster();
+function snap(g,from,off){
+  var dir=g.clone().sub(from);if(dir.lengthSq()<1e-8)dir.set(0,0,1);dir.normalize();
+  ray.set(from.clone().add(dir.clone().multiplyScalar(4)),dir.clone().negate());
+  var h=ray.intersectObjects(snapMeshes,false);if(!h.length)return g.clone();
+  return h[0].point.clone().add(h[0].face.normal.clone().multiplyScalar(off==null?0.02:off));
+}
+function ringPt(phi,y){var p=rad(phi),from=new V3(0.02,y,0),g=new V3(from.x+Math.cos(p)*1.6,y,Math.sin(p)*1.6);return snap(g,from);}
+function lvPt(psi,y){var p=rad(psi),from=new V3(LVc.x,y,LVc.z),g=new V3(from.x+Math.sin(p)*1.6,y,from.z+Math.cos(p)*1.6);return snap(g,from);}
+function rvPt(psi,y){var p=rad(psi),from=new V3(RVc.x,y,RVc.z),g=new V3(from.x+Math.sin(p)*1.6,y,from.z+Math.cos(p)*1.6);return snap(g,from);}
+function zOn(c,r,x,y,front){var a=1-Math.pow((x-c.x)/r.x,2)-Math.pow((y-c.y)/r.y,2);if(a<=0)return null;var s=r.z*Math.sqrt(a);return front?c.z+s:c.z-s;}
+function crease(y,front){
+  var best=null,bd=1e9;
+  for(var x=-0.5;x<=0.7;x+=0.005){var a=zOn(LVc,LVr,x,y,front),b=zOn(RVc,RVr,x,y,front);if(a==null||b==null)continue;var d=Math.abs(a-b);if(d<bd){bd=d;best=[x,y,(a+b)/2];}}
+  if(!best)return null;
+  var from=new V3(best[0]*0.6,y,-0.05);return snap(new V3(best[0],y,best[2]),from);
+}
+function vsnap(x,y,z,dy){return snap(new V3(x,y+dy,z),new V3(x,y,z));}
+
+var BR=[],BYID={};
+var NPT=80;
+function mkBranch(o){
+  var cv=new THREE.CatmullRomCurve3(o.guides,false,'centripetal');
+  o.curve=cv;o.pts=cv.getSpacedPoints(NPT);
+  o.n=NPT;BR.push(o);BYID[o.id]=o;return o;
+}
+function at(b,t){return b.pts[Math.round(t*NPT)].clone();}
+var ladG=[new V3(0.16,0.58,0.30)];
+[0.45,0.25,0.0,-0.25,-0.5,-0.75].forEach(function(y){var p=crease(y,true);if(p)ladG.push(p);});
+ladG.push(vsnap(0.2,-0.5,0.12,-0.8));
+var pdaG=[];
+[-0.1,-0.35,-0.6,-0.85].forEach(function(y){var p=crease(y,false);if(p)pdaG.push(p);});
+pdaG.push(vsnap(0.02,-0.6,-0.1,-0.7));
+
+var rcaG=[new V3(-0.24,0.62,0.26)].concat([[125,0.40],[150,0.32],[180,0.26],[205,0.2],[235,0.12],[262,0.02],[272,-0.06]].map(function(a){return ringPt(a[0],a[1]);}));
+var rca=mkBranch({id:'rca',name:'Right coronary artery',parent:null,t0:0,r:0.034,guides:rcaG,pick:true,grp:'rca'});
+var lm=mkBranch({id:'lm',name:'Left main',parent:null,t0:0,r:0.04,guides:[new V3(0.04,0.62,0.2),new V3(0.10,0.6,0.26),new V3(0.16,0.58,0.30)],pick:true,grp:'lad'});
+var lad=mkBranch({id:'lad',name:'Left anterior descending',parent:'lm',t0:1,r:0.032,guides:ladG,pick:true,grp:'lad'});
+var lcxG=[new V3(0.16,0.58,0.30)].concat([[55,0.42],[25,0.34],[0,0.28],[-30,0.2],[-55,0.14]].map(function(a){return ringPt(a[0],a[1]);}));
+var lcx=mkBranch({id:'lcx',name:'Left circumflex',parent:'lm',t0:1,r:0.03,guides:lcxG,pick:true,grp:'lcx'});
+mkBranch({id:'d1',name:'First diagonal',parent:'lad',t0:0.22,r:0.02,guides:[at(lad,0.22),lvPt(20,0.28),lvPt(32,0.05),lvPt(40,-0.25),lvPt(45,-0.5)],pick:true,grp:'lad'});
+mkBranch({id:'d2',name:'Second diagonal',parent:'lad',t0:0.5,r:0.018,guides:[at(lad,0.5),lvPt(12,-0.1),lvPt(28,-0.35),lvPt(38,-0.62)],pick:true,grp:'lad'});
+[['s1',0.14],['s2',0.32],['s3',0.55]].forEach(function(s){var p=at(lad,s[1]);mkBranch({id:s[0],name:'Septal perforator',parent:'lad',t0:s[1],r:0.012,guides:[p,p.clone().add(new V3(-0.05,-0.05,-0.18)),p.clone().add(new V3(-0.08,-0.12,-0.34))],pick:false,grp:'lad',septal:true});});
+mkBranch({id:'om1',name:'Obtuse marginal 1',parent:'lcx',t0:0.35,r:0.02,guides:[at(lcx,0.35),lvPt(90,0.2),lvPt(95,-0.05),lvPt(100,-0.3),lvPt(105,-0.55)],pick:true,grp:'lcx'});
+mkBranch({id:'om2',name:'Obtuse marginal 2',parent:'lcx',t0:0.7,r:0.017,guides:[at(lcx,0.7),lvPt(125,0.1),lvPt(130,-0.15),lvPt(135,-0.4)],pick:true,grp:'lcx'});
+mkBranch({id:'am',name:'Acute marginal (RV branch)',parent:'rca',t0:0.34,r:0.02,guides:[at(rca,0.34),rvPt(-95,0.12),rvPt(-80,-0.2),rvPt(-55,-0.5),rvPt(-30,-0.72),rvPt(-5,-0.78)],pick:true,grp:'rca'});
+var pda=mkBranch({id:'pda',name:'Posterior descending artery',parent:'rca',t0:0.94,r:0.024,guides:[at(rca,0.94)].concat(pdaG),pick:true,grp:'rca'});
+[['sp1',0.3],['sp2',0.6]].forEach(function(s){var p=at(pda,s[1]);mkBranch({id:s[0],name:'Septal perforator (PDA)',parent:'pda',t0:s[1],r:0.012,guides:[p,p.clone().add(new V3(0.06,-0.02,0.2)),p.clone().add(new V3(0.1,-0.06,0.38))],pick:false,grp:'rca',septal:true});});
+mkBranch({id:'plv',name:'Posterolateral branch',parent:'rca',t0:1,r:0.02,guides:[at(rca,1.0),ringPt(290,-0.04),lvPt(170,-0.05),lvPt(155,-0.3),lvPt(142,-0.52)],pick:true,grp:'rca'});
+
+var SEGS=[ /* AHA coronary segments: branch, [from,to] along the branch, number, name */
+ ['rca',0,0.33,'1','Proximal RCA'],['rca',0.33,0.66,'2','Mid RCA'],['rca',0.66,1,'3','Distal RCA'],['pda',0,1,'4','PDA'],
+ ['lm',0,1,'5','Left main'],['lad',0,0.25,'6','Proximal LAD'],['lad',0.25,0.6,'7','Mid LAD'],['lad',0.6,1,'8','Distal LAD'],
+ ['d1',0,1,'9','First diagonal'],['d2',0,1,'10','Second diagonal'],['lcx',0,0.4,'11','Proximal LCx'],['om1',0,1,'12','Obtuse marginal'],
+ ['lcx',0.4,1,'13','Distal LCx'],['plv',0,1,'14','Posterolateral'],['am',0,1,'RV','RV marginal'],['om2',0,1,'12b','Obtuse marginal 2']
+];
+function segAt(b,t){var f=null;SEGS.forEach(function(s){if(s[0]===b&&t>=s[1]-1e-6&&t<=s[2]+1e-6&&!f)f=s;});if(!f){var br=BYID[b];if(br&&br.parent)return segAt(br.parent,br.t0);}return f;}
+
+/* build tubes */
+var ARTCOL=new THREE.Color(0xd23a30),DEADCOL=new THREE.Color(0x43394f);
+BR.forEach(function(b){
+  var tubSeg=70,g=new THREE.TubeGeometry(b.curve,tubSeg,b.r,10,false);
+  var n=g.attributes.position.count,c=new Float32Array(n*3);
+  for(var i=0;i<n;i++){c[i*3]=ARTCOL.r;c[i*3+1]=ARTCOL.g;c[i*3+2]=ARTCOL.b;}
+  g.setAttribute('color',new THREE.BufferAttribute(c,3));
+  b.geo=g;b.tubSeg=tubSeg;b.mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.4,metalness:0.05,emissive:0x240504}));
+  if(b.septal)b.mesh.visible=false;
+  heart.add(b.mesh);
+});
+
+/* ----- occlusion marker ----- */
+var plug=new THREE.Group();
+var plugCore=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,16),new THREE.MeshStandardMaterial({color:0xf2e2a0,roughness:0.5,emissive:0x5a4a10}));
+var plugRing=new THREE.Mesh(new THREE.TorusGeometry(1,0.12,10,28),new THREE.MeshBasicMaterial({color:0xff3b2f,transparent:true,opacity:0.9}));
+plug.add(plugCore);plug.add(plugRing);plug.visible=false;heart.add(plug);
+
+/* ============================================================
+   MYOCARDIUM SAMPLES, ownership and lead kernels
+   ============================================================ */
+var rngS=mulberry32(5),SP=[],SN=[],ST=[];  /* local positions, local normals, type 0=LV 1=RV */
+function shellSample(c,r,shape,inner,isLV){
+  var u=rngS(),v=rngS(),th=Math.acos(2*u-1),ph=6.2832*v;
+  var d=new V3(Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph));
+  var rf=Math.cbrt(inner*inner*inner+rngS()*(1-inner*inner*inner));
+  var q=shape(d.clone().multiplyScalar(rf));
+  var p=new V3(c.x+q.x*r.x,c.y+q.y*r.y,c.z+q.z*r.z);
+  var nn=new V3(d.x/r.x,d.y/r.y,d.z/r.z).normalize();
+  return {p:p,n:nn,d:d};
+}
+function insideLV(p){return Math.pow((p.x-LVc.x)/LVr.x,2)+Math.pow((p.y-LVc.y)/LVr.y,2)+Math.pow((p.z-LVc.z)/LVr.z,2)<1;}
+var NLV=3400,NRV=1100,nLV=0,nRV=0;
+var segOf=[];
+function ahaSeg(p){
+  var t=(p.y-(LVc.y-LVr.y))/(2*LVr.y),a=Math.atan2(p.z-LVc.z,p.x-LVc.x)*180/Math.PI;
+  if(t<0.12)return 17;
+  if(t<0.33){ if(a>=45&&a<135)return 13; if(a>=135||a<-135)return 14; if(a>=-135&&a<-45)return 15; return 16; }
+  var k;  /* anterior, anteroseptal, inferoseptal, inferior, inferolateral, anterolateral */
+  if(a>=60&&a<120)k=0;else if(a>=120&&a<180)k=1;else if(a>=-180&&a<-120)k=2;else if(a>=-120&&a<-60)k=3;else if(a>=-60&&a<0)k=4;else k=5;
+  return (t<0.66?7:1)+k;
+}
+while(nLV<NLV){var s=shellSample(LVc,LVr,lvShape,0.62);if(s.d.y>0.88)continue;SP.push(s.p);SN.push(s.n);ST.push(0);segOf.push(ahaSeg(s.p));nLV++;}
+var guard=0;while(nRV<NRV&&guard++<40000){var s2=shellSample(RVc,RVr,rvShape,0.8);if(s2.d.y>0.85||insideLV(s2.p))continue;SP.push(s2.p);SN.push(s2.n);ST.push(1);segOf.push(-1);nRV++;}
+var NS=SP.length;
+var W=new Float32Array(NS);for(var i0=0;i0<NS;i0++)W[i0]=ST[i0]===0?1/NLV:0.38/NRV;
+
+/* artery points for ownership */
+var AP=[],AB=[],AI=[];
+BR.forEach(function(b){b.pts.forEach(function(p,i){AP.push(p);AB.push(b);AI.push(i);});});
+var own=new Int32Array(NS);
+for(var i1=0;i1<NS;i1++){var bd=1e9,bj=0,sp=SP[i1];for(var j=0;j<AP.length;j++){var dx=sp.x-AP[j].x,dy=sp.y-AP[j].y,dz=sp.z-AP[j].z,d2=dx*dx+dy*dy+dz*dz;if(d2<bd){bd=d2;bj=j;}}own[i1]=bj;}
+/* mesh vertex -> nearest epicardial artery point (for colouring the surface) */
+function vertOwn(geo){
+  var p=geo.attributes.position,out=new Int32Array(p.count);
+  for(var i=0;i<p.count;i++){var x=p.getX(i),y=p.getY(i),z=p.getZ(i),bd=1e9,bj=0;for(var j=0;j<AP.length;j++){if(AB[j].septal)continue;var dx=x-AP[j].x,dy=y-AP[j].y,dz=z-AP[j].z,d2=dx*dx+dy*dy+dz*dz;if(d2<bd){bd=d2;bj=j;}}out[i]=bj;}
+  return out;
+}
+var nmLV=vertOwn(lvGeo),nmRV=vertOwn(rvGeo);
+
+/* patient-frame positions and electrodes */
+var Rt=new THREE.Matrix4().extractRotation(tilt.matrix);
+var PP=[],PN=[];
+for(var i2=0;i2<NS;i2++){PP.push(SP[i2].clone().applyMatrix4(tilt.matrix));PN.push(SN[i2].clone().applyMatrix4(Rt));}
+var ELEC=[];  /* V1..V6, V7..V9, V4R */
+[100,80,62,44,24,5,-15,-35,-55].forEach(function(a){ELEC.push(new V3(0.1+1.65*Math.cos(rad(a)),-0.3,1.1*Math.sin(rad(a))));});
+ELEC.push(new V3(0.1-1.55,-0.4,0.95));
+var KER=ELEC.map(function(e){var k=new Float32Array(NS);for(var i=0;i<NS;i++){var d=e.clone().sub(PP[i]),r2=d.lengthSq();k[i]=PN[i].dot(d)/(r2*Math.sqrt(r2)+0.12);}return k;});
+var LIMBU=[[1,0,0],[0.5,-0.866,0],[-0.5,-0.866,0],[-0.866,0.5,0],[0.866,0.5,0],[0,-1,0]];
+var gV=1,gL=1;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+var S={occ:null,mode:'complete',stage:0.45,hr:72,op:1,showIsc:true,labels:true,seg:-1};
+var isch=new Uint8Array(NS),ischFlag=true;
+function blockedAt(id,t,occ){
+  var b=BYID[id];
+  if(occ.b===id&&t>=occ.s-1e-9)return true;
+  if(b.parent)return blockedAt(b.parent,b.t0,occ);
+  return false;
+}
+function computeIsch(occ){
+  var nb=new Map();
+  BR.forEach(function(b){var a=new Uint8Array(NPT+1);if(occ)for(var i=0;i<=NPT;i++)a[i]=blockedAt(b.id,i/NPT,occ)?1:0;nb.set(b.id,a);});
+  var tot=0,cnt=0;
+  for(var i=0;i<NS;i++){var j=own[i],f=occ?nb.get(AB[j].id)[AI[j]]:0;isch[i]=f;if(ST[i]===0){tot++;cnt+=f;}}
+  return {blocked:nb,lvFrac:cnt/tot};
+}
+function response(){
+  var D=[0,0,0],ph=new Float64Array(ELEC.length);
+  for(var i=0;i<NS;i++){if(!isch[i])continue;var w=W[i];D[0]+=w*PN[i].x;D[1]+=w*PN[i].y;D[2]+=w*PN[i].z;for(var k=0;k<ELEC.length;k++)ph[k]+=w*KER[k][i];}
+  var st=new Array(16);
+  for(var l=0;l<6;l++)st[l]=gL*dot3(D,LIMBU[l]);
+  for(var v=0;v<6;v++)st[6+v]=gV*ph[v];
+  st[12]=gV*ph[6];st[13]=gV*ph[7];st[14]=gV*ph[8];st[15]=gV*ph[9];  /* V7 V8 V9 V4R */
+  return st;
+}
+function calibrate(){
+  S.occ=null;
+  var occ={b:'lad',s:0.05};computeIsch(occ);var r=response();var m=Math.max(r[7],r[8]);gV=0.55/Math.max(m,1e-6);
+  occ={b:'rca',s:0.5};computeIsch(occ);r=response();gL=0.5/Math.max(Math.abs(r[2]),1e-6);
+}
+calibrate();
+
+/* ============================================================
+   ECG mapping
+   ============================================================ */
+function stageFactors(t){
+  var stF=t<0.1?t/0.1*0.35:(t<0.45?0.35+(t-0.1)/0.35*0.65:(t<0.75?1-(t-0.45)/0.3*0.8:Math.max(0,0.2-(t-0.75)/0.25*0.2)));
+  var tall=t<0.45?t/0.45:Math.max(0,1-(t-0.45)/0.2);
+  var inv=t<0.5?0:Math.min(1,(t-0.5)/0.25);
+  var q=t<0.4?0:Math.min(1,(t-0.4)/0.3);
+  return {st:stF,tall:tall,inv:inv,q:q};
+}
+var STAGES=[[0.1,'Hyperacute (minutes)'],[0.3,'Early STEMI (first hour)'],[0.52,'Acute STEMI'],[0.68,'Evolving (hours): Q waves, T inversion'],[0.85,'Established (days)'],[1.01,'Old infarct (weeks to years)']];
+function stageName(t){for(var i=0;i<STAGES.length;i++)if(t<STAGES[i][0])return STAGES[i][1];return STAGES[STAGES.length-1][1];}
+var cur={st:new Array(16).fill(0),mods:[],hr:72,pr:0.16,rt:[],lvFrac:0,occInfo:null,data:null,flags:{sa:false,av:false}};
+function compute(){
+  var info=computeIsch(S.occ);cur.lvFrac=info.lvFrac;cur.blocked=info.blocked;
+  var raw=response(),mode=S.mode;
+  if(S.occ&&S.occ.b==='lm')mode='sub';
+  cur.effMode=mode;
+  var f=mode==='complete'?stageFactors(S.stage):{st:1,tall:0,inv:0,q:0};
+  function rf(l){return l<6?0.55:(l<9?0.45:(l<12?0.18:0.45));}
+  var st=raw.map(function(v,l){return mode==='complete'?(v>0?v:v*rf(l))*f.st:-0.5*v;});
+  if(mode==='sub')st[3]+=0.16*Math.min(1,cur.lvFrac/0.4);
+  cur.raw=raw;cur.st=st;
+  var mods=[];
+  for(var l=0;l<12;l++){
+    var base=raw[l],stv=st[l],pos=Math.max(-1,Math.min(2,base/0.4)),m={st:stv};
+    if(mode==='complete'){
+      var P=Math.max(0,pos);
+      m.T=1+2.0*f.tall*P+0.6*f.tall*Math.max(0,-pos)-f.inv*2.4*Math.min(1,P);
+      if(f.q>0&&P>0.25){m.ex=[{t:-0.022,s:0.011,a:-0.3*f.q*Math.min(1,P)}];m.R=1-0.6*f.q*Math.min(1,P);}
+    }
+    mods.push(m);
+  }
+  cur.mods=mods;
+  var hr=S.hr,pr=0.16,sa=false,av=false;
+  if(S.occ){sa=blockedAt('rca',0.08,S.occ);av=blockedAt('rca',0.95,S.occ);}
+  if(sa&&mode==='complete'){hr=Math.min(hr,48);}
+  if(av&&mode==='complete'){pr=0.27;}
+  cur.hr=hr;cur.pr=pr;cur.flags={sa:sa&&mode==='complete',av:av&&mode==='complete'};
+  cur.data=synth({hr:hr,pr:pr+0.04,mods:mods});
+}
+
+/* ============================================================
+   Rendering of colours
+   ============================================================ */
+function recolor(){
+  var show=S.showIsc;
+  [[lvGeo,nmLV],[rvGeo,nmRV]].forEach(function(pair){
+    var g=pair[0],nm=pair[1],c=g.attributes.color.array;
+    for(var i=0;i<nm.length;i++){
+      var jj=nm[i],f=(show&&cur.blocked.get(AB[jj].id)[AI[jj]])?1:0,col=f?ISC:MUS;
+      c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;
+    }
+    g.attributes.color.needsUpdate=true;
+  });
+  BR.forEach(function(b){
+    var arr=cur.blocked.get(b.id),c=b.geo.attributes.color.array,ring=11,n=b.tubSeg+1;
+    for(var i=0;i<n;i++){var t=i/b.tubSeg,dead=arr[Math.round(t*NPT)]===1,col=dead?DEADCOL:ARTCOL;for(var j=0;j<ring;j++){var k=(i*ring+j)*3;c[k]=col.r;c[k+1]=col.g;c[k+2]=col.b;}}
+    b.geo.attributes.color.needsUpdate=true;
+  });
+  if(S.occ){
+    var b=BYID[S.occ.b],p=b.curve.getPointAt(S.occ.s),tg=b.curve.getTangentAt(S.occ.s);
+    plug.position.copy(p);plug.quaternion.setFromUnitVectors(new V3(0,1,0),tg.normalize());
+    var r=b.r;plugCore.scale.set(r*1.9,0.055,r*1.9);
+    plugRing.scale.set(r*2.8,r*2.8,r*2.8);plugRing.rotation.set(Math.PI/2,0,0);
+    plug.visible=true;
+  }else plug.visible=false;
+}
+
+/* ============================================================
+   ECG painting
+   ============================================================ */
+var GRID=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']];
+var MM_W=270,MM_H=129,X0=14,TOP=6,ROWH=30;
+var paper=document.getElementById('paper'),ovc=document.getElementById('ov'),geo=null;
+function drawPaper(){
+  var cv=paper,cssW=cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1,cssH=Math.round(cssW*MM_H/MM_W);
+  cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);cv.style.height=cssH+'px';
+  var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  var mm=cssW/MM_W,d=cur.data;
+  ctx.fillStyle='#FFF6F3';ctx.fillRect(0,0,cssW,cssH);
+  var minor=new Path2D(),major=new Path2D(),i;
+  for(i=0;i<=MM_W;i++){var p=i%5===0?major:minor;p.moveTo(i*mm,0);p.lineTo(i*mm,cssH);}
+  for(i=0;i<=MM_H;i++){var q=i%5===0?major:minor;q.moveTo(0,i*mm);q.lineTo(cssW,i*mm);}
+  ctx.lineWidth=0.5;ctx.strokeStyle='#F2CBC5';ctx.stroke(minor);ctx.lineWidth=1;ctx.strokeStyle='#E5A29B';ctx.stroke(major);
+  ctx.strokeStyle='#14181A';ctx.lineWidth=1.35;ctx.lineJoin='round';ctx.fillStyle='#14181A';
+  ctx.font='600 '+Math.max(11,mm*3.1)+'px "IBM Plex Mono",monospace';
+  function base(r){return (TOP+r*ROWH+ROWH*0.58)*mm;}
+  function trace(li,t0,t1,row){var arr=d.sig[li],b=base(row);ctx.beginPath();for(var s=Math.round(t0*FS);s<Math.min(N,Math.round(t1*FS));s++){var x=(X0+(s/FS)*25)*mm,y=b-arr[s]*10*mm;if(s===Math.round(t0*FS))ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}
+  GRID.forEach(function(row,r){row.forEach(function(L,c){var li=LEADS.indexOf(L);trace(li,c*2.5,(c+1)*2.5,r);ctx.fillText(L,(X0+c*62.5+1.5)*mm,(TOP+r*ROWH+4.5)*mm);if(c>0){ctx.beginPath();ctx.moveTo((X0+c*62.5)*mm,base(r)-1.8*mm);ctx.lineTo((X0+c*62.5)*mm,base(r)+1.8*mm);ctx.stroke();}});});
+  trace(1,0,10,3);ctx.fillText('II',(X0+1.5)*mm,(TOP+3*ROWH+7.5)*mm);
+  for(var r2=0;r2<4;r2++){var b=base(r2);ctx.beginPath();ctx.moveTo(2*mm,b);ctx.lineTo(3*mm,b);ctx.lineTo(3*mm,b-10*mm);ctx.lineTo(8*mm,b-10*mm);ctx.lineTo(8*mm,b);ctx.lineTo(X0*mm-1*mm,b);ctx.stroke();}
+  geo={mm:mm,w:cssW,h:cssH};
+  ovc.width=Math.round(cssW*dpr);ovc.height=Math.round(cssH*dpr);ovc.style.width=cssW+'px';ovc.style.height=cssH+'px';
+}
+function drawOverlay(tnow){
+  if(!geo)return;
+  var ctx=ovc.getContext('2d'),dpr=window.devicePixelRatio||1,mm=geo.mm;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,geo.w,geo.h);
+  GRID.forEach(function(row,r){row.forEach(function(L,ci){
+    var li=LEADS.indexOf(L),v=cur.st[li]*10,x=(X0+ci*62.5)*mm,y=(TOP+r*ROWH)*mm,w=62.5*mm,h=ROWH*mm;
+    var elev=v>=1,dep=v<=-0.75;
+    if(elev||dep){var col=elev?'200,40,30':'31,95,168';ctx.fillStyle='rgba('+col+',0.10)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='rgba('+col+',0.9)';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);}
+    var txt=(v>=0?'+':'−')+Math.abs(v).toFixed(1),fs=Math.max(10,mm*2.9);ctx.font='600 '+fs+'px "IBM Plex Mono",monospace';
+    var tw=ctx.measureText(txt).width+10;ctx.fillStyle=elev?'rgba(200,40,30,0.95)':(dep?'rgba(31,95,168,0.95)':'rgba(90,80,76,0.8)');ctx.fillRect(x+w-tw-3,y+3,tw,mm*4.4);ctx.fillStyle='#fff';ctx.fillText(txt,x+w-tw+2,y+3+mm*3.3);
+  });});
+  var tc=tnow%DUR,xx=(X0+tc*25)*mm;
+  ctx.strokeStyle='rgba(15,120,100,0.75)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xx,0);ctx.lineTo(xx,geo.h);ctx.stroke();
+}
+
+/* ============================================================
+   Panels: status, bull's-eye, text
+   ============================================================ */
+var BULL=document.getElementById('bull');
+function bullSector(cx,cy,r1,r2,a0,a1){function p(r,a){return [cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];}
+  var A=p(r2,a0),B=p(r2,a1),C=p(r1,a1),D=p(r1,a0);return 'M'+A[0].toFixed(1)+','+A[1].toFixed(1)+' A'+r2+','+r2+' 0 0 1 '+B[0].toFixed(1)+','+B[1].toFixed(1)+' L'+C[0].toFixed(1)+','+C[1].toFixed(1)+' A'+r1+','+r1+' 0 0 0 '+D[0].toFixed(1)+','+D[1].toFixed(1)+' Z';}
+/* svg angle = -alpha; each entry: segment number, ring, centre alpha, half width */
+var BDEF=[];
+(function(){
+  var six=[90,150,210,270,330,30]; /* alpha centres in the order anterior, anteroseptal, inferoseptal, inferior, inferolateral, anterolateral */
+  for(var k=0;k<6;k++){BDEF.push({n:1+k,r1:80,r2:112,a:six[k],hw:30});}
+  for(var k2=0;k2<6;k2++){BDEF.push({n:7+k2,r1:48,r2:80,a:six[k2],hw:30});}
+  [[13,90],[14,180],[15,270],[16,0]].forEach(function(s){BDEF.push({n:s[0],r1:18,r2:48,a:s[1],hw:45});});
+  BDEF.push({n:17,r1:0,r2:18,a:0,hw:180});
+})();
+var NAMES=['','Basal anterior','Basal anteroseptal','Basal inferoseptal','Basal inferior','Basal inferolateral','Basal anterolateral','Mid anterior','Mid anteroseptal','Mid inferoseptal','Mid inferior','Mid inferolateral','Mid anterolateral','Apical anterior','Apical septal','Apical inferior','Apical lateral','Apex'];
+function buildBull(){
+  var h='';
+  BDEF.forEach(function(d){
+    var cx=150,cy=150,a0=-(d.a+d.hw),a1=-(d.a-d.hw);
+    var path=d.r1===0?'M'+(cx-d.r2)+','+cy+' A'+d.r2+','+d.r2+' 0 1 1 '+(cx+d.r2)+','+cy+' A'+d.r2+','+d.r2+' 0 1 1 '+(cx-d.r2)+','+cy+' Z':bullSector(cx,cy,d.r1,d.r2,a0,a1);
+    var mid=-(d.a),rm=(d.r1+d.r2)/2,tx=cx+(d.r1===0?0:rm*Math.cos(mid*Math.PI/180)),ty=cy+(d.r1===0?0:rm*Math.sin(mid*Math.PI/180))+3;
+    h+='<g><path data-seg="'+d.n+'" d="'+path+'" fill="#F3EFEA" stroke="#fff" stroke-width="2"><title>'+d.n+' '+NAMES[d.n]+'</title></path><text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" text-anchor="middle">'+d.n+'</text></g>';
+  });
+  h+='<text x="150" y="14" text-anchor="middle" style="font-size:9px;fill:#666">ANTERIOR</text><text x="150" y="294" text-anchor="middle" style="font-size:9px;fill:#666">INFERIOR</text><text x="14" y="154" style="font-size:9px;fill:#666">SEPTAL</text><text x="286" y="154" text-anchor="end" style="font-size:9px;fill:#666">LATERAL</text>';
+  BULL.innerHTML=h;
+}
+var segTotals=new Array(18).fill(0),segOwners=[];
+(function(){
+  for(var i=0;i<NS;i++){if(ST[i]!==0)continue;var s=segOf[i];segTotals[s]++;(segOwners[s]=segOwners[s]||[]).push(own[i]);}
+})();
+function updateBull(){
+  var cnt=new Array(18).fill(0);
+  for(var i=0;i<NS;i++)if(ST[i]===0&&isch[i])cnt[segOf[i]]++;
+  BULL.querySelectorAll('path').forEach(function(p){
+    var n=+p.getAttribute('data-seg'),f=segTotals[n]?cnt[n]/segTotals[n]:0;
+    var r=Math.round(243+(200-243)*f),g=Math.round(239+(40-239)*f),b=Math.round(234+(30-234)*f);
+    p.setAttribute('fill','rgb('+r+','+g+','+b+')');p.firstChild.textContent=n+' '+NAMES[n]+': '+Math.round(f*100)+'% affected';
+  });
+  return cnt;
+}
+function blockSegment(n){
+  var own2=segOwners[n];if(!own2||!own2.length)return;
+  var best={};own2.forEach(function(j){var b=AB[j],k=b.id;if(!best[k])best[k]={c:0,min:1e9,b:b};best[k].c++;if(AI[j]<best[k].min)best[k].min=AI[j];});
+  var bk=null;Object.keys(best).forEach(function(k){if(!bk||best[k].c>best[bk].c)bk=k;});
+  var b=best[bk].b,s=Math.max(0,best[bk].min/NPT-0.03);
+  while(!b.pick&&b.parent){s=Math.max(0,b.t0-0.03);b=BYID[b.parent];}
+  setOcc(b.id,s);
+}
+
+var segsEl=document.getElementById('segs');
+(function(){
+  var groups=[['Right coronary','rca',['1','2','3','4','14','RV']],['Left main and LAD','lad',['5','6','7','8','9','10']],['Circumflex','lcx',['11','13','12','12b']]];
+  var h='';
+  groups.forEach(function(g){
+    h+='<div class="seg-group"><span class="lab-g">'+g[0]+'</span>';
+    g[2].forEach(function(n){var s=SEGS.filter(function(x){return x[3]===n;})[0];h+='<button class="chip" data-chip="'+n+'"><i>'+(n==='12b'?'12':n)+'</i>'+s[4]+'</button>';});
+    h+='</div>';
+  });
+  segsEl.innerHTML=h;
+})();
+var CLIN={
+ rca:['Right-sided STEMI picture','The RCA supplies the inferior wall, the posterior septum and, when the block is proximal, the right ventricle. It also feeds the SA node (about 60%) and the AV node (about 90%), so bradycardia and AV block are common. Check V4R and avoid nitrates if the RV is involved.'],
+ pda:['Inferior STEMI','The posterior descending artery supplies the inferior wall and the posterior third of the septum. Expect ST elevation in II, III and aVF.'],
+ plv:['Inferior and posterior involvement','The posterolateral branch supplies the posterior and inferolateral wall. Look for ST depression in V1–V3 and record V7–V9.'],
+ am:['Right ventricular marginal branch','A block here infarcts the RV free wall. The effect on the standard ECG is small, which is why right-sided leads (V4R) are needed.'],
+ lm:['Left main: life-threatening','Both the LAD and circumflex lose their supply, putting most of the left ventricle at risk. The classic ECG is widespread ST depression with ST elevation in aVR (the simulator shows this pattern). Expect shock and arrhythmia.'],
+ lad:['Anterior STEMI','The LAD supplies the anterior wall, the anterior two-thirds of the septum and the apex. A proximal block (before the first septal and diagonal branches) gives the largest infarct, with ST elevation in V1–V4, I and aVL.'],
+ d1:['Anterolateral involvement','A block in a diagonal affects the anterolateral wall: ST elevation in I, aVL and sometimes V2–V3.'],
+ d2:['Limited anterolateral involvement','A small diagonal branch: usually a smaller area and subtle ST change.'],
+ lcx:['Lateral or posterolateral STEMI','The circumflex supplies the lateral wall and, in some people, the posterior wall. The ECG can be subtle: ST elevation in I, aVL, V5–V6 and ST depression in V1–V3 (posterior).'],
+ om1:['Lateral STEMI','The obtuse marginal supplies the lateral wall. ST elevation in I, aVL, V5–V6 may be small, and a lateral infarct is easily missed.'],
+ om2:['Posterolateral STEMI','Supplies the lower lateral and posterior wall: check posterior leads V7–V9.']
+};
+function leadList(vals,test){
+  var out=[];for(var l=0;l<12;l++)if(test(vals[l]))out.push(LEADS[l]);
+  return out.length?out.join(', '):'none';
+}
+function updateText(cnt){
+  var o=S.occ,name=document.getElementById('stName'),sub=document.getElementById('stSub'),pills=document.getElementById('stPills');
+  var f1=document.getElementById('fnd1'),f2=document.getElementById('fnd2'),f3=document.getElementById('fnd3');
+  document.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false');});
+  if(!o){name.textContent='No blockage';sub.textContent='All arteries open. Click an artery or pick a segment.';pills.innerHTML='';
+    f1.textContent='A normal sinus ECG: no ST shift in any lead.';f2.textContent='Every region of muscle has blood flow, so the resting ECG is normal.';f3.textContent='Place a blockage to see what happens.';return;}
+  var b=BYID[o.b],seg=segAt(o.b,o.s);
+  name.textContent=(seg?seg[4]:b.name)+(seg&&seg[3]!=='RV'&&seg[3]!=='12b'?' (segment '+seg[3]+')':'');
+  sub.textContent=b.name+', '+Math.round(o.s*100)+'% of the way along.';
+  if(seg){var chip=document.querySelector('.chip[data-chip="'+seg[3]+'"]');if(chip)chip.setAttribute('aria-pressed','true');}
+  var pct=Math.round(cur.lvFrac*100);
+  pills.innerHTML='<span class="pill r">'+pct+'% of the left ventricle at risk</span>'+(cur.effMode==='sub'?'<span class="pill b">Subendocardial pattern</span>':'');
+  var e=cur.st.map(function(v){return v*10;});
+  var up=leadList(e,function(v){return v>=1;}),dn=leadList(e,function(v){return v<=-0.75;});
+  var t1;
+  if(cur.effMode==='sub'||S.mode==='sub')t1='ST depression in '+dn+(e[3]>=1?', with ST elevation in aVR':'')+'. No ST elevation: the injury is confined to the inner layer of muscle.';
+  else if(S.stage>0.85){var qq=leadList(cur.raw.map(function(v){return v*10;}),function(v){return v>=3;});t1='Old infarct: the ST segments have returned to normal. Look for pathological Q waves'+(qq!=='none'?' in '+qq:'')+' and T-wave inversion where the muscle died.';}
+  else t1='ST elevation in '+up+'.'+(dn!=='none'?' Reciprocal ST depression in '+dn+'.':'');
+  if(cur.flags.sa)t1+=' Sinus bradycardia, because the SA nodal artery is also cut off.';
+  if(cur.flags.av)t1+=' PR interval prolonged (first-degree AV block): the AV nodal artery is cut off.';
+  if(!up.length&&!dn.length&&!(S.mode==='complete'&&S.stage>0.85))t1='Very little change on the 12-lead: this branch supplies a small area, or one that few standard leads look at.';
+  f1.textContent=t1;
+  var side=[];
+  var segs=[];for(var n=1;n<=17;n++)if(segTotals[n]&&cnt[n]/segTotals[n]>=0.5)segs.push(n);
+  f2.textContent=segs.length?'The downstream muscle (segments '+segs.join(', ')+' on the map) loses its blood supply. Injured muscle leaves a current flowing from healthy tissue towards it, so leads that face the area see ST elevation, and leads on the opposite side see the mirror image as ST depression.':'The branch feeds a small area, so little muscle is starved and the ECG barely changes.';
+  var cl=CLIN[o.b];f3.textContent=cl?cl[0]+'. '+cl[1]:'';
+}
+function updateExtra(){
+  var ex=document.getElementById('extra'),nm=['V7','V8','V9','V4R'],h='';
+  for(var i=0;i<4;i++){var v=cur.st[12+i]*10,c=v>=0.5?'r':(v<=-0.75?'b':'');h+='<span class="xl '+c+'">'+nm[i]+' '+(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'</span>';}
+  ex.innerHTML=h;
+  document.getElementById('ecgHR').textContent=Math.round(cur.hr)+' bpm'+(cur.pr>0.2?' · PR '+Math.round(cur.pr*1000)+' ms':'');
+}
+
+/* ============================================================
+   State changes
+   ============================================================ */
+var dirty=true;
+function setOcc(b,s){S.occ={b:b,s:Math.max(0,Math.min(1,s))};dirty=true;}
+function clearOcc(){S.occ=null;dirty=true;}
+function refresh(){
+  compute();recolor();var cnt=updateBull();updateText(cnt);updateExtra();drawPaper();
+}
+
+/* ============================================================
+   Interaction: orbit, pick, drag
+   ============================================================ */
+var spinQ=new THREE.Quaternion();
+function viewQ(v){
+  var e=new THREE.Euler(0,0,0);
+  if(v==='left')e.set(0,rad(-90),0);else if(v==='post')e.set(0,rad(180),0);else if(v==='inf')e.set(rad(-80),0,0);
+  return new THREE.Quaternion().setFromEuler(e);
+}
+var targetQ=viewQ('ant'),targetZ=5.0;
+spin.quaternion.copy(targetQ);
+var tipEl=document.getElementById('tip');
+function projPts(){
+  /* returns array of {b,i,x,y,vis} in stage px for all pickable artery points */
+  var w=stage.clientWidth,h=stage.clientHeight,out=[],m=heart.matrixWorld,rot=new THREE.Matrix4().extractRotation(m);
+  var camPos=camera.position,c0=new V3(0.05,0.05,0).applyMatrix4(m);
+  BR.forEach(function(b){
+    if(!b.pick)return;
+    for(var i=0;i<=NPT;i+=1){
+      var pl=b.pts[i],pw=pl.clone().applyMatrix4(m),pr=pw.clone().project(camera);
+      var nrm=pw.clone().sub(c0).normalize(),vd=camPos.clone().sub(pw).normalize();
+      var vis=nrm.dot(vd)>0.05||S.op<0.6;
+      out.push({b:b,i:i,x:(pr.x*0.5+0.5)*w,y:(-pr.y*0.5+0.5)*h,vis:vis});
+    }
+  });
+  return out;
+}
+function nearestArtery(px,py,maxd){
+  var pts=projPts(),best=null,bd=maxd*maxd;
+  pts.forEach(function(p){if(!p.vis)return;var dx=p.x-px,dy=p.y-py,d=dx*dx+dy*dy;if(d<bd){bd=d;best=p;}});
+  return best;
+}
+var drag=null;
+function evPos(e){var r=stage.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+stage.addEventListener('pointerdown',function(e){
+  var p=evPos(e),hit=nearestArtery(p[0],p[1],16);
+  stage.setPointerCapture(e.pointerId);
+  if(hit){drag={mode:'block'};setOcc(hit.b.id,hit.i/NPT);}
+  else drag={mode:'rot',x:e.clientX,y:e.clientY};
+  tipEl.style.display='none';
+});
+stage.addEventListener('pointermove',function(e){
+  var p=evPos(e);
+  if(drag&&drag.mode==='block'){var h=nearestArtery(p[0],p[1],70);if(h)setOcc(h.b.id,h.i/NPT);}
+  else if(drag&&drag.mode==='rot'){
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+    var q=new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*0.008,dx*0.008,0));
+    spin.quaternion.premultiply(q);targetQ.copy(spin.quaternion);
+  }else{
+    var h2=nearestArtery(p[0],p[1],14);
+    if(h2){var sg=segAt(h2.b.id,h2.i/NPT);tipEl.textContent=(sg?sg[4]:h2.b.name);tipEl.style.left=p[0]+'px';tipEl.style.top=p[1]+'px';tipEl.style.display='block';stage.style.cursor='pointer';}
+    else{tipEl.style.display='none';stage.style.cursor='grab';}
+  }
+});
+function endDrag(e){drag=null;}
+stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+stage.addEventListener('pointerleave',function(){tipEl.style.display='none';});
+stage.addEventListener('wheel',function(e){e.preventDefault();targetZ=Math.max(3.2,Math.min(9,targetZ+e.deltaY*0.004));},{passive:false});
+
+document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){targetQ=viewQ(b.getAttribute('data-view'));});});
+document.getElementById('op').addEventListener('input',function(e){S.op=e.target.value/100;hearts.forEach(function(m){m.opacity=S.op;m.depthWrite=S.op>0.9;});BR.forEach(function(b){if(b.septal)b.mesh.visible=S.op<0.75;});});
+document.getElementById('lblBtn').addEventListener('click',function(e){S.labels=!S.labels;e.currentTarget.setAttribute('aria-pressed',S.labels);labelsEl.style.display=S.labels?'block':'none';});
+document.getElementById('iscBtn').addEventListener('click',function(e){S.showIsc=!S.showIsc;e.currentTarget.setAttribute('aria-pressed',S.showIsc);dirty=true;});
+document.getElementById('clearBtn').addEventListener('click',clearOcc);
+segsEl.addEventListener('click',function(e){var c=e.target.closest('[data-chip]');if(!c)return;var n=c.getAttribute('data-chip'),s=SEGS.filter(function(x){return x[3]===n;})[0];setOcc(s[0],(s[1]+s[2])/2);});
+BULL.addEventListener('click',function(e){var p=e.target.closest('path');if(!p)return;blockSegment(+p.getAttribute('data-seg'));});
+document.querySelectorAll('input[name=mode]').forEach(function(r){r.addEventListener('change',function(){S.mode=r.value;document.querySelectorAll('#modeRad label').forEach(function(l){l.classList.toggle('on',l.firstChild.checked);});document.getElementById('stageRow').style.opacity=S.mode==='complete'?1:0.4;dirty=true;});});
+
+stage.addEventListener('dragstart',function(e){e.preventDefault();});
+var labelsEl=document.getElementById('labels');
+var LABELS=[['RCA','rca',0.42],['LAD','lad',0.55],['LCx','lcx',0.45],['LM','lm',0.5],['D1','d1',0.55],['OM1','om1',0.6],['PDA','pda',0.55],['AM','am',0.5]].map(function(l){var el=document.createElement('div');el.className='lab-lbl';el.textContent=l[0];labelsEl.appendChild(el);return {el:el,id:l[1],t:l[2]};});
+function updateLabels(){
+  var w=stage.clientWidth,h=stage.clientHeight,m=heart.matrixWorld,c0=new V3(0.05,0.05,0).applyMatrix4(m);
+  LABELS.forEach(function(l){
+    var pw=BYID[l.id].pts[Math.round(l.t*NPT)].clone().applyMatrix4(m),pr=pw.clone().project(camera);
+    var vis=pw.clone().sub(c0).normalize().dot(camera.position.clone().sub(pw).normalize())>0.1||S.op<0.6;
+    l.el.style.display=vis?'block':'none';l.el.style.left=((pr.x*0.5+0.5)*w+14)+'px';l.el.style.top=((-pr.y*0.5+0.5)*h-10)+'px';
+  });
+}
+document.getElementById('stageSl').addEventListener('input',function(e){S.stage=e.target.value/100;document.getElementById('stageLbl').textContent=stageName(S.stage);dirty=true;});
+document.getElementById('hr').addEventListener('input',function(e){S.hr=+e.target.value;document.getElementById('hrv').textContent=S.hr;dirty=true;});
+function resize(){var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+if('ResizeObserver' in window){new ResizeObserver(resize).observe(stage);new ResizeObserver(function(){if(cur.data)drawPaper();}).observe(document.getElementById('ecgbox'));}
+window.addEventListener('resize',resize);
+buildBull();resize();
+setOcc('lad',0.08);
+document.getElementById('stageLbl').textContent=stageName(S.stage);
+function frame(ms){
+  var t=ms/1000;
+  if(dirty){dirty=false;refresh();}
+  spin.quaternion.slerp(targetQ,0.14);camera.position.z+=(targetZ-camera.position.z)*0.14;
+  var tc=t%DUR,pu=0;cur.data.rt.forEach(function(r){var d=tc-r;if(d>=0&&d<0.45)pu=Math.max(pu,Math.sin(Math.PI*d/0.45));});
+  heart.scale.setScalar(1-0.03*pu);
+  renderer.render(scene,camera);updateLabels();drawOverlay(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__lab={refresh:function(){dirty=false;refresh();},setOcc:setOcc,clear:clearOcc,S:S,cur:function(){return cur;},BYID:BYID,blockSegment:blockSegment};
+})();
+</script>

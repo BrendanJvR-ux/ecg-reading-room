@@ -33,3 +33,12 @@ Add an entry to `CASES` in `index.html`: vignette, options (one with `ok:true`),
 ## Disclaimer
 
 The tracings are simulated from a simplified vector model, and the plates are schematic. This is a teaching aid, not a clinical reference.
+
+## Occlusion Lab
+
+`occlusion-lab.html` is a second page: a 3D heart (three.js, loaded from a CDN) with the coronary tree. Click or drag along any artery to place a blockage and the muscle downstream turns purple, the 17-segment map fills in, and a live 12-lead ECG redraws as you drag.
+
+- **Model:** the ventricles are sampled as about 4,500 points of muscle, each owned by its nearest artery. A blockage starves every point downstream of it (branches that leave the artery beyond the block go with it). The injury is a set of dipoles pointing out through the wall, and each lead's ST shift is the field those dipoles make at that electrode (near-field for V1-V6, far-field for the limb leads). Gains are calibrated once against a reference anterior and inferior block.
+- **Controls:** complete (transmural, ST elevation with reciprocal depression) or partial (subendocardial, ST depression with aVR elevation); a time slider from hyperacute to old infarct (T waves, ST, Q waves); heart rate; the 15 AHA coronary segments as buttons; click a segment in the bull's-eye to block its supply.
+- **Conduction:** a block on the proximal RCA also cuts off the SA and AV nodal arteries, so the rate slows and the PR lengthens.
+- **Limits:** a right-dominant circulation only, and a simplified dipole model: a teaching aid, not a clinical tool.
