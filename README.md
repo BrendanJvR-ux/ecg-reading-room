@@ -49,3 +49,13 @@ Sources used: 2025 ACC/AHA/ACEP/NAEMSP/SCAI ACS; 2023 ESC ACS; 2023 ACC/AHA/ACCP
 - **Conduction:** a block on the proximal RCA also cuts off the SA and AV nodal arteries, so the rate slows and the PR lengthens.
 - **Dominance:** a toggle switches between three hearts. Right-dominant: the RCA gives off the posterior descending and posterolateral branches and the AV nodal artery. Co-dominant (balanced): the RCA gives the posterior descending artery and the AV nodal artery, and the circumflex gives the posterolateral branch. Left-dominant: the circumflex runs on to the crux and supplies both, and the RCA is short and mainly feeds the right ventricle. The tree, muscle ownership, segment buttons, AV-block effect and clinical notes all rebuild. A left-dominant circumflex also has a ramus intermedius over the anterolateral wall, so a proximal circumflex block (before the marginal branches) gives lateral elevation (I, aVL, V6) on top of the inferior and posterior changes, while a block beyond the marginals spares the lateral wall. Septal injury is weighted down on the surface ECG, since it sits between two cavities.
 - **Limits:** a simplified dipole model, and no co-dominant (balanced) variant: a teaching aid, not a clinical tool.
+
+## Code Room
+
+`code-room.html` is a hands-on resuscitation simulator: a live bedside monitor streaming a lead II ECG, a defibrillator (energy, sync or asynchronous, charge, shock), a transcutaneous pacer (rate and output, with electrical and mechanical capture), CPR with compression artefact, IV access, oxygen and ventilation, 16 drugs with doses, and actions such as vagal manoeuvres, blood gas, pulse checks and a 12-lead.
+
+- **Scenarios:** unstable VT with a pulse, VF arrest from an anterior STEMI, symptomatic complete heart block, PEA from hyperkalaemia, regular narrow-complex tachycardia, and torsades de pointes. Each is a small state machine: the patient deteriorates if you wait, shocks succeed or fail by energy and number, an unsynchronised shock on VT with a pulse can cause VF, sync mode refuses to fire without an R wave, shocking PEA or asystole is flagged, adenosine causes a brief asystole, and so on.
+- **Scoring:** a debrief lists objectives met, harmful actions and a score, against either the AHA (2025 ACLS) or the ERC (the resuscitation guideline used in Europe; the ESC has no resuscitation algorithm of its own) energies, drug doses and timing. The summaries are paraphrased, several source pages could not be read directly, and the page says so: check the full guidelines before relying on any of it.
+- **Controls:** pause, 1x/2x/4x speed, optional beep, rhythm label on or off, and a hint button. Best scores are remembered per scenario and guideline in the browser.
+
+## Occlusion Lab

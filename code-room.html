@@ -1,0 +1,873 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Code Room</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: scenario picker, then a bedside screen: monitor and log on the left, defibrillator, pacer and drugs on the right. */
+:root{
+  --bg:#F2F4F2; --surface:#FFFFFF; --surface-2:#E8EEEB; --ink:#16211E; --ink-2:#4A5A55; --line:#D1DAD6;
+  --accent:#0E7A68; --accent-ink:#FFFFFF; --alert:#B3261E; --alert-soft:#F8E1DE; --ok:#17743F; --ok-soft:#DDF1E5; --warn:#8A5A00; --warn-soft:#FBEBC8;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --warn:#F1C36B; --warn-soft:#3A2F12; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --warn:#F1C36B; --warn-soft:#3A2F12; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.1} h3{font-size:16px;margin-bottom:8px}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+header.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+header.top p{color:var(--ink-2);max-width:62ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.btn{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:7px 11px;border-radius:6px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.shock{background:#C8281E;color:#fff;border-color:#C8281E;font-weight:700;font-size:15px;padding:10px 16px}
+.btn.shock:disabled{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.glbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.glhint{font-size:12.5px;color:var(--ink-2)}
+.scgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.sccard{text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font:inherit;color:inherit}
+.sccard:hover{border-color:var(--accent)}
+.sccard b{display:block;font:600 17px var(--f-head);margin:2px 0 4px}
+.sccard span.d{color:var(--ink-2);font-size:14px}
+.sccard .done{font:600 12px var(--f-mono);color:var(--ok)}
+.simbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.clock{font:500 22px var(--f-mono)}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:14px;align-items:start}
+@media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}}
+.monitor{background:#07100E;border-radius:8px;padding:10px;color:#7BF0D2;position:relative;overflow:hidden}
+.monitor canvas{width:100%;display:block;border-radius:4px;background:#06100d}
+.mrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tile{flex:1 1 110px;background:#0C1A17;border-radius:6px;padding:8px 10px;font-family:var(--f-mono);min-width:100px}
+.tile small{display:block;font-size:10.5px;letter-spacing:.08em;color:#7FA79D;text-transform:uppercase}
+.tile b{font-size:28px;font-weight:500;line-height:1.1}
+.tile.hr b{color:#6DF08B} .tile.bp b{color:#FF9C7A} .tile.sp b{color:#7BC8FF} .tile.et b{color:#F6E36B}
+.alarm{position:absolute;top:10px;right:10px;font:600 12px var(--f-mono);padding:4px 10px;border-radius:5px;background:#B3261E;color:#fff;animation:blink 1s steps(2) infinite}
+.alarm.info{background:#0C3F36;animation:none;color:#7BF0D2}
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.alarm{animation:none}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.flash.on{opacity:.85;transition:none}
+.tag{position:absolute;left:14px;top:12px;font:600 11px var(--f-mono);color:#7FA79D}
+.tag.pace{color:#F6E36B}
+.log{max-height:300px;overflow:auto;font-size:13.5px;display:grid;gap:3px}
+.log div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px}
+.log .t{font:12px var(--f-mono);color:var(--ink-2)}
+.log .warn{color:var(--alert)} .log .good{color:var(--ok)} .log .info{color:var(--ink-2);font-style:italic}
+.panel{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row label.s{font:12px var(--f-mono);color:var(--ink-2)}
+select,input[type=range]{accent-color:var(--accent)}
+select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)}
+.energy{display:flex;flex-wrap:wrap;gap:4px}
+.energy button{min-width:44px}
+.chg{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:4px}
+.chg i{display:block;height:100%;width:0;background:#F6B800}
+.chg.full i{background:#C8281E}
+.brief{margin-bottom:12px}
+.brief b{font-family:var(--f-head);font-size:18px}
+.banner{border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:14px;border:1px solid}
+.banner.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.hint{background:var(--surface-2);border-radius:6px;padding:8px 12px;font-size:14px;margin-top:8px}
+.deb h3{font-size:20px}
+.deb table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0}
+.deb td,.deb th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.deb .pts{font-family:var(--f-mono);white-space:nowrap}
+.deb .y{color:var(--ok)} .deb .n{color:var(--alert)}
+.score{font:500 48px var(--f-mono);line-height:1}
+.dis{font-size:13px;color:var(--ink-2);margin-top:14px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Hands on the defibrillator</p>
+      <h1>Code Room</h1>
+    </div>
+    <p>A live bedside monitor. Give the drugs, apply the shocks, start compressions and pace, and watch the rhythm and the patient respond. Scored against the AHA or the ESC/ERC algorithm. <a href="index.html">Back to the ECG cases</a></p>
+  </header>
+  <div class="glbar" role="group" aria-label="Guideline"><span class="eyebrow">Scored against</span>
+    <button class="btn" data-gl="aha" aria-pressed="true">AHA/ACC</button>
+    <button class="btn" data-gl="esc" aria-pressed="false">ESC/ERC</button>
+    <span class="glhint">The ESC has no resuscitation algorithm of its own, so ESC mode uses the ERC (European Resuscitation Council) guideline for resuscitation doses and energies.</span></div>
+
+  <section id="pick">
+    <div class="scgrid" id="scgrid"></div>
+    <p class="dis">Educational simulation. The algorithms are paraphrased from the 2025 AHA adult advanced life support guideline and the ERC guideline, with the ACC/AHA and ESC rhythm guidelines, and may be incomplete; several source pages could not be read directly while this was written, so check the current full guidelines before using any of it in practice. Patient responses are simplified, and nothing here is clinical advice.</p>
+  </section>
+
+  <section id="sim" hidden>
+    <div class="simbar">
+      <button class="btn" id="back">&larr; Scenarios</button>
+      <b id="scTitle" style="font:600 18px var(--f-head)"></b>
+      <span class="clock" id="clock">00:00</span>
+      <button class="btn" id="pauseBtn" aria-pressed="false">Pause</button>
+      <label class="row"><span class="s" style="font:12px var(--f-mono)">Speed</span><select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label>
+      <button class="btn" id="soundBtn" aria-pressed="false">Sound</button>
+      <button class="btn" id="lblBtn" aria-pressed="true">Rhythm label</button>
+      <button class="btn" id="hintBtn">Hint</button>
+      <button class="btn" id="endBtn">End and debrief</button>
+    </div>
+    <div class="card brief" id="brief"></div>
+    <div id="notice"></div>
+    <div class="grid">
+      <div class="panel">
+        <div class="monitor" id="monwrap">
+          <canvas id="mon" height="250"></canvas>
+          <span class="tag" id="mtag">II  25 mm/s</span>
+          <div class="alarm" id="alarm" hidden></div>
+          <div class="flash" id="flash"></div>
+          <div class="mrow">
+            <div class="tile hr"><small>HR /min</small><b id="vHR">--</b></div>
+            <div class="tile bp"><small>NIBP</small><b id="vBP">--</b></div>
+            <div class="tile sp"><small>SpO&#8322; %</small><b id="vSp">--</b></div>
+            <div class="tile et"><small>EtCO&#8322; mmHg</small><b id="vEt">--</b></div>
+          </div>
+        </div>
+        <div class="card"><h3>Event log</h3><div class="log" id="log"></div></div>
+      </div>
+      <div class="panel">
+        <div class="card"><h3>Airway, breathing, circulation</h3><div class="row">
+          <button class="btn" id="bIV">IV/IO access</button>
+          <button class="btn" id="bO2" aria-pressed="false">Oxygen</button>
+          <button class="btn" id="bVent" aria-pressed="false">Bag-mask ventilation</button>
+          <button class="btn go" id="bCPR" aria-pressed="false">Start CPR</button>
+          <button class="btn" id="bFluid">Fluid bolus 500 mL</button>
+        </div></div>
+        <div class="card"><h3>Defibrillator</h3>
+          <div class="energy" id="energy"></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" id="bSync" aria-pressed="false">Sync</button>
+            <button class="btn go" id="bCharge">Charge</button>
+            <button class="btn shock" id="bShock" disabled>SHOCK</button>
+          </div>
+          <div class="chg" id="chg"><i></i></div>
+          <p style="font-size:12.5px;color:var(--ink-2);margin-top:6px" id="defNote">Select an energy, choose sync or asynchronous, charge, stop compressions, then shock.</p>
+        </div>
+        <div class="card"><h3>Transcutaneous pacer</h3>
+          <div class="row"><label class="s" for="pRate">Rate</label><input type="range" id="pRate" min="30" max="150" value="70"><b id="pRateV" style="font:13px var(--f-mono)">70</b>
+          <label class="s" for="pMa" style="margin-left:8px">Output</label><input type="range" id="pMa" min="0" max="200" step="5" value="30"><b id="pMaV" style="font:13px var(--f-mono)">30 mA</b></div>
+          <div class="row" style="margin-top:8px"><button class="btn go" id="bPace" aria-pressed="false">Start pacing</button></div>
+        </div>
+        <div class="card"><h3>Drugs</h3>
+          <div class="row"><select id="drug"></select><select id="dose"></select><button class="btn go" id="bDrug">Give IV</button></div>
+        </div>
+        <div class="card"><h3>Other actions</h3><div class="row">
+          <button class="btn" id="bPulse">Check pulse</button>
+          <button class="btn" id="bVagal">Vagal manoeuvre</button>
+          <button class="btn" id="bLab">Blood gas and K&#8314;</button>
+          <button class="btn" id="bECG">12-lead ECG</button>
+          <button class="btn" id="bStop">Stop QT-prolonging drugs</button>
+          <button class="btn" id="bConsult">Call cardiology / ICU</button>
+          <button class="btn" id="bCath">Activate cath lab</button>
+        </div></div>
+      </div>
+    </div>
+    <div class="card deb" id="deb" hidden></div>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+var FSM=250, WS=1500;           /* monitor sample rate and displayed samples (6 s) */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function mmss(t){t=Math.max(0,Math.floor(t));var m=Math.floor(t/60),s=t%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function $(id){return document.getElementById(id);}
+
+/* ============================================================
+   STREAMING ECG GENERATOR (lead II)
+   ============================================================ */
+function Tpl(kind,o){
+  o=o||{};var pre=0.42,post=0.62,L=Math.round((pre+post)*FSM),arr=new Float32Array(L);
+  function G(t,s,a){var i0=Math.max(0,Math.floor((pre+t-4*s)*FSM)),i1=Math.min(L-1,Math.ceil((pre+t+4*s)*FSM));for(var i=i0;i<=i1;i++){var x=(i/FSM-pre-t)/s;arr[i]+=a*Math.exp(-0.5*x*x);}}
+  var rr=o.rr||0.8,tc=0.14+0.1*Math.sqrt(rr),ts=0.038+0.012*Math.sqrt(rr),st=o.st||0;
+  function stSeg(a){if(!a)return;for(var i=0;i<L;i++){var x=i/FSM-pre,w=1/(1+Math.exp(-(x-0.032)/0.009))*(1-1/(1+Math.exp(-(x-(tc+0.06))/0.035)));arr[i]+=a*w;}}
+  if(kind==='narrow'){ if(o.p!==false)G(-0.16,0.026,0.15); G(-0.034,0.0075,-0.05);G(0,0.0115,1.15);G(0.028,0.009,-0.08);G(tc,ts,0.38*(o.tall||1)); stSeg(st); if(o.long){} }
+  else if(kind==='longqt'){ if(o.p!==false)G(-0.16,0.026,0.15); G(-0.034,0.0075,-0.05);G(0,0.0115,1.1);G(0.028,0.009,-0.08);G(0.30,0.075,0.42);G(0.46,0.05,0.1); }
+  else if(kind==='svt'){ G(-0.03,0.0075,-0.04);G(0,0.0115,1.0);G(0.028,0.009,-0.07);stSeg(-0.1);G(0.13,0.025,-0.06);G(0.17,0.04,0.12); }
+  else if(kind==='wide'){ G(-0.012,0.026,0.85);G(0.048,0.03,0.13);G(0.27,0.062,-0.4); }
+  else if(kind==='vt'){ G(-0.036,0.022,-1.02);G(0.036,0.026,0.68);G(0.17,0.05,-0.36); }
+  else if(kind==='hyperk'){ G(-0.01,0.04,0.9);G(0.21,0.036,0.95*(o.tall||1)); }
+  else if(kind==='hyperkca'){ G(-0.034,0.0075,-0.04);G(0,0.0145,1.0);G(0.03,0.01,-0.06);G(0.21,0.04,0.5); if(o.p!==false)G(-0.16,0.03,0.08); }
+  else if(kind==='pwave'){ G(0,0.026,o.a||0.15); }
+  else if(kind==='spike'){ G(0,0.0045,1.3); }
+  else if(kind==='paced'){ G(-0.04,0.0045,1.3);G(0.0,0.03,0.85);G(0.06,0.03,0.13);G(0.27,0.062,-0.38); }
+  return {arr:arr,pre:pre};
+}
+function Gen(){
+  this.RN=FSM*12;this.ring=new Float32Array(this.RN);this.n=0;this.t=0;this.rh={type:'asys'};this.rng=mulberry32(77);
+  this.tR=0.4;this.tP=0.2;this.tS=0.3;this.cprAmp=0;this.vfAmp=0.5;this.vfPh=[];for(var i=0;i<6;i++)this.vfPh.push(this.rng()*6.28);
+  this.pace=null;this.lastR=-9;this.beatFlag=false;this.rrLast=0.8;this.paceCap=false;
+}
+Gen.prototype.add=function(tpl,tR,scale){
+  scale=scale==null?1:scale;var s0=Math.round((tR-tpl.pre)*FSM),i;
+  for(i=0;i<tpl.arr.length;i++){var k=s0+i;if(k<this.n)continue;this.ring[k%this.RN]+=tpl.arr[i]*scale;}
+};
+Gen.prototype.setRhythm=function(rh,t){
+  this.ring.fill(0);this.rh=rh;this.tR=t+0.35;this.tP=t+0.18;this.cache={};
+  if(rh.type==='vf'){this.vfAmp=rh.amp||0.55;}
+};
+Gen.prototype.tpl=function(kind,o){var k=kind+JSON.stringify(o||{});if(!this.cache)this.cache={};return this.cache[k]||(this.cache[k]=Tpl(kind,o));};
+Gen.prototype.schedule=function(t){
+  var rh=this.rh,lead=0.5,rr,pc=this.paceCap&&this.pace&&this.pace.on;
+  while(this.tR<t+lead){
+    var tp=rh.type;rr=60/Math.max(20,rh.rate||60);
+    if(tp==='sinus'||tp==='pea'){
+      this.add(this.tpl(rh.kind||'narrow',{rr:rr,st:rh.st||0,tall:rh.tall,p:rh.noP?false:true}),this.tR);this.beatFlag=true;
+      this.rrLast=rr;this.tR+=rr*(1+0.015*(this.rng()*2-1));
+    }else if(tp==='svt'){this.add(this.tpl('svt'),this.tR);this.rrLast=rr;this.tR+=rr;}
+    else if(tp==='af'){this.add(this.tpl('narrow',{rr:0.5,p:false}),this.tR);var r2=0.34+0.5*Math.pow(this.rng(),1.6);this.rrLast=r2;this.tR+=r2;}
+    else if(tp==='vt'){this.add(this.tpl('vt'),this.tR);this.rrLast=rr;this.tR+=rr;}
+    else if(tp==='hyperk'){this.add(this.tpl(rh.ca?'hyperkca':'hyperk',{tall:rh.tall}),this.tR);this.rrLast=rr;this.tR+=rr*(1+0.03*(this.rng()*2-1));}
+    else if(tp==='chb'){ if(!pc)this.add(this.tpl('wide'),this.tR);this.rrLast=rr;this.tR+=rr*(1+0.02*(this.rng()*2-1));}
+    else {this.tR+=0.5;}
+  }
+  if(rh.type==='chb'||(rh.pRate&&rh.type!=='svt')){
+    var pr=60/(rh.pRate||85);
+    while(this.tP<t+lead){this.add(this.tpl('pwave',{a:0.15}),this.tP);this.tP+=pr;}
+  }
+  if(this.pace&&this.pace.on){
+    var per=60/this.pace.rate;
+    while(this.tS<t+lead){
+      if(this.paceCap){this.add(this.tpl('paced'),this.tS);this.rrLast=per;this.beatFlag=true;}
+      else this.add(this.tpl('spike'),this.tS);
+      this.tS+=per;
+    }
+  }
+};
+Gen.prototype.cont=function(t){
+  var rh=this.rh,v=0.018*Math.sin(6.2832*0.21*t)+0.006*(this.rng()-0.5)*2;
+  if(rh.type==='vf'){
+    var a=this.vfAmp,e=0.6+0.4*Math.sin(6.2832*0.37*t+1.1);
+    for(var k=0;k<6;k++)v+=a*e*0.28*Math.sin(6.2832*(3.4+k*0.62+0.5*Math.sin(0.4*t+k))*t+this.vfPh[k]);
+  }else if(rh.type==='torsades'){
+    var env=Math.sin(Math.PI*t/1.55)*(0.55+0.45*Math.sin(6.2832*0.33*t));
+    v+=env*0.95*Math.sin(6.2832*(3.9+0.4*Math.sin(0.5*t))*t);
+  }else if(rh.type==='af'){
+    v+=0.055*(0.55*Math.sin(6.2832*5.6*t+Math.sin(0.7*t))+0.3*Math.sin(6.2832*7.1*t)+0.25*Math.sin(6.2832*8.3*t+1));
+  }
+  if(this.cprAmp){var ph=(t*1.83)%1;v+=this.cprAmp*(Math.pow(Math.sin(Math.PI*ph),2)*2-0.8)*1.1;}
+  return v;
+};
+Gen.prototype.step=function(){
+  var t=this.n/FSM;this.t=t;this.schedule(t);
+  var i=this.n%this.RN,v=this.ring[i]+this.cont(t);this.ring[i]=0;this.n++;return v;
+};
+
+/* ============================================================
+   PATIENT SIMULATION
+   ============================================================ */
+var gen=new Gen(),P=null,disp=new Float32Array(WS),dp=0,GL='aha',UI={sound:false,label:true,speed:1};
+var ENERGIES=[50,70,100,120,150,200,300,360];
+var DRUGS={
+  epi:{n:'Epinephrine (adrenaline)',d:['1 mg IV bolus']},
+  epiinf:{n:'Epinephrine infusion',d:['2 mcg/min','5 mcg/min','10 mcg/min']},
+  amio:{n:'Amiodarone',d:['300 mg IV bolus','150 mg IV over 10 min']},
+  lido:{n:'Lidocaine',d:['100 mg IV']},
+  atro:{n:'Atropine',d:['0.5 mg IV','1 mg IV']},
+  aden:{n:'Adenosine',d:['6 mg rapid IV push + flush','12 mg rapid IV push + flush']},
+  mag:{n:'Magnesium sulfate',d:['2 g IV']},
+  ca:{n:'Calcium',d:['Calcium chloride 10 mL of 10% IV','Calcium gluconate 30 mL of 10% IV']},
+  bicarb:{n:'Sodium bicarbonate',d:['50 mmol IV']},
+  insulin:{n:'Insulin and glucose',d:['10 units insulin + 25 g glucose IV']},
+  midaz:{n:'Midazolam (sedation)',d:['2 mg IV','5 mg IV']},
+  dilt:{n:'Diltiazem',d:['15 mg IV']},
+  ver:{n:'Verapamil',d:['5 mg IV']},
+  meto:{n:'Metoprolol',d:['5 mg IV']},
+  kcl:{n:'Potassium chloride',d:['20 mmol IV over 1 hour']},
+  nor:{n:'Norepinephrine infusion',d:['0.1 mcg/kg/min']}
+};
+function newP(sc,seed){
+  return {sc:sc,gl:GL,t:0,rng:mulberry32(seed||1),rhythm:{type:'asys'},pulse:true,conscious:'alert',sbp:110,dbp:70,sbpT:110,dbpT:70,spo2:97,spo2T:97,etco2:0,
+    iv:false,o2:false,vent:false,cpr:false,paused:false,over:false,outcome:'',charged:false,chargeE:0,chargeSync:false,chargeAt:0,energy:150,sync:false,
+    pacing:{on:false,rate:70,ma:30},shocks:[],drugs:[],q:[],log:[],done:{},harms:[],flags:{},arrest:null,nibpAt:-99,nibpSbp:0,nibpDbp:0,hr:0,pulseCheckT:null};
+}
+function L(txt,kind){P.log.push({t:P.t,txt:txt,kind:kind||'act'});}
+function mark(k){if(P.done[k]==null){P.done[k]=P.t;}}
+function harm(txt,pts){P.harms.push({t:P.t,txt:txt,pts:pts});L('Not advised: '+txt,'warn');}
+function after(sec,fn){P.q.push({at:P.t+sec,fn:fn});}
+function setRh(o){P.rhythm=o;gen.setRhythm(o,P.t);gen.paceCap=false;}
+function gl(a,e){return P.gl==='aha'?a:e;}
+function drugCount(id){return P.drugs.filter(function(d){return d.id===id;}).length;}
+function lastDrug(id){for(var i=P.drugs.length-1;i>=0;i--)if(P.drugs[i].id===id)return P.drugs[i];return null;}
+function hasR(){var t=P.rhythm.type;return !(t==='vf'||t==='asys'||t==='torsades');}
+
+/* ----- arrest module shared by several scenarios ----- */
+var AR={
+  enter:function(type,o){
+    o=o||{};P.pulse=false;P.conscious='unresponsive';P.sbpT=0;P.dbpT=0;P.spo2T=0;
+    P.arrest={t0:P.t,type:type,shocks:0,cprRun:0,noFlow:0,lastCheck:P.t,prompt:false,pauseAt:null,lastShockT:null,gaps:[],checks:0,goodChecks:0,rosc:false,roscT:null,epiAtShock:null};
+    if(type==='vf')setRh({type:'vf',amp:0.6});
+    else if(type==='asys')setRh({type:'asys'});
+    else if(type==='torsades')setRh({type:'torsades'});
+    else setRh(o.rh||{type:'pea',rate:45,kind:'wide'});
+    P.cpr=false;gen.cprAmp=0;L(type==='vf'?'He has lost his pulse. The monitor shows ventricular fibrillation.':'No pulse. He has collapsed.','warn');
+  },
+  quality:function(){var a=P.arrest;var tot=a.cprRun+a.noFlow;return tot<1?1:a.cprRun/tot;},
+  tick:function(dt){
+    var a=P.arrest;if(!a||a.rosc)return;
+    if(P.cpr)a.cprRun+=dt;else a.noFlow+=dt;
+    if(a.rosc)return;
+    if(P.cpr&&P.t-a.lastCheck>=120&&!a.prompt){a.prompt=true;L('Two minutes of CPR: time for a rhythm check.','info');}
+    if(a.type==='vf'&&P.rhythm.type==='vf'){gen.vfAmp=clamp(gen.vfAmp-(P.cpr?0.0006:0.0016)*dt*10,0.1,0.7);}
+    if(a.noFlow>150&&!P.cpr&&P.t-(a.lastCprT||0)>150){AR.die('No compressions for too long.');}
+    if(P.t-a.t0>1200)AR.die('Resuscitation continued for 20 minutes without return of circulation.');
+  },
+  die:function(why){if(P.over)return;P.over=true;P.outcome='died';L(why+' The patient has died.','warn');},
+  shock:function(E,sync){
+    var a=P.arrest;a.shocks++;a.lastShockT=P.t;a.gapStart=P.t;a.epiAtShock=drugCount('epi');
+    if(P.rhythm.type==='vf'||P.rhythm.type==='torsades'||(P.rhythm.type==='vt'&&!P.pulse)){
+      var n=a.shocks,p=[0.42,0.4,0.45,0.5,0.5][Math.min(4,n-1)]+(drugCount('epi')?0.1:0)+(drugCount('amio')?0.1:0)+(AR.quality()>0.8?0.1:-0.1)+(E<120?-0.15:0);
+      if(P.sc.id==='tors')p+=0.1;
+      if(P.rng()<p){AR.rosc('shock');}else{L('Shock delivered ('+E+' J). The rhythm persists.');}
+    }else{
+      harm('a shock for a non-shockable rhythm ('+(P.rhythm.type==='asys'?'asystole':'PEA')+'). Defibrillation does not help; resume CPR.',-20);
+      L('Shock delivered. No change.');
+    }
+  },
+  rosc:function(src){
+    var a=P.arrest;a.rosc=true;a.roscT=P.t;P.pulse=true;P.conscious='unresponsive';P.cpr=false;gen.cprAmp=0;P.sc.onRosc(P);
+    L('Return of spontaneous circulation: a pulse and a blood pressure are back.','good');mark('rosc');
+  }
+};
+
+/* ============================================================
+   SCENARIOS
+   ============================================================ */
+var SC={};
+function energyOK(E,lowAHA,lowESC){return E>=gl(lowAHA,lowESC);}
+function arrestCommon(){
+  /* shared objective marking for arrest scenarios, called from actions */
+}
+/* ---- A: unstable VT ---- */
+SC.vt={id:'vt',title:'Wide-complex tachycardia, drowsy',tease:'62-year-old, old anterior MI, light-headed with a fast regular wide rhythm.',
+ brief:'<b>62-year-old man, previous anterior MI (LVEF about 30%).</b> Palpitations for 30 minutes, now light-headed and short of breath. Pale, sweaty and drowsy. HR 172, BP 78/50, SpO₂ 93% on air. Monitor and pads are on. You are the team leader.',
+ init:function(){P.rhythm={type:'vt',rate:172};gen.setRhythm(P.rhythm,0);P.conscious='drowsy';P.sbpT=78;P.dbpT=50;P.spo2T=93;P.sbp=78;P.dbp=50;P.spo2=93;},
+ tick:function(dt){
+   if(P.rhythm.type==='vt'&&P.pulse&&!P.over){
+     if(P.t>150){P.sbpT=68;P.dbpT=40;P.conscious='barely responsive';}
+     if(P.t>200&&!P.flags.vf){P.flags.vf=1;AR.enter('vf');}
+   }
+ },
+ obj:function(){return [
+   ['sync','Synchronised cardioversion (sync ON)',30],
+   ['sed','Sedation before the shock (he is conscious)',15],
+   ['energy',gl('Initial energy 100 J or more (AHA: 100 J for monomorphic VT)','Initial energy 120 J or more (ERC: 120–150 J for a broad-complex tachycardia)'),15],
+   ['fast','First shock within 120 seconds',20],
+   ['iv','IV access',10],
+   ['conv','Rhythm converted with a pulse',10]];},
+ onShock:function(E,sync){
+   if(!P.pulse||P.rhythm.type!=='vt'){return false;}
+   var n=P.shocks.length;
+   if(!sync){harm('an unsynchronised shock on VT with a pulse can trigger VF. Use sync mode.',-25);
+     if(P.rng()<0.7){L('The shock lands on the T wave and he goes into VF.','warn');AR.enter('vf');return true;}
+     L('Shock delivered. He converts by luck.');this.convert();return true;}
+   mark('sync');if(P.drugs.some(function(d){return d.id==='midaz';}))mark('sed');
+   if(energyOK(E,100,120))mark('energy');
+   if(P.t<=120)mark('fast');
+   var p=(E<100?0.35:(E<150?0.6:(E<200?0.85:0.95)))+0.12*n;
+   if(P.rng()<p){this.convert();}else{L('Synchronised shock delivered ('+E+' J). Still VT. Increase the energy and try again.');}
+   return true;},
+ convert:function(){setRh({type:'sinus',rate:88});P.sbpT=114;P.dbpT=70;P.spo2T=96;P.conscious=P.drugs.some(function(d){return d.id==='midaz';})?'sedated, rousable':'alert';mark('conv');L('Sinus rhythm. His blood pressure is rising and he is waking up.','good');after(20,function(){SC.vt.finish();});},
+ finish:function(){if(P.over)return;P.over=true;P.outcome='saved';},
+ onDrug:function(id,di){
+   if(id==='ver'){harm('IV verapamil in VT with poor LV function can cause collapse.',-15);P.sbpT=Math.max(50,P.sbpT-15);}
+   if(id==='aden'){harm('adenosine does not treat VT (and this is structural heart disease).',-15);L('Brief pause, then VT resumes.');}
+   if(id==='amio'&&P.rhythm.type==='vt'&&P.pulse){L('Amiodarone started. With a low blood pressure and drowsiness, cardioversion should not wait for the drug.','info');}
+   if(id==='midaz'){P.conscious='sedated, rousable';if(P.sbpT>70)P.sbpT-=4;}
+ },
+ hint:function(){return 'He is unstable (hypotensive, drowsy). Get IV access, sedate lightly, turn Sync on, charge 100–150 J and shock. Do not give verapamil.';}
+};
+/* ---- B: VF arrest ---- */
+SC.vf={id:'vf',title:'Collapse: ventricular fibrillation',tease:'Witnessed collapse after chest pain. Pads on: shock, drugs, CPR and post-resuscitation care.',
+ brief:'<b>58-year-old man, sudden collapse in the department after 2 hours of chest pain.</b> He is unresponsive, not breathing normally and has no pulse. Pads are on. Compressions have not started. You are the team leader.',
+ init:function(){AR.enter('vf');P.sbp=0;P.dbp=0;P.spo2=0;P.etco2=0;},
+ tick:function(dt){
+   var a=P.arrest;if(a&&a.rosc&&!P.over){
+     if(P.t-a.roscT>45&&P.done.ecg12&&P.done.cath){P.over=true;P.outcome='saved';}
+   }
+ },
+ onRosc:function(P_){setRh({type:'sinus',rate:96,st:0.4,tall:1.7});P.sbpT=82;P.dbpT=50;P.spo2T=95;P.etco2=38;P.conscious='unresponsive';},
+ obj:function(){return [
+   ['cpr','CPR started within 15 seconds',15],
+   ['firstshock','First shock within 90 seconds',15],
+   ['energy',gl('Biphasic shock of 120 J or more (AHA: 120–200 J, or the maximum)','Shock of 150 J or more (ERC: 150–360 J biphasic)'),5],
+   ['resume','Compressions resumed within 10 seconds of every shock (no pulse check)',10],
+   ['iv','IV/IO access',5],
+   ['epi',gl('Epinephrine 1 mg after the second shock (AHA)','Epinephrine 1 mg after the third shock (ERC)'),10],
+   ['amio','Amiodarone 300 mg after the third shock',10],
+   ['checks','Rhythm check every 2 minutes, paused for 10 seconds or less',10],
+   ['vent','Oxygen and ventilation',5],
+   ['ecg12','12-lead ECG after return of circulation',5],
+   ['cath','Cath lab activated (anterior STEMI)',10]];},
+ onShock:function(E,sync){
+   if(sync&&!hasR()){return true;}
+   var a=P.arrest;if(!a)return false;
+   if(a.shocks===0&&P.t-a.t0<=90)mark('firstshock');
+   if(energyOK(E,120,150))mark('energy');
+   AR.shock(E,sync);return true;},
+ onDrug:function(id,di){
+   var a=P.arrest;
+   if(id==='epi'){var need=gl(2,3);if(a.shocks>=need)mark('epi');else L('Epinephrine given early. '+gl('The AHA algorithm gives it after initial shocks have failed.','The ERC algorithm gives it after the third shock.'),'info');}
+   if(id==='amio'&&di===0){if(a.shocks>=3)mark('amio');else L('Amiodarone is given after the third shock.','info');}
+   if(id==='atro'){harm('atropine has no role in VF.',-10);}
+   if(id==='ver'||id==='dilt'||id==='meto'||id==='aden'){harm(DRUGS[id].n+' has no role in VF.',-10);}
+ },
+ hint:function(){var a=P.arrest;if(a&&a.rosc)return 'Return of circulation: record a 12-lead ECG and activate the cath lab. Keep the oxygen saturation 94–98% and the systolic pressure above 90.';return 'Start compressions, get IV access, charge the defibrillator while compressing, stop for the shock only, restart compressions straight away. Rhythm check every 2 minutes.';}
+};
+/* ---- C: complete heart block ---- */
+SC.chb={id:'chb',title:'Slow, grey and fainting',tease:'78-year-old with syncope and a pulse of 34. Atropine, pacing and drugs.',
+ brief:'<b>78-year-old woman with two blackouts today.</b> Pale and sweaty, drowsy but rousable. HR 34, BP 72/40, SpO₂ 94%. The monitor shows a wide slow rhythm. Pads are on. You are the team leader.',
+ init:function(){P.rhythm={type:'chb',rate:34,pRate:85};gen.setRhythm(P.rhythm,0);P.conscious='drowsy';P.sbpT=72;P.dbpT=40;P.spo2T=94;P.sbp=72;P.dbp=40;P.spo2=94;P.flags.thr=48+Math.round(P.rng()*16);},
+ tick:function(dt){
+   if(!P.pulse||P.over)return;
+   var pacing=P.pacing.on&&gen.paceCap,inf=P.flags.epiInf;
+   if(!pacing&&!inf&&P.t>150&&!P.flags.arrest){P.flags.arrest=1;AR.enter('asys');}
+   if(pacing&&P.pacing.rate>=60&&!P.flags.stable){P.flags.stable=P.t;}
+   if(P.flags.stable&&P.done.consult&&P.t-P.flags.stable>15){P.over=true;P.outcome='saved';}
+ },
+ obj:function(){return [
+   ['iv','IV access',10],
+   ['atropine',gl('Atropine tried first (AHA: 1 mg IV)','Atropine tried first (ERC: 500 micrograms IV)'),15],
+   ['pace','Pacing started or an epinephrine infusion run while atropine fails',20],
+   ['capture','Pacer set at 60–80/min and output raised until capture',15],
+   ['sed','Analgesia or sedation for pacing',10],
+   ['pulse','Pulse checked to confirm mechanical capture',10],
+   ['consult','Cardiology called for transvenous or permanent pacing',10],
+   ['outcome','Haemodynamically stable',10]];},
+ onShock:function(E,sync){harm('a shock does not treat bradycardia and can cause harm.',-20);return true;},
+ onDrug:function(id,di){
+   if(id==='atro'){var tot=P.drugs.filter(function(d){return d.id==='atro';}).reduce(function(s,d){return s+(d.di===0?0.5:1);},0);
+     mark('atropine');L('Atropine given. No change in the rate. High-grade block below the AV node often does not respond.');
+     if(tot>3)harm('more than 3 mg of atropine in total.',-5);}
+   if(id==='epiinf'){mark('pace');P.flags.epiInf=P.t;setRh({type:'chb',rate:48,pRate:85});P.sbpT=90;P.dbpT=55;L('The escape rate rises to about 48 and the pressure improves a little. This is a bridge: pacing is still needed.','good');}
+   if(id==='midaz'){mark('sed');P.conscious='sedated, rousable';}
+   if(id==='meto'||id==='dilt'||id==='ver'||id==='aden'){harm(DRUGS[id].n+' slows conduction. Avoid it in high-grade block.',-15);P.sbpT=Math.max(55,P.sbpT-12);setRh({type:'chb',rate:28,pRate:85});}
+ },
+ onPace:function(){
+   var pc=P.pacing,cap=pc.on&&pc.ma>=P.flags.thr;gen.paceCap=cap;
+   if(pc.on){mark('pace');if(pc.rate>=60&&pc.rate<=80&&cap)mark('capture');}
+   if(cap){P.rhythm={type:'chb',rate:34,pRate:85};P.sbpT=pc.rate>=60?106:80;P.dbpT=64;L('Pacing spikes are followed by wide QRS complexes: electrical capture at '+pc.ma+' mA.','good');}
+   else if(pc.on){L('Pacing spikes with no QRS after them: no capture. Raise the output.','warn');P.sbpT=72;}
+ },
+ onPulse:function(){var r='';if(P.pacing.on&&gen.paceCap){mark('pulse');r='Pulse present at the pacer rate ('+P.pacing.rate+'/min): mechanical capture confirmed.';}else if(P.pacing.on){r='Pulse about 34/min. The pacer is not capturing.';}else r='Pulse about 34/min, weak.';return r;},
+ hint:function(){return 'Slow, symptomatic, wide escape rhythm. Atropine first, but expect it to fail. Then transcutaneous pacing (rate 70, raise the mA until every spike has a QRS), sedate for comfort, confirm a pulse, and call cardiology.';}
+};
+/* ---- D: PEA from hyperkalaemia ---- */
+SC.pea={id:'pea',title:'Dialysis patient collapses',tease:'Pulseless with a wide slow rhythm and tall T waves. Do not shock: find the cause.',
+ brief:'<b>64-year-old man on haemodialysis who missed his last two sessions.</b> Weak and nauseated for a day, now collapsed. Unresponsive, no pulse. The monitor shows a wide, slow rhythm with tall tented T waves. You are the team leader.',
+ init:function(){AR.enter('pea',{rh:{type:'hyperk',rate:38,tall:1.4}});P.flags.K=7.9;},
+ tick:function(dt){
+   var a=P.arrest;if(!a)return;
+   if(!a.rosc&&P.cpr){
+     var ca=lastDrug('ca'),ep=drugCount('epi')>0;
+     if(ca&&P.t-ca.t>=40&&ep&&!P.flags.roscQ){P.flags.roscQ=1;AR.rosc('ca');}
+     else if(ca&&P.t-ca.t>=100&&!P.flags.roscQ){P.flags.roscQ=1;AR.rosc('ca');}
+   }
+   if(a.rosc&&!P.over&&P.done.insulin&&P.t-a.roscT>30){P.over=true;P.outcome='saved';}
+ },
+ onRosc:function(){setRh({type:'hyperk',rate:56,tall:1.2,ca:true});P.sbpT=96;P.dbpT=58;P.spo2T=95;P.etco2=36;},
+ obj:function(){return [
+   ['cpr','CPR started within 15 seconds',15],
+   ['iv','IV/IO access',5],
+   ['epi','Epinephrine 1 mg given early (non-shockable rhythm)',15],
+   ['lab','Cause sought: blood gas and potassium',10],
+   ['ca','Calcium given for hyperkalaemia',25],
+   ['insulin','Insulin and glucose to shift potassium after return of circulation',10],
+   ['noshock','No shock delivered for PEA',10],
+   ['checks','Rhythm check every 2 minutes, paused for 10 seconds or less',5],
+   ['vent','Oxygen and ventilation',5]];},
+ onShock:function(E,sync){AR.shock(E,sync);return true;},
+ onDrug:function(id,di){
+   if(id==='epi')mark('epi');
+   if(id==='ca'){mark('ca');setRh({type:'hyperk',rate:P.rhythm.rate,tall:1.0,ca:true});L('The QRS complexes narrow and the T waves fall: the calcium is protecting the heart.','good');}
+   if(id==='insulin'){if(P.arrest&&P.arrest.rosc)mark('insulin');L('Insulin and glucose given to shift potassium into cells.');}
+   if(id==='bicarb')L('Bicarbonate given. It may help if there is severe acidosis, but calcium is the priority.','info');
+   if(id==='amio'||id==='atro'||id==='lido'){harm(DRUGS[id].n+' is not indicated for PEA from hyperkalaemia.',-10);}
+ },
+ onLab:function(){P.flags.labSeen=1;mark('lab');return 'Venous gas: potassium 7.9 mmol/L, pH 7.14, glucose 6. Severe hyperkalaemia.';},
+ hint:function(){var a=P.arrest;if(a&&a.rosc)return 'He has a pulse. Shift the potassium: insulin with glucose. Keep monitoring.';return 'Non-shockable rhythm: CPR and epinephrine now. Send a gas and think of the reversible causes. Tall tented T waves and a missed dialysis point to potassium: give calcium.';}
+};
+/* ---- E: SVT ---- */
+SC.svt={id:'svt',title:'Palpitations at 190',tease:'Regular narrow tachycardia. Vagal manoeuvre, adenosine, and cardioversion if he tires.',
+ brief:'<b>34-year-old woman with sudden palpitations for 40 minutes.</b> Anxious, mildly short of breath. HR 188 and regular, BP 118/72, SpO₂ 98%. Narrow QRS. You are the team leader.',
+ init:function(){P.rhythm={type:'svt',rate:188};gen.setRhythm(P.rhythm,0);P.sbpT=118;P.dbpT=72;P.sbp=118;P.dbp=72;P.spo2T=98;P.spo2=98;P.conscious='alert';},
+ tick:function(dt){
+   if(P.rhythm.type==='svt'&&!P.over){
+     if(P.t>240&&!P.flags.unstable){P.flags.unstable=1;P.sbpT=82;P.dbpT=48;P.conscious='drowsy';L('She is now pale, has chest pain and her BP is falling.','warn');}
+   }
+ },
+ obj:function(){return [
+   ['iv','IV access',10],
+   ['vagal','Vagal manoeuvre first (modified Valsalva)',15],
+   ['aden','Adenosine 6 mg then 12 mg as a rapid push with flush',25],
+   ['conv','Converted to sinus rhythm',30],
+   ['safe','No unsynchronised shock or inappropriate drug',20]];},
+ onVagal:function(){mark('vagal');if(P.rhythm.type!=='svt')return 'No effect.';if(P.rng()<0.2){this.convert('vagal');return 'The tachycardia breaks.';}return 'The rate slows briefly and the tachycardia continues.';},
+ convert:function(how){setRh({type:'sinus',rate:84});P.sbpT=118;P.dbpT=72;P.conscious='alert';mark('conv');L('Sinus rhythm at 84.','good');after(15,function(){P.over=true;P.outcome='saved';});},
+ onDrug:function(id,di){
+   if(id==='aden'){
+     if(P.rhythm.type!=='svt'){L('Adenosine given: no tachycardia to treat.');return;}
+     setRh({type:'asys'});L('Adenosine: a brief pause (transient asystole is expected).','info');
+     var p=di===0?0.5:0.85;if(di===0)mark('aden');
+     if(di===1&&P.drugs.some(function(d){return d.id==='aden'&&d.di===0;}))mark('aden');
+     after(4,function(){if(P.rng()<p){SC.svt.convert('aden');}else{setRh({type:'svt',rate:188});L('The tachycardia resumes.','warn');}});
+   }
+   if(id==='midaz'){P.conscious='sedated, rousable';P.flags.sed=1;}
+   if(id==='amio'){harm('amiodarone is not first-line for a regular narrow-complex tachycardia.',-10);}
+   if(id==='meto'&&P.flags.unstable){harm('a beta-blocker in a hypotensive patient.',-10);}
+ },
+ onShock:function(E,sync){
+   if(P.rhythm.type!=='svt')return false;
+   if(!sync){harm('an unsynchronised shock risks VF in a patient with a pulse. Use sync mode.',-20);if(P.rng()<0.5){AR.enter('vf');return true;}this.convert('shock');return true;}
+   var p=(E<70?0.5:(E<100?0.75:0.9));if(P.rng()<p)this.convert('shock');else L('Synchronised shock delivered ('+E+' J). Still SVT. Try a higher energy.');
+   return true;},
+ hint:function(){return 'Stable: try the modified Valsalva, then IV adenosine 6 mg rapid push (12 mg if it fails). If she becomes unstable, sedate and use a synchronised shock.';}
+};
+/* ---- F: torsades ---- */
+SC.tors={id:'tors',title:'Long QT and a twisting rhythm',tease:'Syncope on QT-prolonging drugs. Magnesium first; shock only if the pulse goes.',
+ brief:'<b>71-year-old woman admitted with vomiting and a chest infection.</b> She is on azithromycin and ondansetron and has just had a faint. The monitor shows runs of a twisting polymorphic rhythm. BP 74/42, drowsy. You are the team leader.',
+ init:function(){P.rhythm={type:'torsades'};gen.setRhythm(P.rhythm,0);P.sbpT=74;P.dbpT=42;P.sbp=74;P.dbp=42;P.spo2T=95;P.spo2=95;P.conscious='drowsy';},
+ tick:function(dt){
+   if(P.rhythm.type==='torsades'&&P.pulse&&!P.over&&P.t>100&&!P.flags.arr){P.flags.arr=1;AR.enter('torsades');}
+   if(P.over)return;
+   if(P.flags.conv&&P.t-P.flags.conv>20&&!P.over){P.over=true;P.outcome='saved';}
+ },
+ onRosc:function(){this.convert();},
+ convert:function(){setRh({type:'sinus',rate:62,kind:'longqt'});P.pulse=true;P.sbpT=104;P.dbpT=62;P.spo2T=96;P.conscious='alert';P.flags.conv=P.t;mark('conv');L('Sinus rhythm with a long QT interval. The twisting rhythm has stopped.','good');},
+ obj:function(){return [
+   ['iv','IV access',10],
+   ['mag','Magnesium sulfate 2 g IV',30],
+   ['stop','Stop the QT-prolonging drugs',15],
+   ['k','Potassium replaced',10],
+   ['defib','Defibrillated if pulseless (or never pulseless)',20],
+   ['safe','No amiodarone or synchronised shock attempt',15]];},
+ onDrug:function(id,di){
+   if(id==='mag'){mark('mag');if(P.rhythm.type==='torsades'){if(P.arrest&&!P.arrest.rosc){L('Magnesium given during arrest. Defibrillation remains the priority.','info');}else{L('Magnesium infusing.');after(18,function(){if(P.rhythm.type==='torsades'&&P.pulse)SC.tors.convert();});}}}
+   if(id==='kcl'){mark('k');L('Potassium replacement started.');}
+   if(id==='amio'){harm('amiodarone prolongs the QT interval and can worsen torsades.',-15);}
+   if(id==='lido')L('Lidocaine given. It is not first-line for torsades.','info');
+ },
+ onShock:function(E,sync){
+   if(P.arrest&&!P.arrest.rosc){mark('defib');AR.shock(E,sync);return true;}
+   if(P.pulse&&P.rhythm.type==='torsades'){harm('a shock while she has a pulse. Treat with magnesium unless she loses her pulse.',-5);return true;}
+   return false;},
+ onStop:function(){mark('stop');L('Azithromycin and ondansetron stopped.');},
+ onLab:function(){return 'Potassium 3.0 mmol/L, magnesium 0.55 mmol/L (low), QTc about 540 ms on the last sinus ECG.';},
+ hint:function(){if(P.arrest&&P.arrest.rosc)return 'Back in sinus rhythm: stop the offending drugs and replace potassium.';if(P.arrest)return 'She has no pulse: CPR and an unsynchronised shock (the device cannot sync to this rhythm).';return 'Torsades with a pulse: magnesium 2 g IV now, stop QT-prolonging drugs, replace potassium. If the pulse is lost, shock.';}
+};
+var ORDER=['vt','vf','chb','pea','svt','tors'];
+
+/* ============================================================
+   ENGINE: actions
+   ============================================================ */
+function sysCheckCpr(){
+  var a=P.arrest;
+  if(a&&!a.rosc){
+    if(P.cpr&&P.pauseStart!=null){var gap=P.t-P.pauseStart;
+      if(P.arrest.lastShockT!=null&&P.pauseStart>=P.arrest.lastShockT&&Math.abs(P.pauseStart-P.arrest.lastShockT)<=12){a.gaps.push(P.t-a.lastShockT);}
+      if(a.prompt&&a.pauseAt!=null){a.checks++;if(gap<=10)a.goodChecks++;a.prompt=false;a.lastCheck=P.t;a.pauseAt=null;}
+    }
+  }
+}
+var Act={
+  cpr:function(on){
+    var a=P.arrest;
+    if(on&&P.pulse&&a&&a.rosc&&P.t-a.roscT<=12){L('Compressions resumed straight after the shock, as recommended. The rhythm now looks organised: check for a pulse.','info');}
+    else if(on&&P.pulse&&!(a&&!a.rosc)){harm('chest compressions on a patient who has a pulse.',-10);return;}
+    if(on===P.cpr)return;
+    if(on){
+      P.cpr=true;gen.cprAmp=1.2;a=P.arrest;
+      if(a&&!a.rosc){
+        a.lastCprT=P.t;
+        if(P.done.cpr==null&&P.t-a.t0<=15)mark('cpr');
+        if(P.pauseStart!=null){var gap=P.t-P.pauseStart;
+          if(a.lastShockT!=null&&P.pauseStart>=a.lastShockT-12){a.gaps.push(P.t-a.lastShockT);}
+          if(a.prompt&&a.pauseStartPrompt){a.checks++;if(gap<=10)a.goodChecks++;a.prompt=false;a.lastCheck=P.t;}
+        }
+        P.pauseStart=null;a.pauseStartPrompt=false;
+      }
+      L('Compressions started (100–120/min).');
+    }else{
+      P.cpr=false;gen.cprAmp=0;a=P.arrest;
+      if(a&&!a.rosc){P.pauseStart=P.t;a.pauseStartPrompt=a.prompt;L('Compressions paused.');}
+      else L('Compressions stopped.');
+    }
+  },
+  iv:function(){if(P.iv||P.flags.ivPend)return;P.flags.ivPend=1;L('Obtaining IV/IO access...');after(8,function(){P.iv=true;P.flags.ivPend=0;mark('iv');L('IV/IO access in place.','good');});},
+  o2:function(on){P.o2=on;L(on?'Oxygen 15 L/min started.':'Oxygen off.');if(on&&P.arrest)mark('vent');},
+  vent:function(on){P.vent=on;L(on?'Bag-mask ventilation started.':'Ventilation stopped.');if(on)mark('vent');},
+  fluid:function(){if(!P.iv){L('No IV access yet.','warn');return;}L('500 mL fluid bolus started.');if(P.pulse){P.sbpT=Math.min(P.sbpT+8,125);}},
+  charge:function(E,sync){
+    P.energy=E;P.sync=sync;P.charged=false;P.chargeE=E;P.chargeSync=sync;P.chargeAt=P.t+3;P.charging=true;L('Charging to '+E+' J ('+(sync?'synchronised':'asynchronous')+')...');
+  },
+  shock:function(){
+    if(!P.charged){L('The defibrillator is not charged.','warn');return;}
+    if(P.cpr){L('Stop compressions before the shock.','warn');return;}
+    var E=P.chargeE,sync=P.chargeSync;P.charged=false;P.charging=false;
+    if(sync&&!hasR()){L('SYNC: no R wave detected. The shock was not delivered. Switch to asynchronous mode.','warn');P.charged=true;return;}
+    P.shocks.push({t:P.t,E:E,sync:sync});$('flash').classList.add('on');setTimeout(function(){$('flash').classList.remove('on');},90);
+    L('SHOCK delivered: '+E+' J'+(sync?' synchronised':'')+'.');
+    var h=P.sc.onShock&&P.sc.onShock(E,sync);
+    if(h===false){L('No effect.');}
+  },
+  drug:function(id,di){
+    if(!P.iv){L('You need IV/IO access first.','warn');return;}
+    var dn=DRUGS[id].d[di];P.drugs.push({id:id,di:di,t:P.t});L(DRUGS[id].n+' '+dn+'.');
+    P.sc.onDrug&&P.sc.onDrug(id,di);
+  },
+  vagal:function(){L('Modified Valsalva manoeuvre performed.');var r=P.sc.onVagal?P.sc.onVagal():'No effect.';L(r,'info');},
+  pace:function(on,rate,ma){P.pacing={on:on,rate:rate,ma:ma};gen.pace=P.pacing;gen.tS=P.t+0.3;
+    L(on?'Pacing started: '+rate+'/min, '+ma+' mA.':'Pacing stopped.');if(P.sc.onPace)P.sc.onPace();else if(!on){gen.paceCap=false;}},
+  pulse:function(){
+    if(P.pulseCheckT!=null)return;P.pulseCheckT=P.t;L('Checking for a pulse (up to 10 s)...');
+    var wasCpr=P.cpr;if(wasCpr)Act.cpr(false);
+    after(5,function(){P.pulseCheckT=null;var r;
+      if(P.sc.onPulse&&!P.arrest){r=P.sc.onPulse();}
+      else r=P.pulse?'Pulse present.':'No pulse.';
+      L(r,'info');
+      if(P.arrest&&!P.arrest.rosc&&P.pulse===false){/* leave CPR paused: the player must restart */}
+    });
+  },
+  lab:function(){L('Blood gas sent.');after(15,function(){var r=P.sc.onLab?P.sc.onLab():'Gas normal.';L('Result: '+r,'info');});},
+  ecg12:function(){L('12-lead ECG recorded.');if(P.arrest&&P.arrest.rosc){mark('ecg12');L('ST elevation in V1–V5, I and aVL: anterior STEMI.','info');}else if(P.sc.id==='svt'||P.sc.id==='chb'){L('Rhythm as on the monitor.','info');}else{L('Not interpretable during resuscitation.','info');}},
+  stop:function(){if(P.sc.onStop)P.sc.onStop();else L('Nothing to stop.');},
+  consult:function(){mark('consult');L('Cardiology/ICU contacted.');},
+  cath:function(){if(P.arrest&&P.arrest.rosc&&P.sc.id==='vf'){mark('cath');L('Cath lab activated.','good');}else L('Cath lab activated (no STEMI established yet).','info');}
+};
+function act(a){
+  if(!P||P.over)return;
+  switch(a.type){
+    case 'cpr':Act.cpr(a.on);break;case 'iv':Act.iv();break;case 'o2':Act.o2(a.on);break;case 'vent':Act.vent(a.on);break;case 'fluid':Act.fluid();break;
+    case 'charge':Act.charge(a.E,a.sync);break;case 'shock':Act.shock();break;case 'drug':Act.drug(a.id,a.di);break;case 'vagal':Act.vagal();break;
+    case 'pace':Act.pace(a.on,a.rate,a.ma);break;case 'pulse':Act.pulse();break;case 'lab':Act.lab();break;case 'ecg12':Act.ecg12();break;
+    case 'stop':Act.stop();break;case 'consult':Act.consult();break;case 'cath':Act.cath();break;
+  }
+}
+
+/* ---------- time stepping ---------- */
+function advance(dt){
+  if(!P||P.paused)return;
+  var steps=Math.max(1,Math.round(dt*FSM)),h=1/FSM,i;
+  for(i=0;i<steps;i++){
+    P.t+=h;
+    if(P.q.length){var due=[],rest=[];P.q.forEach(function(e){(e.at<=P.t?due:rest).push(e);});P.q=rest;due.forEach(function(e){e.fn();});}
+    if(P.charging&&P.t>=P.chargeAt){P.charging=false;P.charged=true;L('Charged. Ready to shock.');}
+    var v=gen.step();disp[dp]=v;dp=(dp+1)%WS;
+    if(i%25===0){stepSlow(25*h);}
+    if(P.over)break;
+  }
+}
+function stepSlow(dt){
+  if(P.arrest&&!P.arrest.rosc)AR.tick(dt);
+  if(P.arrest&&P.arrest.rosc&&P.cpr&&P.t-P.arrest.roscT>20&&!P.flags.cprHarm){P.flags.cprHarm=1;harm('compressions continued after circulation had returned.',-10);Act.cpr(false);}
+  P.sc.tick&&P.sc.tick(dt);
+  var k=1-Math.exp(-dt/6);
+  if(P.pulse){
+    P.sbp+=(P.sbpT-P.sbp)*k;P.dbp+=(P.dbpT-P.dbp)*k;
+    var spT=P.spo2T+(P.o2?3:0);P.spo2+=(Math.min(100,spT)-P.spo2)*k;
+  }else{P.sbp+=(0-P.sbp)*k;P.dbp+=(0-P.dbp)*k;P.spo2+=(0-P.spo2)*k*0.6;}
+  if(P.arrest&&!P.arrest.rosc){P.etco2=P.cpr?(14+4*Math.sin(P.t)):(P.etco2*0.9);}
+  else if(P.arrest&&P.arrest.rosc){P.etco2+=(38-P.etco2)*k;}
+  if(P.t-P.nibpAt>30){P.nibpAt=P.t;P.nibpSbp=Math.round(P.sbp);P.nibpDbp=Math.round(P.dbp);}
+  var rh=P.rhythm,hr=0;
+  if(rh.type==='af')hr=Math.round(60/Math.max(0.3,gen.rrLast));else if(rh.rate)hr=rh.rate;
+  if(gen.paceCap&&P.pacing.on)hr=P.pacing.rate;
+  P.hr=(rh.type==='vf'||rh.type==='asys'||rh.type==='torsades')?0:hr;
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+var canvas=$('mon'),ctx=canvas.getContext('2d'),lastTs=0,beepT=0,audio=null;
+function resizeCanvas(){var w=canvas.parentElement.clientWidth-20,dpr=window.devicePixelRatio||1;canvas.width=Math.round(w*dpr);canvas.height=Math.round(250*dpr);canvas.style.height='250px';}
+function drawMon(){
+  var W=canvas.width,H=canvas.height,dpr=window.devicePixelRatio||1;
+  ctx.fillStyle='#06100d';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(60,140,110,0.13)';ctx.lineWidth=1;
+  for(var x=0;x<W;x+=W/30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(var y=0;y<H;y+=H/10){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  var base=H*0.58,sc=H*0.30;
+  ctx.strokeStyle='#4DF0B4';ctx.lineWidth=2*dpr;ctx.lineJoin='round';ctx.beginPath();
+  for(var i=0;i<WS;i++){
+    var idx=(dp+i)%WS,xx=i/WS*W,yy=base-clamp(disp[idx],-2.4,2.4)*sc;
+    if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);
+  }
+  ctx.stroke();
+  var gx=(WS-8)/WS*W;ctx.fillStyle='rgba(6,16,13,0.9)';ctx.fillRect(gx,0,16*dpr,H);
+}
+function updateVitals(){
+  if(!P)return;
+  var cprOn=P.cpr&&P.arrest;
+  $('vHR').textContent=(cprOn||P.hr===0)?'--':P.hr;
+  var bp=(P.pulse&&P.sbp>20)?(P.nibpSbp+'/'+P.nibpDbp):'--';$('vBP').textContent=bp;
+  $('vSp').textContent=(P.pulse&&P.spo2>40)?Math.round(P.spo2):'--';
+  $('vEt').textContent=(P.arrest&&P.etco2>2)?Math.round(P.etco2):'--';
+  var al=$('alarm'),r=P.rhythm.type,txt='';
+  if(UI.label){txt={vf:'VENT FIB',vt:'VENT TACH',asys:'ASYSTOLE',torsades:'VENT TACH (POLY)',af:'AF',svt:'SVT',pea:'',chb:'',hyperk:'',sinus:''}[r]||'';}
+  if(r==='vf'||r==='asys'||r==='torsades'||(r==='vt'&&P.arrest)){al.hidden=!UI.label;al.className='alarm';al.textContent=txt||'ALARM';}
+  else if(txt){al.hidden=false;al.className='alarm'+(r==='sinus'?' info':'');al.textContent=txt;}
+  else al.hidden=true;
+  $('mtag').textContent='II  25 mm/s'+(P.pacing.on?'   PACER '+P.pacing.rate+'/min '+P.pacing.ma+' mA':'')+(P.cpr?'   CPR':'');
+  $('mtag').className='tag'+(P.pacing.on?' pace':'');
+}
+function renderLog(){
+  var el=$('log'),h='';for(var i=P.log.length-1;i>=0&&i>P.log.length-60;i--){var e=P.log[i];h+='<div><span class="t">'+mmss(e.t)+'</span><span class="'+(e.kind==='act'?'':e.kind)+'">'+esc(e.txt)+'</span></div>';}
+  if(el.getAttribute('data-n')!==String(P.log.length)){el.innerHTML=h;el.setAttribute('data-n',P.log.length);}
+}
+function updateUI(){
+  if(!P)return;
+  $('clock').textContent=mmss(P.t);
+  $('bCPR').textContent=P.cpr?'Pause CPR':'Start CPR';$('bCPR').setAttribute('aria-pressed',P.cpr);
+  $('bO2').setAttribute('aria-pressed',P.o2);$('bVent').setAttribute('aria-pressed',P.vent);
+  $('bIV').textContent=P.iv?'IV/IO in place':(P.flags.ivPend?'Obtaining...':'IV/IO access');$('bIV').disabled=P.iv||!!P.flags.ivPend;
+  $('bSync').setAttribute('aria-pressed',P.sync);
+  var ch=$('chg'),bar=ch.firstChild;
+  if(P.charging){var f=clamp(1-(P.chargeAt-P.t)/3,0,1);bar.style.width=(f*100)+'%';ch.classList.remove('full');}
+  else if(P.charged){bar.style.width='100%';ch.classList.add('full');}else{bar.style.width='0';ch.classList.remove('full');}
+  var sb=$('bShock');sb.disabled=!P.charged||P.cpr||P.over;sb.textContent=P.charged?(P.cpr?'Pause CPR to shock':'SHOCK '+P.chargeE+' J'):'SHOCK';
+  $('bCharge').disabled=P.charging||P.over;
+  $('bPace').setAttribute('aria-pressed',P.pacing.on);$('bPace').textContent=P.pacing.on?'Stop pacing':'Start pacing';
+  document.querySelectorAll('#energy button').forEach(function(b){b.setAttribute('aria-pressed',+b.getAttribute('data-e')===P.energy);});
+  var a=P.arrest;
+  var nt='';
+  if(a&&!a.rosc&&a.prompt)nt='<div class="banner warn">Two-minute rhythm check is due. Pause compressions, look at the rhythm (10 seconds), then resume or shock.</div>';
+  if(a&&a.rosc&&P.sc.id==='vf')nt='<div class="banner warn">Circulation is back. Record a 12-lead ECG, activate the cath lab, and keep the saturation 94–98% and systolic BP above 90.</div>';
+  if($('notice').getAttribute('data-k')!==nt){$('notice').innerHTML=nt;$('notice').setAttribute('data-k',nt);}
+  renderLog();updateVitals();
+  document.querySelectorAll('#sim button.btn').forEach(function(b){});
+}
+function beep(){
+  if(!UI.sound)return;
+  try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();var o=audio.createOscillator(),g=audio.createGain();o.frequency.value=P.pulse?880:520;g.gain.value=0.05;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+0.07);}catch(e){}
+}
+function frame(ts){
+  var dt=Math.min(0.1,(ts-lastTs)/1000)||0;lastTs=ts;
+  if(P&&!P.paused&&!P.over){
+    advance(dt*UI.speed);
+    if(gen.beatFlag){gen.beatFlag=false;if(P.hr>0&&!P.cpr)beep();}
+  }
+  if(P){drawMon();updateUI();if(P.over&&!P.debriefed){P.debriefed=true;showDebrief();}}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- debrief ---------- */
+function showDebrief(){
+  var sc=P.sc,objs=sc.obj(),a=P.arrest,html='',tot=0,max=0;
+  /* derived objectives */
+  if(a){
+    if(P.sc.id==='vf'||P.sc.id==='pea'){
+      if(a.gaps.length&&a.gaps.every(function(g){return g<=10;}))mark('resume');else if(!a.shocks)mark('resume');
+      if(a.checks>0&&a.goodChecks===a.checks)mark('checks');else if(P.t-a.t0<125&&P.sc.id!=='tors')mark('checks');
+      if(P.sc.id==='pea'&&!P.shocks.length)mark('noshock');
+    }
+  }
+  if(P.sc.id==='tors'){if(!(P.arrest))mark('defib');if(!P.harms.some(function(h){return /amiodarone|synchronised/.test(h.txt);}))mark('safe');}
+  if(P.sc.id==='svt'){if(!P.harms.length)mark('safe');}
+  var harmTot=P.harms.reduce(function(s,h){return s+h.pts;},0);
+  html+='<h3>Debrief: '+(P.outcome==='saved'?'the patient is stable':(P.outcome==='died'?'the patient died':'ended early'))+' ('+mmss(P.t)+')</h3>';
+  html+='<table><tbody>';
+  objs.forEach(function(o){var ok=P.done[o[0]]!=null;max+=o[2];if(ok)tot+=o[2];html+='<tr><td class="'+(ok?'y':'n')+'">'+(ok?'✔':'✖')+'</td><td>'+esc(o[1])+'</td><td class="pts">'+(ok?o[2]:0)+' / '+o[2]+'</td></tr>';});
+  P.harms.forEach(function(h){html+='<tr><td class="n">⚠</td><td>'+esc(h.txt)+' <span style="color:var(--ink-2)">('+mmss(h.t)+')</span></td><td class="pts">'+h.pts+'</td></tr>';});
+  html+='</tbody></table>';
+  var score=clamp(tot+harmTot,0,max);if(P.outcome==='died')score=Math.min(score,Math.round(max*0.4));
+  html+='<div class="row" style="gap:18px;align-items:baseline"><span class="score">'+score+'</span><span>out of '+max+' (scored against the '+(P.gl==='aha'?'AHA/ACC':'ESC/ERC')+' algorithm)</span></div>';
+  if(a&&a.shocks)html+='<p style="margin-top:8px;color:var(--ink-2)">Shocks: '+a.shocks+'. Compression fraction: '+Math.round(AR.quality()*100)+'%.</p>';
+  html+='<p class="dis">'+esc(NOTES[sc.id]||'')+'</p><div class="row" style="margin-top:10px"><button class="btn go" id="again">Play this scenario again</button><button class="btn" id="menu">Choose another</button></div>';
+  $('deb').innerHTML=html;$('deb').hidden=false;
+  var key='cr:'+sc.id+':'+P.gl;try{localStorage.setItem(key,String(Math.max(score,+(localStorage.getItem(key)||0))));}catch(e){}
+  $('again').onclick=function(){startSc(sc.id);};$('menu').onclick=toMenu;
+  P.score=score;
+}
+var NOTES={
+ vt:'AHA 2025 tachycardia algorithm: unstable VT with a pulse gets synchronised cardioversion (100 J first for monomorphic VT), with sedation if conscious. ERC/ESC practice: synchronised shock, 120–150 J initially for a broad-complex tachycardia, escalating. Drugs such as amiodarone or procainamide are for stable patients. Verapamil is dangerous in VT.',
+ vf:'Shockable arrest: high-quality CPR, shock as soon as possible, resume compressions immediately for 2 minutes, epinephrine 1 mg every 3–5 minutes (AHA after the second shock; ERC after the third), amiodarone 300 mg after the third shock. After return of circulation: 12-lead ECG, coronary angiography for STEMI, avoid hypotension and hyperoxia.',
+ chb:'Symptomatic bradycardia: atropine first (AHA 1 mg, ERC 500 micrograms, repeated to 3 mg), but infranodal block rarely responds. Then transcutaneous pacing or an epinephrine/dopamine infusion as a bridge, analgesia or sedation, confirm mechanical capture with a pulse, and arrange transvenous or permanent pacing.',
+ pea:'Non-shockable arrest: CPR and epinephrine as soon as possible, and look for reversible causes (the Hs and Ts). Hyperkalaemia with a wide, slow rhythm and tall T waves: calcium chloride or gluconate, then insulin with glucose, with bicarbonate and salbutamol as adjuncts. Do not shock PEA.',
+ svt:'Regular narrow-complex tachycardia: vagal manoeuvre (modified Valsalva), then adenosine 6 mg and 12 mg as a rapid push with flush. If unstable or if drugs fail, sedate and give a synchronised shock (AHA 100 J first; ERC 70–120 J). Transient asystole after adenosine is expected.',
+ tors:'Torsades de pointes: magnesium sulfate 2 g IV, stop QT-prolonging drugs, correct potassium and magnesium; if pulseless, CPR and an unsynchronised shock. Amiodarone prolongs the QT and is avoided. Overdrive pacing or isoprenaline may be used for bradycardia-dependent torsades.'
+};
+
+/* ---------- start / menu ---------- */
+function toMenu(){P=null;$('sim').hidden=true;$('pick').hidden=false;renderPick();}
+function startSc(id,seed){
+  var sc=SC[id];gen=new Gen();disp=new Float32Array(WS);dp=0;P=newP(sc,seed||((Date.now()&0xfffff)+id.length));P.gl=GL;
+  gen.pace=P.pacing;sc.init();
+  $('pick').hidden=true;$('sim').hidden=false;$('deb').hidden=true;
+  $('scTitle').textContent=sc.title;$('brief').innerHTML=sc.brief;
+  $('log').setAttribute('data-n','');L('Scenario started.','info');
+  $('pauseBtn').setAttribute('aria-pressed','false');$('pauseBtn').textContent='Pause';
+  /* pre-fill the display with a few seconds of trace */
+  for(var i=0;i<WS;i++){P.t+=1/FSM;disp[dp]=gen.step();dp=(dp+1)%WS;if(i%25===0)stepSlow(25/FSM);}
+  P.t=0;P.log=[];L('Scenario started.','info');P.arrest&&(P.arrest.t0=0,P.arrest.lastCheck=0);
+  P.nibpAt=-99;resizeCanvas();
+  window.scrollTo(0,0);
+}
+function renderPick(){
+  var h='';ORDER.forEach(function(id){var s=SC[id],best=null;try{best=localStorage.getItem('cr:'+id+':'+GL);}catch(e){}
+    h+='<button class="sccard" data-sc="'+id+'"><span class="eyebrow">Scenario '+(ORDER.indexOf(id)+1)+'</span><b>'+esc(s.title)+'</b><span class="d">'+esc(s.tease)+'</span>'+(best?'<div class="done">Best score ('+(GL==='aha'?'AHA':'ESC')+'): '+best+'</div>':'')+'</button>';});
+  $('scgrid').innerHTML=h;
+}
+
+/* ---------- wiring ---------- */
+(function(){
+  var eh='';ENERGIES.forEach(function(e){eh+='<button class="btn" data-e="'+e+'" aria-pressed="false">'+e+'</button>';});$('energy').innerHTML=eh;
+  var dh='';Object.keys(DRUGS).forEach(function(k){dh+='<option value="'+k+'">'+DRUGS[k].n+'</option>';});$('drug').innerHTML=dh;
+  function fillDose(){var k=$('drug').value,h='';DRUGS[k].d.forEach(function(d,i){h+='<option value="'+i+'">'+d+'</option>';});$('dose').innerHTML=h;}
+  $('drug').onchange=fillDose;fillDose();
+  document.addEventListener('click',function(e){
+    var g=e.target.closest('[data-gl]');if(g){GL=g.getAttribute('data-gl');document.querySelectorAll('[data-gl]').forEach(function(b){b.setAttribute('aria-pressed',b===g);});if(!P)renderPick();return;}
+    var s=e.target.closest('[data-sc]');if(s){startSc(s.getAttribute('data-sc'));return;}
+    var en=e.target.closest('#energy button');if(en&&P){P.energy=+en.getAttribute('data-e');return;}
+  });
+  $('back').onclick=toMenu;
+  $('pauseBtn').onclick=function(){if(!P)return;P.paused=!P.paused;this.setAttribute('aria-pressed',P.paused);this.textContent=P.paused?'Resume':'Pause';};
+  $('speed').onchange=function(){UI.speed=+this.value;};
+  $('soundBtn').onclick=function(){UI.sound=!UI.sound;this.setAttribute('aria-pressed',UI.sound);};
+  $('lblBtn').onclick=function(){UI.label=!UI.label;this.setAttribute('aria-pressed',UI.label);};
+  $('hintBtn').onclick=function(){if(!P)return;var t=P.sc.hint();var n=$('notice');n.innerHTML='<div class="hint">'+esc(t)+'</div>';};
+  $('endBtn').onclick=function(){if(P&&!P.over){P.over=true;P.outcome='ended';}};
+  $('bCPR').onclick=function(){act({type:'cpr',on:!P.cpr});};
+  $('bIV').onclick=function(){act({type:'iv'});};
+  $('bO2').onclick=function(){act({type:'o2',on:!P.o2});};
+  $('bVent').onclick=function(){act({type:'vent',on:!P.vent});};
+  $('bFluid').onclick=function(){act({type:'fluid'});};
+  $('bSync').onclick=function(){P.sync=!P.sync;};
+  $('bCharge').onclick=function(){act({type:'charge',E:P.energy,sync:P.sync});};
+  $('bShock').onclick=function(){act({type:'shock'});};
+  $('pRate').oninput=function(){$('pRateV').textContent=this.value;if(P&&P.pacing.on)act({type:'pace',on:true,rate:+this.value,ma:+$('pMa').value});};
+  $('pMa').oninput=function(){$('pMaV').textContent=this.value+' mA';if(P&&P.pacing.on)act({type:'pace',on:true,rate:+$('pRate').value,ma:+this.value});};
+  $('bPace').onclick=function(){act({type:'pace',on:!P.pacing.on,rate:+$('pRate').value,ma:+$('pMa').value});};
+  $('bDrug').onclick=function(){act({type:'drug',id:$('drug').value,di:+$('dose').value});};
+  $('bPulse').onclick=function(){act({type:'pulse'});};
+  $('bVagal').onclick=function(){act({type:'vagal'});};
+  $('bLab').onclick=function(){act({type:'lab'});};
+  $('bECG').onclick=function(){act({type:'ecg12'});};
+  $('bStop').onclick=function(){act({type:'stop'});};
+  $('bConsult').onclick=function(){act({type:'consult'});};
+  $('bCath').onclick=function(){act({type:'cath'});};
+  window.addEventListener('resize',function(){if(P)resizeCanvas();});
+  renderPick();requestAnimationFrame(frame);
+})();
+window.__room={start:startSc,advance:function(s){var n=Math.round(s/0.1);for(var i=0;i<n;i++)advance(0.1);},act:act,P:function(){return P;},setGL:function(g){GL=g;},gen:function(){return gen;},finish:function(){if(P&&P.over&&!P.debriefed){P.debriefed=true;showDebrief();}}};
+})();
+</script>
