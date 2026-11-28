@@ -89,9 +89,19 @@ select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6
 .deb .y{color:var(--ok)} .deb .n{color:var(--alert)}
 .score{font:500 48px var(--f-mono);line-height:1}
 .dis{font-size:13px;color:var(--ink-2);margin-top:14px}
+.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;font:500 13px var(--f-mono)}
+.sitenav a{color:var(--ink-2);text-decoration:none;padding:2px 0;border-bottom:2px solid transparent}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 </style>
 
 <div class="wrap">
+  <nav class="sitenav" aria-label="Sections">
+    <a href="index.html">ECG cases</a>
+    <a href="occlusion-lab.html">Occlusion Lab</a>
+    <a href="code-room.html" aria-current="page">Code Room</a>
+    <a href="abg-lab.html">ABG Lab</a>
+  </nav>
   <header class="top">
     <div>
       <p class="eyebrow">Hands on the defibrillator</p>

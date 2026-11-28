@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ABG Lab</title>
+<meta name="description" content="Arterial blood gas interpretation trainer: 19 worked cases, a free-text interpreter with acid-base map, and a reference.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: site nav, three tabs (cases, interpreter, reference), gas units switch. The acid-base map sits beside each worked interpretation. */
+:root{
+  --bg:#F2F4F2; --surface:#FFFFFF; --surface-2:#E8EEEB; --ink:#16211E; --ink-2:#4A5A55; --line:#D1DAD6;
+  --accent:#0E7A68; --accent-ink:#FFFFFF; --alert:#B3261E; --alert-soft:#F8E1DE; --ok:#17743F; --ok-soft:#DDF1E5; --recip:#1F5FA8; --recip-soft:#DEEAF8; --warn:#8A5A00; --warn-soft:#FBEBC8;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --recip:#86B9F6; --recip-soft:#1B2B40; --warn:#F1C36B; --warn-soft:#3A2F12; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --recip:#86B9F6; --recip-soft:#1B2B40; --warn:#F1C36B; --warn-soft:#3A2F12; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:16px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.1} h2{font-size:26px;line-height:1.15} h3{font-size:18px;margin-bottom:8px} h4{font-size:15px;margin-bottom:4px}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;font:500 13px var(--f-mono)}
+.sitenav a{color:var(--ink-2);text-decoration:none;padding:2px 0;border-bottom:2px solid transparent}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+header.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+header.top p{color:var(--ink-2);max-width:62ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.btn{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:9px 16px;font-size:14px}
+.tabbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:2px}
+.tabs button{font:600 15px var(--f-head);background:none;border:none;border-bottom:3px solid transparent;color:var(--ink-2);padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.units{display:flex;gap:6px;align-items:center;font:12px var(--f-mono);color:var(--ink-2);padding-bottom:6px}
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.pill{font:500 12.5px var(--f-mono);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 9px;border-radius:6px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.pill:hover{border-color:var(--accent)}
+.pill[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;opacity:.5}
+.pill.ok .dot{background:var(--ok);border-color:var(--ok);opacity:1}
+.pill.part .dot{background:var(--warn);border-color:var(--warn);opacity:1}
+.lvl{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-right:2px;align-self:center}
+.head{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.who{font-weight:600;margin-bottom:4px}
+.obs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
+.ob{background:var(--surface-2);border-radius:6px;padding:7px 9px;font-family:var(--f-mono)}
+.ob small{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.ob b{font-weight:500;font-size:16px}
+.slipwrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+@media(max-width:820px){.slipwrap{grid-template-columns:minmax(0,1fr)}}
+.slip{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:var(--f-mono);font-size:13px}
+.slip h4{font:600 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px;padding-bottom:5px;border-bottom:1px dashed var(--line)}
+.slip .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr);gap:6px;padding:3px 0;align-items:baseline}
+.slip .n{color:var(--ink)} .slip .v{font-weight:500;text-align:right} .slip .rg{color:var(--ink-2);font-size:11.5px}
+.slip .v.hi{color:var(--alert)} .slip .v.lo{color:var(--recip)}
+.slip .v i{font-style:normal;margin-left:4px}
+.slip .u{color:var(--ink-2);font-weight:400;font-size:11.5px;margin-left:3px}
+.slipnote{font-size:12px;color:var(--ink-2);margin-top:8px}
+.step{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.step.ok{border-left-color:var(--ok)} .step.bad{border-left-color:var(--alert)}
+.step .sh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.step .sn{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 12px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:4px;accent-color:var(--accent)}
+.opt.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--alert-soft);border-color:var(--alert)}
+.opt.lock{cursor:default}
+.sub{font:600 12px var(--f-mono);color:var(--ink-2);margin:10px 0 2px;letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{background:var(--surface-2);border-radius:6px;padding:8px 12px;font-size:14px;margin:6px 0}
+.fb{border-radius:6px;padding:9px 12px;font-size:14.5px;margin-top:8px}
+.fb.ok{background:var(--ok-soft)} .fb.bad{background:var(--alert-soft)}
+.fb b{font-weight:600}
+.sect{margin-top:20px}
+.banner{border-radius:8px;padding:14px 18px;margin:18px 0 12px;border:1px solid}
+.banner.ok{background:var(--ok-soft);border-color:var(--ok)} .banner.part{background:var(--warn-soft);border-color:var(--warn)}
+.banner h3{margin-bottom:2px}
+.score{font:500 38px var(--f-mono);line-height:1}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.work{display:grid;gap:8px}
+.wrow{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14.5px}
+.wrow .wk{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);display:block;margin-bottom:2px}
+.wrow code,.fb code,.hint code{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.wrow.warn{border-color:var(--warn);background:var(--warn-soft)}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.mapbox svg{width:100%;height:auto;display:block}
+.mapbox .cap{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+ul.tight{margin:0;padding-left:20px;display:grid;gap:6px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fld label{display:block;font:12px var(--f-mono);letter-spacing:.01em;color:var(--ink-2);margin-bottom:3px}
+.fld input,.fld select{width:100%;font:15px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)}
+.fld input:focus{outline:2px solid var(--accent);outline-offset:0}
+.fld .u{font-weight:400;color:var(--ink-2)}
+.fsec{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 12px var(--f-mono);padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.chip.r{background:var(--alert-soft);color:var(--alert);border-color:var(--alert)}
+.chip.b{background:var(--recip-soft);color:var(--recip);border-color:var(--recip)}
+.chip.w{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.chip.g{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.sum{font-size:18px;font-family:var(--f-head);font-weight:600;margin:6px 0}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t th{font:600 11px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.tblwrap{overflow-x:auto}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:6px}
+.dis{font-size:13px;color:var(--ink-2);margin-top:14px;max-width:90ch}
+.bar{height:22px;display:flex;border-radius:4px;overflow:hidden;font:11px var(--f-mono)}
+.bar i{display:block;font-style:normal;padding:3px 6px;white-space:nowrap;overflow:hidden}
+section[hidden]{display:none}
+@media(max-width:560px){
+  .stepper{gap:6px}
+  .lvl{flex-basis:100%;margin:4px 0 0}
+  .pill .pn{display:none}
+  .pill[aria-current="true"] .pn{display:inline}
+  .pill{padding:6px 10px}
+}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 6px;vertical-align:-1px;opacity:.65}
+.mp .bg{fill:var(--surface-2);opacity:.55}
+.mp .gl{stroke:var(--line);stroke-width:1}
+.mp .tk{font:10px var(--f-mono);fill:var(--ink-2)}
+.mp .ax{font:600 11px var(--f-mono);fill:var(--ink-2)}
+.mp .iso{stroke:var(--ink-2);stroke-width:.9;stroke-dasharray:3 3;fill:none;opacity:.6}
+.mp .il{font:9px var(--f-mono);fill:var(--ink-2)}
+.mp .nb{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.2;opacity:.95}
+.mp .b-ma{fill:var(--alert);opacity:.2}
+.mp .b-mk{fill:var(--recip);opacity:.22}
+.mp .b-ra{fill:var(--warn);opacity:.3}
+.mp .b-rl{fill:var(--ok);opacity:.24}
+.mp .bl{font:600 10px var(--f-head);fill:var(--ink);opacity:.85}
+.mp .pt{fill:var(--accent);stroke:var(--surface);stroke-width:2.5}
+.mp .pr{fill:none;stroke:var(--accent);stroke-width:1.6}
+.mp .plh{font:600 11px var(--f-mono);fill:var(--ink);stroke:var(--surface);stroke-width:3.5;paint-order:stroke}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="sitenav" aria-label="Sections">
+    <a href="index.html">ECG cases</a>
+    <a href="occlusion-lab.html">Occlusion Lab</a>
+    <a href="code-room.html">Code Room</a>
+    <a href="abg-lab.html" aria-current="page">ABG Lab</a>
+  </nav>
+  <header class="top">
+    <div>
+      <p class="eyebrow">Arterial blood gases</p>
+      <h1>ABG Lab</h1>
+    </div>
+    <p>Read a gas the way an examiner expects: oxygenation, pH, primary disturbance, compensation, anion gap, then the cause. Work through the cases, test your own numbers in the interpreter, or look up the method.</p>
+  </header>
+
+  <div class="tabbar">
+    <div class="tabs" role="tablist" aria-label="ABG Lab sections">
+      <button role="tab" id="tab-cases" aria-selected="true" aria-controls="p-cases">Cases</button>
+      <button role="tab" id="tab-interp" aria-selected="false" aria-controls="p-interp">Interpreter</button>
+      <button role="tab" id="tab-ref" aria-selected="false" aria-controls="p-ref">Reference</button>
+    </div>
+    <div class="units"><span>Gas units</span>
+      <button class="btn" data-u="mmhg" aria-pressed="true">mmHg</button>
+      <button class="btn" data-u="kpa" aria-pressed="false">kPa</button>
+    </div>
+  </div>
+
+  <section id="p-cases" role="tabpanel" aria-labelledby="tab-cases">
+    <div class="stepper" id="stepper" aria-label="Cases"></div>
+    <div id="caseView"></div>
+  </section>
+
+  <section id="p-interp" role="tabpanel" aria-labelledby="tab-interp" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h3 style="margin:0">Enter a blood gas</h3>
+        <div class="row"><label class="eyebrow" for="ex">Load an example</label><select id="ex" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)"></select><button class="btn" id="clearBtn">Clear</button></div>
+      </div>
+      <p style="color:var(--ink-2);font-size:14px;margin-bottom:8px">Leave HCO&#8323;&#8315; blank and it is calculated from the pH and PaCO&#8322;. Everything below the first three boxes is optional, but the more you give, the more the report can say.</p>
+      <div class="fsec" style="margin-top:6px">Blood gas</div>
+      <div class="fgrid" id="fGas"></div>
+      <div class="fsec">Electrolytes and metabolites</div>
+      <div class="fgrid" id="fLab"></div>
+      <div class="fsec">Co-oximetry and context</div>
+      <div class="fgrid" id="fCo"></div>
+    </div>
+    <div id="interpOut" style="margin-top:16px"></div>
+  </section>
+
+  <section id="p-ref" role="tabpanel" aria-labelledby="tab-ref" hidden>
+    <div class="refgrid">
+      <div class="card">
+        <h3>The method</h3>
+        <ol class="steps">
+          <li><b>Does it make sense?</b> Check the clinical picture, that the sample is arterial, and that the numbers agree: [H&#8314;] (nmol/L) = 24 &times; PaCO&#8322; / HCO&#8323;&#8315;. An inconsistent set means a mistake, a delay or a venous sample.</li>
+          <li><b>Oxygenation.</b> What was the inspired oxygen? Use the PaO&#8322;/FiO&#8322; ratio and, on air, the A&ndash;a gradient. PaO&#8322; below 60 mmHg (8 kPa) is respiratory failure.</li>
+          <li><b>pH.</b> Below 7.35 is acidaemia and above 7.45 alkalaemia. A normal pH does not mean a normal gas.</li>
+          <li><b>Primary disturbance.</b> Which of PaCO&#8322; or HCO&#8323;&#8315; has moved in the direction that explains the pH? Two disorders can push in the same direction.</li>
+          <li><b>Compensation.</b> Compare the other variable with what the primary disorder should produce. Too much or too little means a second disorder.</li>
+          <li><b>Anion gap.</b> AG = Na &minus; (Cl + HCO&#8323;&#8315;), corrected for albumin. If raised, calculate the delta ratio to find hidden disorders.</li>
+          <li><b>Cause.</b> Put the numbers back in context: lactate, ketones, osmolar gap, urine chloride, drug levels, and the patient in front of you.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Normal values (arterial, adult)</h3>
+        <div class="tblwrap"><table class="t">
+          <tr><th>Measure</th><th>mmHg / SI</th><th>kPa</th></tr>
+          <tr><td>pH</td><td>7.35&ndash;7.45</td><td>[H&#8314;] 35&ndash;45 nmol/L</td></tr>
+          <tr><td>PaCO&#8322;</td><td>35&ndash;45 mmHg</td><td>4.7&ndash;6.0 kPa</td></tr>
+          <tr><td>PaO&#8322; (air, young adult)</td><td>80&ndash;100 mmHg</td><td>10.7&ndash;13.3 kPa (falls with age)</td></tr>
+          <tr><td>HCO&#8323;&#8315;</td><td>22&ndash;26 mmol/L</td><td></td></tr>
+          <tr><td>Base excess</td><td>&minus;2 to +2 mmol/L</td><td></td></tr>
+          <tr><td>SaO&#8322;</td><td>94&ndash;98%</td><td></td></tr>
+          <tr><td>Lactate</td><td>below 2.0 mmol/L</td><td></td></tr>
+          <tr><td>Anion gap (no K&#8314;)</td><td>8&ndash;12 mmol/L</td><td>method dependent</td></tr>
+          <tr><td>Albumin</td><td>35&ndash;50 g/L</td><td>3.5&ndash;5.0 g/dL</td></tr>
+          <tr><td>COHb / MetHb</td><td>below 3% (smokers up to about 10%) / below 1.5%</td><td></td></tr>
+        </table></div>
+        <p class="dis" style="margin-top:8px">Reference ranges differ between laboratories and analysers: use your own lab&rsquo;s. A venous sample has a pH about 0.03 lower and a PCO&#8322; about 6 mmHg (0.8 kPa) higher than arterial, and its PO&#8322; is not useful for oxygenation.</p>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Expected compensation</h3>
+        <div class="tblwrap"><table class="t">
+          <tr><th>Primary disorder</th><th>Expected response</th><th>Time course</th></tr>
+          <tr><td>Metabolic acidosis</td><td>PaCO&#8322; = 1.5 &times; HCO&#8323;&#8315; + 8 (&plusmn;2) mmHg (Winter&rsquo;s formula). A quick check: PaCO&#8322; &asymp; the last two digits of the pH.</td><td>Starts at once, complete in 12&ndash;24 h</td></tr>
+          <tr><td>Metabolic alkalosis</td><td>PaCO&#8322; rises about 0.7 mmHg for each 1 mmol/L rise in HCO&#8323;&#8315; (range 0.5&ndash;1.0): PaCO&#8322; &asymp; 40 + 0.7 &times; (HCO&#8323;&#8315; &minus; 24) &plusmn;5. Rarely above 55&ndash;60 mmHg.</td><td>Hours; limited by hypoxia</td></tr>
+          <tr><td>Acute respiratory acidosis</td><td>HCO&#8323;&#8315; rises about 1 mmol/L per 10 mmHg rise in PaCO&#8322; (pH falls about 0.08 per 10)</td><td>Minutes (cell buffering)</td></tr>
+          <tr><td>Chronic respiratory acidosis</td><td>HCO&#8323;&#8315; rises about 3.5 (3&ndash;4) per 10 mmHg (pH falls about 0.03 per 10)</td><td>3&ndash;5 days (renal)</td></tr>
+          <tr><td>Acute respiratory alkalosis</td><td>HCO&#8323;&#8315; falls about 2 per 10 mmHg fall in PaCO&#8322; (pH rises about 0.08 per 10)</td><td>Minutes</td></tr>
+          <tr><td>Chronic respiratory alkalosis</td><td>HCO&#8323;&#8315; falls about 4&ndash;5 per 10 mmHg (pH rises about 0.03 per 10)</td><td>2&ndash;3 days (renal)</td></tr>
+        </table></div>
+        <p class="dis" style="margin-top:8px">These are teaching approximations, and textbooks differ slightly. The Interpreter uses the central values with a tolerance of &plusmn;2 mmol/L (or &plusmn;2 mmHg for Winter&rsquo;s formula, &plusmn;5 for metabolic alkalosis). Compensation never fully normalises the pH in a metabolic disorder, so a normal pH with abnormal PaCO&#8322; and HCO&#8323;&#8315; means a mixed disorder (or a chronic respiratory one).</p>
+      </div>
+      <div class="card">
+        <h3>Anion gap and delta ratio</h3>
+        <ul class="tight">
+          <li><b>AG = Na &minus; (Cl + HCO&#8323;&#8315;)</b>, normally 8&ndash;12 mmol/L without potassium.</li>
+          <li><b>Correct for albumin:</b> add 2.5 mmol/L for each 1 g/dL (10 g/L) that albumin is below 4.0 g/dL (40 g/L). Albumin is the main unmeasured anion, so low albumin hides a high gap.</li>
+          <li><b>Delta ratio</b> = (AG &minus; 12) / (24 &minus; HCO&#8323;&#8315;): below 0.4 hyperchloraemic (normal-gap) acidosis; 0.4&ndash;0.8 combined high-gap and normal-gap; 0.8&ndash;2.0 simple high-gap acidosis; above 2 a high-gap acidosis with a concurrent metabolic alkalosis (or a chronically raised bicarbonate). When the HCO&#8323;&#8315; is not low, a raised gap points to a concealed alkalosis.</li>
+          <li><b>Low gap</b> (below 6): hypoalbuminaemia, myeloma (cationic paraprotein), lithium or bromide, or a laboratory error.</li>
+          <li><b>Lactate</b> contributes about 1 mmol/L of gap for each 1 mmol/L: if the rise in gap is much larger, look for ketones, uraemia, toxins and salicylate.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Oxygenation</h3>
+        <ul class="tight">
+          <li><b>Alveolar gas equation:</b> PAO&#8322; = FiO&#8322; &times; (Pb &minus; 47) &minus; PaCO&#8322; &times; [FiO&#8322; + (1 &minus; FiO&#8322;)/0.8]. On air at sea level this is about 150 &minus; 1.2 &times; PaCO&#8322;.</li>
+          <li><b>A&ndash;a gradient</b> = PAO&#8322; &minus; PaO&#8322;. Normal on air is about age/4 + 4 mmHg, and it rises with FiO&#8322;, so it is hard to interpret on oxygen. A raised gradient means V/Q mismatch, shunt or diffusion limitation. A normal gradient with a low PaO&#8322; means hypoventilation or a low inspired oxygen (altitude).</li>
+          <li><b>PaO&#8322;/FiO&#8322; ratio:</b> above 400 is normal, below 300 is impaired gas exchange. The ARDS severity bands (200&ndash;300, 100&ndash;200, below 100) apply only when the ARDS criteria are met.</li>
+          <li><b>Respiratory failure:</b> type 1 is PaO&#8322; below 60 mmHg (8 kPa) with a normal or low PaCO&#8322;; type 2 is a low PaO&#8322; with PaCO&#8322; above 45 mmHg (6 kPa).</li>
+          <li><b>Pulse oximetry pitfalls:</b> carboxyhaemoglobin reads as oxyhaemoglobin, and methaemoglobin drags the reading towards 85%. Use co-oximetry when the saturation and the clinical picture disagree.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Think of &hellip; respiratory disorders</h3>
+        <h4>Respiratory acidosis (high PaCO&#8322;)</h4>
+        <p style="font-size:14px;margin-bottom:8px">Reduced drive (opioids, sedatives, brainstem or CNS injury); neuromuscular and chest wall disease (Guillain&ndash;Barr&eacute;, myasthenia, flail chest, obesity hypoventilation); airway and lung disease (COPD, severe asthma, airway obstruction, late severe pneumonia or ARDS); inadequate ventilation; oxygen given to a CO&#8322; retainer.</p>
+        <h4>Respiratory alkalosis (low PaCO&#8322;)</h4>
+        <p style="font-size:14px">Anxiety, pain, fever; hypoxaemia (pulmonary embolism, pneumonia, oedema, altitude); salicylates; sepsis; liver failure; pregnancy; CNS disease; over-ventilation on a ventilator.</p>
+      </div>
+      <div class="card">
+        <h3>Think of &hellip; metabolic disorders</h3>
+        <h4>High anion gap acidosis (GOLDMARK)</h4>
+        <p style="font-size:14px;margin-bottom:8px"><b>G</b>lycols (ethylene glycol, propylene glycol), <b>O</b>xoproline (chronic paracetamol), <b>L</b>-lactate, <b>D</b>-lactate (short bowel), <b>M</b>ethanol, <b>A</b>spirin (salicylate), <b>R</b>enal failure, <b>K</b>etoacidosis (diabetic, alcoholic, starvation). Toxic alcohols also raise the osmolar gap.</p>
+        <h4>Normal anion gap acidosis</h4>
+        <p style="font-size:14px;margin-bottom:8px">Gastrointestinal bicarbonate loss (diarrhoea, fistulae, ileostomy); renal tubular acidosis; large volumes of saline; carbonic anhydrase inhibitors; early or mild renal failure; ureteric diversion; recovery from DKA. A urine anion gap (Na + K &minus; Cl) that is positive points to a renal cause.</p>
+        <h4>Metabolic alkalosis</h4>
+        <p style="font-size:14px">Chloride-responsive (urine chloride below about 20 mmol/L): vomiting or nasogastric losses, past diuretic use, after chronic hypercapnia. Chloride-resistant (urine chloride above 20): mineralocorticoid excess, severe hypokalaemia, Bartter and Gitelman syndromes, current diuretics, exogenous alkali.</p>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Pitfalls in sampling and reporting</h3>
+        <ul class="tight">
+          <li><b>Venous or mixed samples:</b> a venous gas is fine for pH, bicarbonate and lactate, but PO&#8322; and the A&ndash;a gradient need an arterial sample.</li>
+          <li><b>Air bubbles</b> lower the PaCO&#8322; and move the PaO&#8322; towards about 150 mmHg. <b>Delay</b> without cooling lets cells consume oxygen and make CO&#8322; and lactate (worse with a very high white cell count).</li>
+          <li><b>Excess heparin</b> dilutes the sample and lowers the PCO&#8322; and HCO&#8323;&#8315;. <b>A tourniquet</b> or fist clenching raises the lactate.</li>
+          <li>Most analysers report values at 37 &deg;C. In marked hypothermia or fever, ask how your laboratory handles temperature.</li>
+          <li><b>Calculated values</b> (HCO&#8323;&#8315;, base excess, SaO&#8322;) depend on the measured ones. Always check the measured pH and PaCO&#8322; first.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="dis">Educational material. The formulas are widely used teaching approximations and the thresholds vary between sources and laboratories; they do not replace clinical judgement or your local protocols.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   ABG ENGINE
+   All internal values: pressures in mmHg, ions in mmol/L, albumin in g/dL.
+   ============================================================ */
+var KPA=0.133322;
+function num(x){if(x===null||x===undefined||x==='')return null;var n=+x;return isNaN(n)?null:n;}
+function log10(x){return Math.log(x)/Math.LN10;}
+function rnd(x,d){var m=Math.pow(10,d||0);return Math.round(x*m)/m;}
+function hhPH(h,c){return 6.1+log10(h/(0.03*c));}
+function hhHCO3(pH,c){return 0.03*c*Math.pow(10,pH-6.1);}
+function hhPCO2(pH,h){return h/(0.03*Math.pow(10,pH-6.1));}
+function band(x,lo,hi){return x<lo?'low':(x>hi?'high':'normal');}
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function f2(x){return x.toFixed(2);}
+function r0(x){return String(Math.round(x));}
+function gd(mm){return rnd(mm,mm<20?1:0)+' mmHg ('+(mm*KPA).toFixed(1)+' kPa)';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function $(id){return document.getElementById(id);}
+
+/* ---- compensation models ---- */
+function evalRA(pco2,hco3){
+  var D=pco2-40,aE=24+0.10*D,cE=24+0.35*D,t=2,inA=Math.abs(hco3-aE)<=t,inC=Math.abs(hco3-cE)<=t,st;
+  if(inA&&inC)st=Math.abs(hco3-cE)<Math.abs(hco3-aE)?'chronic':'acute';
+  else if(inA)st='acute';else if(inC)st='chronic';
+  else if(hco3>aE&&hco3<cE)st='partial';
+  else st=hco3<aE?'low':'high';
+  return {id:'RA',D:D,aE:aE,cE:cE,t:t,st:st,ok:st==='acute'||st==='chronic'||st==='partial'};
+}
+function evalRAl(pco2,hco3){
+  var D=40-pco2,aE=24-0.20*D,cE=24-0.45*D,t=2,inA=Math.abs(hco3-aE)<=t,inC=Math.abs(hco3-cE)<=t,st;
+  if(inA&&inC)st=Math.abs(hco3-cE)<Math.abs(hco3-aE)?'chronic':'acute';
+  else if(inA)st='acute';else if(inC)st='chronic';
+  else if(hco3<aE&&hco3>cE)st='partial';
+  else st=hco3>aE?'high':'low';
+  return {id:'RAl',D:D,aE:aE,cE:cE,t:t,st:st,ok:st==='acute'||st==='chronic'||st==='partial'};
+}
+function evalMA(pco2,hco3){var e=1.5*hco3+8,t=2,st=pco2>e+t?'high':(pco2<e-t?'low':'ok');return {id:'MA',e:e,t:t,st:st,ok:st==='ok'};}
+function evalMAlk(pco2,hco3){var e=40+0.7*(hco3-24),t=5,st=pco2>e+t?'high':(pco2<e-t?'low':'ok');return {id:'MAlk',e:e,t:t,st:st,ok:st==='ok'};}
+var EVAL={RA:evalRA,RAl:evalRAl,MA:evalMA,MAlk:evalMAlk};
+
+/* ---- oxygen helpers ---- */
+function sevSat(p){return 100/(1+23400/(p*p*p+150*p));}
+function satFrom(po2,pH,be){var s=Math.pow(10,0.48*(pH-7.4)-0.0013*(be||0));return sevSat(po2*s);}
+
+/* ---- main interpretation ---- */
+function interpret(v){
+  var R={in:v,warn:[]};
+  var pH=num(v.pH),pco2=num(v.pco2),hco3=num(v.hco3);
+  if(hco3===null&&pH!==null&&pco2!==null){hco3=hhHCO3(pH,pco2);R.hco3Calc=true;}
+  else if(pco2===null&&pH!==null&&hco3!==null){pco2=hhPCO2(pH,hco3);R.pco2Calc=true;}
+  else if(pH===null&&pco2!==null&&hco3!==null){pH=hhPH(hco3,pco2);R.pHCalc=true;}
+  if(pH===null||pco2===null||hco3===null){R.incomplete=true;return R;}
+  R.pH=pH;R.pco2=pco2;R.hco3=hco3;
+  if(pH<6.5||pH>8.0||pco2<5||pco2>200||hco3<2||hco3>70)R.outOfRange=true;
+  if(R.outOfRange)R.warn.push('A value is outside the range seen in life. Check the units: PaCO₂ and PaO₂ in mmHg or kPa, and the pH as a number such as 7.40.');
+  R.pHcalc=hhPH(hco3,pco2);R.hcalc=24*pco2/hco3;R.hmeas=Math.pow(10,9-pH);
+  var diff=pH-R.pHcalc;R.cons={diff:diff,st:Math.abs(diff)<=0.03?'ok':(Math.abs(diff)<=0.06?'minor':'major')};
+  if(!R.hco3Calc&&!R.pco2Calc&&!R.pHCalc&&R.cons.st!=='ok')R.warn.push('The pH, PaCO₂ and HCO₃⁻ do not agree with each other (the Henderson–Hasselbalch pH would be '+f2(R.pHcalc)+'). This is usually a typing error, a delay in analysis, or a venous or mixed sample.');
+  /* pH category */
+  var pc=pH<7.35?'acid':(pH>7.45?'alk':'norm'),sev='';
+  if(pc==='acid')sev=pH>=7.30?'mild':(pH>=7.20?'moderate':(pH>=7.00?'severe':'life-threatening'));
+  if(pc==='alk')sev=pH<=7.50?'mild':(pH<=7.60?'moderate':'severe');
+  R.ph={cat:pc,sev:sev};
+  /* BE */
+  var be=num(v.be);R.beGiven=be!==null;R.be=be!==null?be:0.93*(hco3-24.4+14.8*(pH-7.4));
+  /* ---- gas-level analysis ---- */
+  var rs=band(pco2,35,45),ms=band(hco3,22,26),cand=[],mixedOpp=false,acidOne=null,alkOne=null;
+  if(rs==='high'&&ms==='normal')cand=['RA'];
+  else if(rs==='low'&&ms==='normal')cand=['RAl'];
+  else if(rs==='normal'&&ms==='low')cand=['MA'];
+  else if(rs==='normal'&&ms==='high')cand=['MAlk'];
+  else if(rs==='high'&&ms==='high'){cand=['RA','MAlk'];acidOne='RA';alkOne='MAlk';}
+  else if(rs==='low'&&ms==='low'){cand=['MA','RAl'];acidOne='MA';alkOne='RAl';}
+  else if(rs==='high'&&ms==='low'){cand=['RA','MA'];mixedOpp=true;}
+  else if(rs==='low'&&ms==='high'){cand=['RAl','MAlk'];mixedOpp=true;}
+  else if(pc!=='norm'){
+    var rcon=-log10(pco2/40),mcon=log10(hco3/24);
+    cand=pc==='acid'?[rcon<mcon?'RA':'MA']:[rcon>mcon?'RAl':'MAlk'];R.borderline=true;
+  }
+  var ev={};cand.forEach(function(id){ev[id]=EVAL[id](pco2,hco3);});
+  function valid(id){return (id==='RA'||id==='MA')?pH<=7.42:pH>=7.38;}
+  var primary=null,mixed=false,gasDis=[],how='';
+  if(mixedOpp){mixed=true;gasDis=cand.slice();how='opposite';}
+  else if(cand.length===1){primary=cand[0];how='single';}
+  else if(cand.length===2){
+    var v0=valid(cand[0]),v1=valid(cand[1]);
+    if(v0&&!v1){primary=cand[0];how='pH side';}
+    else if(v1&&!v0){primary=cand[1];how='pH side';}
+    else{
+      var c0=ev[cand[0]].ok,c1=ev[cand[1]].ok;
+      if(c0&&!c1){primary=cand[0];how='fit';}
+      else if(c1&&!c0){primary=cand[1];how='fit';}
+      else if(c0&&c1){primary=pH<7.40?acidOne:alkOne;how='pH side';}
+      else{mixed=true;gasDis=cand.slice();how='neither fits';}
+    }
+  }
+  var extras=[];
+  if(primary){
+    gasDis=[primary];var e=ev[primary];
+    if(primary==='RA'){if(e.st==='low')extras.push('MA');if(e.st==='high')extras.push('MAlk');}
+    else if(primary==='RAl'){if(e.st==='high')extras.push('MAlk');if(e.st==='low')extras.push('MA');}
+    else if(primary==='MA'||primary==='MAlk'){if(e.st==='high')extras.push('RA');if(e.st==='low')extras.push('RAl');}
+    extras.forEach(function(x){gasDis.push(x);});
+  }
+  R.sel={rs:rs,ms:ms,cand:cand,ev:ev,primary:primary,mixed:mixed,how:how,extras:extras,gasDis:gasDis,none:!primary&&!mixed};
+  R.step={};
+  R.step.ph=pc;
+  R.step.prim=mixed?'mixed':(primary||'none');
+  if(R.sel.none)R.step.comp='na';
+  else if(mixed||extras.length)R.step.comp='second';
+  else if(primary==='MA'||primary==='MAlk')R.step.comp='appropriate_met';
+  else{var st=ev[primary].st;R.step.comp=st==='acute'?'acute_resp':(st==='chronic'?'chronic_resp':'partial_resp');}
+  /* ---- anion gap ---- */
+  var na=num(v.na),cl=num(v.cl),alb=num(v.alb),lac=num(v.lac);
+  var disorders=gasDis.slice(),met={ag:false,nag:false,alk:false,ma:false};
+  disorders.forEach(function(d){if(d==='MAlk')met.alk=true;});
+  var hasMA=disorders.indexOf('MA')>=0;
+  R.agd=null;
+  if(na!==null&&cl!==null){
+    var ag=na-cl-hco3,agc=(alb!==null&&alb<4.0)?ag+2.5*(4.0-alb):ag,agr=Math.round(agc);
+    var cat=agr<6?'low':(agr<=12?'normal':(agr<=14?'borderline':'raised'));
+    var dR=null,dcat='na',cH=hco3+(agc-12);
+    if(cat==='raised'){
+      if(hco3>=24)dcat='alk';
+      else{dR=(agc-12)/(24-hco3);dcat=dR<0.4?'lt04':(dR<0.8?'04_08':(dR<=2?'08_2':'gt2'));}
+    }
+    R.agd={ag:ag,agc:agc,alb:alb,cat:cat,dR:dR,dcat:dcat,corrH:cH,dAG:agc-12};
+    if(hasMA){
+      if(cat==='raised'){
+        if(dcat==='lt04')met.nag=true;
+        else if(dcat==='04_08'){met.ag=true;met.nag=true;}
+        else if(dcat==='08_2')met.ag=true;
+        else{met.ag=true;met.alk=true;}
+      }else met.nag=true;
+    }else if(cat==='raised'){
+      met.ag=true;
+      var respChronic=primary==='RA'&&(ev.RA.st==='chronic'||ev.RA.st==='partial');
+      if(dcat==='alk'||dcat==='gt2'){if(!respChronic)met.alk=true;else R.agd.chronicNote=true;}
+    }
+    if(lac!==null){R.agd.lac=lac;R.agd.unexpl=(agc-12)-lac;}
+    R.step.ag=cat==='low'?'normal':cat;
+    R.step.delta=cat==='raised'?dcat:'na';
+  }else{R.step.ag=null;R.step.delta=null;if(hasMA)met.ma=true;}
+  /* ---- final id ---- */
+  var resp=[];disorders.forEach(function(d){if(d==='RA'||d==='RAl')resp.push(d);});
+  var metCount=(met.ag?1:0)+(met.nag?1:0)+(met.alk?1:0)+(met.ma?1:0),tokens=[];
+  if(resp.length){
+    var single=resp.length===1&&metCount===0&&!mixed,t=resp[0];
+    if(single){var s2=ev[t]?ev[t].st:'acute';t=t+'_'+(s2==='acute'?'ac':(s2==='chronic'?'ch':'acch'));}
+    tokens.push(t);
+    if(resp.length>1)tokens.push(resp[1]);
+  }
+  if(met.ag)tokens.push('AGMA');if(met.nag)tokens.push('NAGMA');if(met.ma)tokens.push('MA');if(met.alk)tokens.push('MAlk');
+  R.fid=tokens.length?tokens.join('+'):'none';
+  R.disorders=tokens;
+  /* ---- lactate ---- */
+  if(lac!==null)R.lacCat=lac<2?'normal':(lac<4?'raised':'high');
+  /* ---- oxygenation ---- */
+  R.ox=oxy(v,R);
+  R.step.ox=R.ox?R.ox.step:null;
+  return R;
+}
+function oxy(v,R){
+  var po2=num(v.po2);if(po2===null)return null;
+  var fio2=num(v.fio2);if(fio2===null||fio2<=0)fio2=0.21;if(fio2>1)fio2=fio2/100;
+  var pb=num(v.pb)||760,age=num(v.age),cohb=num(v.cohb),methb=num(v.methb);
+  var pao2=fio2*(pb-47)-R.pco2*(fio2+(1-fio2)/0.8),aa=pao2-po2;
+  var exp=age!==null?age/4+4:15;if(fio2>0.24)exp+=0.6*(fio2*100-21);
+  var onAir=fio2<=0.24,pf=po2/fio2,carriage=(cohb!==null&&cohb>=5)||(methb!==null&&methb>=3);
+  var cat,step;
+  if(carriage){cat='carriage';step='carriage';}
+  else if(onAir){
+    if(po2>=80){cat='adequate';step='adequate';}
+    else{var hi=aa>exp;cat=hi?'hyp_high':'hyp_norm';step=hi?'hyp_h':'hyp_n';}
+  }else{
+    if(pf>=300){cat='adequate';step='adequate';}
+    else{cat='hyp_high';step='hyp_h';}
+  }
+  var fail=null;if(po2<60)fail=R.pco2>45?'type2':'type1';
+  var be=R.be,sao2c=satFrom(po2,R.pH,be);
+  return {po2:po2,fio2:fio2,pb:pb,pao2:pao2,aa:aa,exp:exp,pf:pf,onAir:onAir,carriage:carriage,cohb:cohb,methb:methb,cat:cat,step:step,fail:fail,sao2c:sao2c,age:age,
+          hyperox:(!carriage&&fio2>0.24&&po2>120)};
+}
+
+/* ---- labels ---- */
+var LBL={RA_ac:'Acute respiratory acidosis',RA_ch:'Chronic (compensated) respiratory acidosis',RA_acch:'Acute-on-chronic respiratory acidosis',RA:'Respiratory acidosis',
+  RAl_ac:'Acute respiratory alkalosis',RAl_ch:'Chronic (compensated) respiratory alkalosis',RAl_acch:'Partly compensated respiratory alkalosis',RAl:'Respiratory alkalosis',
+  AGMA:'High anion gap metabolic acidosis',NAGMA:'Normal anion gap (hyperchloraemic) metabolic acidosis',MA:'Metabolic acidosis',MAlk:'Metabolic alkalosis',none:'No acid–base disturbance'};
+function finalLabel(id){
+  if(id==='none')return LBL.none;
+  var parts=id.split('+').map(function(t){return LBL[t];});
+  if(parts.length===1)return parts[0];
+  return 'Mixed: '+parts.map(function(p,i){return i?p.charAt(0).toLowerCase()+p.slice(1):p;}).join(' + ');
+}
+
+/* ---- worked explanation: rows of {id,k,h,w} (HTML), one per reasoning step ---- */
+function work(R){
+  var rows=[],v=R.in;
+  function add(id,k,h,w){rows.push({id:id,k:k,h:h,w:!!w});}
+  /* 1. do the numbers agree? */
+  var ct;
+  if(R.hco3Calc)ct='HCO₃⁻ was calculated from the pH and PaCO₂ ('+f1(R.hco3)+' mmol/L), so the three values agree by construction.';
+  else if(R.pco2Calc)ct='PaCO₂ was calculated from the pH and HCO₃⁻ ('+gd(R.pco2)+'), so the three values agree by construction.';
+  else if(R.pHCalc)ct='The pH was calculated from PaCO₂ and HCO₃⁻ ('+f2(R.pH)+'), so the three values agree by construction.';
+  else{
+    ct='[H⁺] from the pH = 10<sup>(9−pH)</sup> = <b>'+r0(R.hmeas)+'</b> nmol/L; from 24 × PaCO₂ / HCO₃⁻ = 24 × '+r0(R.pco2)+' / '+f1(R.hco3)+' = <b>'+r0(R.hcalc)+'</b> nmol/L. ';
+    ct+=R.cons.st==='ok'?'They agree, so the numbers are internally consistent.':'They disagree: check the sample and the numbers before going further.';
+  }
+  add('cons','1 · Do the numbers agree?',ct,R.cons.st!=='ok'&&!R.hco3Calc&&!R.pco2Calc&&!R.pHCalc);
+  /* 2. oxygenation */
+  var o=R.ox;
+  if(o){
+    var t=(o.onAir?'On room air':'On <b>'+r0(o.fio2*100)+'%</b> inspired oxygen')+' the PaO₂ is <b>'+gd(o.po2)+'</b>';
+    if(o.carriage){
+      t+=', which does not tell you how much oxygen the blood is carrying. ';
+      if(o.cohb!==null&&o.cohb>=5)t+='Carboxyhaemoglobin is <b>'+r0(o.cohb)+'%</b>: that fraction of the haemoglobin is occupied by carbon monoxide and cannot carry oxygen, yet a pulse oximeter reads it as oxyhaemoglobin. ';
+      if(o.methb!==null&&o.methb>=3)t+='Methaemoglobin is <b>'+r0(o.methb)+'%</b>: it cannot bind oxygen, and a pulse oximeter drifts towards about 85% whatever the true saturation. ';
+      t+='The saturation calculated from the PaO₂ ('+r0(o.sao2c)+'%) is therefore misleading as well: only co-oximetry gives the true oxyhaemoglobin.';
+    }else if(o.onAir){
+      t+=o.po2>=80?' (normal). ':(o.po2>=60?' (mild hypoxaemia). ':' (<b>respiratory failure</b>: below 60 mmHg / 8 kPa). ');
+      t+='PAO₂ = '+f2(o.fio2)+' × ('+r0(o.pb)+' − 47) − PaCO₂ × [FiO₂ + (1 − FiO₂)/0.8] = <b>'+r0(o.pao2)+'</b> mmHg, so the A–a gradient is <b>'+r0(o.aa)+'</b> mmHg (expected about '+r0(o.exp)+(o.age!==null?' for age '+r0(o.age):', age not given')+'). ';
+      if(o.po2<80)t+=o.cat==='hyp_high'?'The gradient is raised: ventilation–perfusion mismatch, shunt or a diffusion problem.':'The gradient is normal, so the hypoxaemia is explained by hypoventilation (or a low inspired oxygen).';
+      else t+='The gradient is '+(o.aa>o.exp+8?'above':'close to or within')+' the expected range'+(o.aa>o.exp+8?', although the PaO₂ itself is adequate.':'.');
+      if(o.fail)t+=' '+(o.fail==='type2'?'With a raised PaCO₂ this is <b>type 2</b> respiratory failure.':'With a normal or low PaCO₂ this is <b>type 1</b> respiratory failure.');
+    }else{
+      t+='. PaO₂/FiO₂ = '+r0(o.po2)+' / '+f2(o.fio2)+' = <b>'+r0(o.pf)+'</b>: '+(o.pf>=300?'adequate (300 or more).':(o.pf>=200?'impaired gas exchange (200–300).':(o.pf>=100?'markedly impaired gas exchange (100–200).':'severely impaired gas exchange (below 100).')));
+      t+=' The A–a gradient ('+r0(o.aa)+' mmHg) rises with the inspired oxygen, so on supplemental oxygen use the PaO₂/FiO₂ ratio instead.';
+      if(o.fail)t+=' A PaO₂ below 60 mmHg on oxygen is severe.';
+      if(o.hyperox)t+=' The PaO₂ is above 120 mmHg (16 kPa) on supplemental oxygen: consider whether the inspired oxygen can be reduced to the target saturation.';
+    }
+    add('ox','2 · Oxygenation',t);
+  }
+  /* 3. pH */
+  var phTxt='pH <b>'+f2(R.pH)+'</b>: '+(R.ph.cat==='acid'?'<b>acidaemia</b> ('+R.ph.sev+')':(R.ph.cat==='alk'?'<b>alkalaemia</b> ('+R.ph.sev+')':'within the normal range (7.35–7.45)'))+'. [H⁺] is '+r0(R.hmeas)+' nmol/L.';
+  if(R.ph.cat==='norm')phTxt+=' A normal pH does not mean a normal gas: look at the PaCO₂, HCO₃⁻ and anion gap.';
+  add('ph','3 · pH',phTxt);
+  /* 4. primary disturbance */
+  var s=R.sel,pt='PaCO₂ <b>'+gd(R.pco2)+'</b> is '+s.rs+'; HCO₃⁻ <b>'+f1(R.hco3)+'</b> mmol/L is '+s.ms+'. ';
+  var NM={RA:'respiratory acidosis',RAl:'respiratory alkalosis',MA:'metabolic acidosis',MAlk:'metabolic alkalosis'};
+  if(s.none)pt+='All three values are normal, so there is no disturbance in the pH, PaCO₂ or HCO₃⁻. Check the anion gap, because opposing disorders can cancel out.';
+  else if(s.how==='opposite')pt+='They have moved in opposite directions and both push the pH the same way, so there are <b>two primary disturbances</b>: '+NM[s.gasDis[0]]+' and '+NM[s.gasDis[1]]+'.';
+  else if(s.how==='neither fits')pt+='Both have moved in the way that would normally be a compensated pair, but the numbers do not fit either explanation on its own, so this is a <b>mixed disorder</b>: '+NM[s.gasDis[0]]+' and '+NM[s.gasDis[1]]+'.';
+  else if(R.borderline&&s.how==='single')pt+='Both values are inside their reference ranges, yet the pH is outside 7.35–7.45. This is a <b>borderline</b> gas: the small shift in '+(s.primary==='RA'||s.primary==='RAl'?'PaCO₂':'HCO₃⁻')+' is relatively the larger of the two, so it is labelled <b>'+NM[s.primary]+'</b>, but the disturbance is minor and the label is tentative.';
+  else if(s.how==='single')pt+='The change in '+(s.primary==='RA'||s.primary==='RAl'?'PaCO₂':'HCO₃⁻')+' matches the direction of the pH: <b>'+NM[s.primary]+'</b>.';
+  else pt+='Both have moved the same way. The pH is on the '+(R.pH<7.40?'acid':'alkaline')+' side of 7.40'+(s.how==='fit'?' and only one explanation fits the numbers':'')+', so <b>'+NM[s.primary]+'</b> is the primary process and the other change is compensation.';
+  add('prim','4 · Primary disturbance',pt);
+  /* 5. compensation */
+  if(s.primary){
+    var e=s.ev[s.primary],cx='';
+    if(s.primary==='MA'){
+      cx='Winter’s formula: expected PaCO₂ = 1.5 × '+f1(R.hco3)+' + 8 = <b>'+f1(e.e)+'</b> mmHg ('+f1(e.e-2)+'–'+f1(e.e+2)+'; '+f1((e.e-2)*KPA)+'–'+f1((e.e+2)*KPA)+' kPa). Measured '+gd(R.pco2)+': ';
+      cx+=e.st==='ok'?'<b>appropriate</b> respiratory compensation.':(e.st==='high'?'<b>higher</b> than expected, so there is a concurrent respiratory acidosis (compensation is inadequate or failing).':'<b>lower</b> than expected, so there is a concurrent respiratory alkalosis.');
+    }else if(s.primary==='MAlk'){
+      cx='Expected PaCO₂ = 40 + 0.7 × ('+f1(R.hco3)+' − 24) = <b>'+f1(e.e)+'</b> mmHg (±5: '+f1(e.e-5)+'–'+f1(e.e+5)+'). Measured '+gd(R.pco2)+': ';
+      cx+=e.st==='ok'?'<b>appropriate</b> hypoventilation.':(e.st==='high'?'<b>higher</b> than expected, so there is a concurrent respiratory acidosis.':'<b>lower</b> than expected, so there is a concurrent respiratory alkalosis.');
+    }else if(s.primary==='RA'){
+      cx='PaCO₂ is '+f1(e.D)+' mmHg above 40. Expected HCO₃⁻: acute = 24 + 0.1 × '+f1(e.D)+' = <b>'+f1(e.aE)+'</b>; chronic = 24 + 0.35 × '+f1(e.D)+' = <b>'+f1(e.cE)+'</b> mmol/L. Measured '+f1(R.hco3)+': ';
+      cx+={acute:'close to the acute value, so this is an <b>acute</b> respiratory acidosis with little renal compensation yet.',chronic:'close to the chronic value, so this is a <b>chronic</b>, renally compensated respiratory acidosis.',partial:'between the acute and chronic values, so this is <b>acute-on-chronic</b> (partial compensation).',low:'<b>lower</b> than even an acute rise would give, so there is a concurrent metabolic acidosis.',high:'<b>higher</b> than a chronic rise would give, so there is a concurrent metabolic alkalosis.'}[e.st];
+    }else{
+      cx='PaCO₂ is '+f1(e.D)+' mmHg below 40. Expected HCO₃⁻: acute = 24 − 0.2 × '+f1(e.D)+' = <b>'+f1(e.aE)+'</b>; chronic = 24 − 0.45 × '+f1(e.D)+' = <b>'+f1(e.cE)+'</b> mmol/L. Measured '+f1(R.hco3)+': ';
+      cx+={acute:'close to the acute value, so this is an <b>acute</b> respiratory alkalosis.',chronic:'close to the chronic value, so this is a <b>chronic</b>, compensated respiratory alkalosis.',partial:'between the acute and chronic values, so it is partly compensated.',high:'<b>higher</b> than expected, so there is a concurrent metabolic alkalosis.',low:'<b>lower</b> than expected, so there is a concurrent metabolic acidosis.'}[e.st];
+    }
+    add('comp','5 · Compensation',cx,!e.ok);
+  }else if(s.mixed&&s.how==='neither fits'){
+    var a=s.ev[s.cand[0]],b=s.ev[s.cand[1]],tx;
+    if(s.cand[0]==='MA')tx='If this were only a metabolic acidosis, Winter’s formula would give a PaCO₂ of '+f1(a.e)+' ± 2 mmHg; it is '+gd(R.pco2)+'. If it were only a respiratory alkalosis, the HCO₃⁻ would be about '+f1(b.aE)+' (acute) to '+f1(b.cE)+' (chronic); it is '+f1(R.hco3)+'. Neither fits, so both processes are present.';
+    else tx='If this were only a respiratory acidosis, the HCO₃⁻ would be about '+f1(a.aE)+' (acute) to '+f1(a.cE)+' (chronic); it is '+f1(R.hco3)+'. If it were only a metabolic alkalosis, the PaCO₂ would be about '+f1(b.e)+' mmHg; it is '+gd(R.pco2)+'. Neither fits, so both processes are present.';
+    add('comp','5 · Compensation',tx,true);
+  }else if(s.mixed){
+    add('comp','5 · Compensation','When a respiratory and a metabolic disturbance push the pH the same way, neither is compensating for the other, so the pH is more abnormal than either would produce alone.',false);
+  }
+  /* 6. anion gap */
+  var A=R.agd;
+  if(A){
+    var at='AG = Na − (Cl + HCO₃⁻) = '+r0(v.na)+' − ('+r0(v.cl)+' + '+f1(R.hco3)+') = <b>'+f1(A.ag)+'</b> mmol/L. ';
+    if(A.alb!==null&&A.alb<4.0)at+='Albumin is '+r0(A.alb*10)+' g/L ('+f1(A.alb)+' g/dL), so the corrected AG = '+f1(A.ag)+' + 2.5 × (4.0 − '+f1(A.alb)+') = <b>'+f1(A.agc)+'</b>. ';
+    at+=A.cat==='raised'?'That is <b>raised</b> (normal up to 12).':(A.cat==='borderline'?'That is at the upper limit (borderline).':(A.cat==='low'?'That is <b>low</b> (below 6): think of hypoalbuminaemia, myeloma, lithium, or a laboratory error.':'That is normal.'));
+    if(A.alb!==null&&A.alb<4.0&&Math.round(A.ag)<=14&&A.cat==='raised')at+=' The uncorrected gap looks '+(Math.round(A.ag)<=12?'normal':'only borderline')+': the low albumin was hiding the rise.';
+    add('ag','6 · Anion gap',at);
+    if(A.cat==='raised'){
+      var dt;
+      if(A.dcat==='alk')dt='The HCO₃⁻ ('+f1(R.hco3)+') is not below 24 although the gap has risen by '+f1(A.dAG)+'. The extra acid has been matched by something that raised the HCO₃⁻: <b>a concurrent metabolic alkalosis</b> (HCO₃⁻ + ΔAG = '+f1(A.corrH)+', far above the usual 24–26)'+(A.chronicNote?', or the raised HCO₃⁻ of chronic CO₂ retention':'')+'.';
+      else dt='Delta ratio = (AG − 12) / (24 − HCO₃⁻) = '+f1(A.agc-12)+' / '+f1(24-R.hco3)+' = <b>'+f2(A.dR)+'</b>: '+({lt04:'below 0.4, which means mostly a normal-gap (hyperchloraemic) acidosis.','04_08':'0.4–0.8, which means a combined high-gap and normal-gap acidosis.','08_2':'0.8–2.0, which means a simple high-gap acidosis.',gt2:'above 2, which means a high-gap acidosis with a <b>concurrent metabolic alkalosis</b> (or a raised baseline HCO₃⁻).'}[A.dcat])+' (HCO₃⁻ + ΔAG = '+f1(A.corrH)+'.)';
+      add('delta','7 · Delta ratio',dt);
+      if(A.lac!==undefined&&A.lac!==null){
+        add('lact','Lactate and the gap','Lactate <b>'+f1(A.lac)+'</b> mmol/L is '+(R.lacCat==='normal'?'normal':(R.lacCat==='raised'?'raised':'markedly raised'))+' and accounts for about '+f1(Math.max(0,Math.min(A.lac,A.dAG)))+' of the '+f1(A.dAG)+' units of extra anion gap'+(A.unexpl>5?'. The remainder ('+f1(A.unexpl)+') is another unmeasured anion: ketones, uraemia, a toxin (salicylate, toxic alcohols) or similar.':'.'));
+      }
+    }else if(A.cat==='normal'&&R.disorders.some(function(d){return d==='NAGMA';})){
+      add('delta','7 · Normal gap','With a low HCO₃⁻ and a normal gap, the lost bicarbonate has been replaced by chloride: a <b>hyperchloraemic</b> acidosis (Cl '+r0(v.cl)+'). Think of gut bicarbonate loss, renal tubular acidosis, saline loading, or early renal failure; a urine anion gap helps to separate gut from renal causes.');
+    }
+  }
+  add('sum','Summary','<b>'+esc(finalLabel(R.fid))+'.</b>'+(R.borderline?' This is a borderline gas, so treat the label with caution.':''));
+  return rows;
+}
+
+/* causes keyed by token */
+var CAUSE={
+  RA:'<b>Respiratory acidosis:</b> reduced drive (opioids, sedatives, CNS injury), neuromuscular or chest wall disease, airway obstruction, COPD or severe asthma, inadequate ventilation.',
+  RAl:'<b>Respiratory alkalosis:</b> anxiety or pain, hypoxaemia (pulmonary embolism, pneumonia, oedema, altitude), salicylates, sepsis, liver failure, pregnancy, over-ventilation.',
+  AGMA:'<b>High anion gap acidosis (GOLDMARK):</b> glycols, oxoproline, L-lactate, D-lactate, methanol, aspirin, renal failure, ketoacidosis.',
+  NAGMA:'<b>Normal anion gap acidosis:</b> gut bicarbonate loss (diarrhoea, fistulae), renal tubular acidosis, saline loading, carbonic anhydrase inhibitors, early renal failure.',
+  MAlk:'<b>Metabolic alkalosis:</b> vomiting or nasogastric losses, diuretics, mineralocorticoid excess, severe hypokalaemia, exogenous alkali. A urine chloride below about 20 mmol/L suggests a chloride-responsive cause.',
+  MA:'<b>Metabolic acidosis:</b> add the sodium and chloride to calculate the anion gap and narrow the causes.'
+};
+function causesFor(R){
+  var seen={},out=[];
+  (R.disorders||[]).forEach(function(t){var k=t.replace(/_.*$/,'');if(!seen[k]&&CAUSE[k]){seen[k]=1;out.push(CAUSE[k]);}});
+  return out;
+}
+
+/* ---- acid-base map: pH against PaCO2 (log), HCO3 isopleths, expected compensation bands ---- */
+var MID=0;
+function mapSVG(R){
+  var id='mpc'+(++MID),W=420,H=340,ml=48,mr=14,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+  var X0=6.85,X1=7.85,YLO=8,YHI=160,Y0=log10(YLO),Y1=log10(YHI);
+  function X(p){return ml+(p-X0)/(X1-X0)*pw;}
+  function Y(c){return mt+ph-(log10(c)-Y0)/(Y1-Y0)*ph;}
+  function pHof(h,c){return 6.1+log10(h/(0.03*c));}
+  function cAt(h,p){return Math.pow(10,log10(h/0.03)+6.1-p);}
+  function poly(pts,cls){return '<polygon class="'+cls+'" points="'+pts.map(function(q){return X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1);}).join(' ')+'"/>';}
+  var s='<svg class="mp" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Acid–base map: pH against PaCO2, with HCO3 lines and the expected compensation bands" xmlns="http://www.w3.org/2000/svg">';
+  s+='<defs><clipPath id="'+id+'"><rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'"/></clipPath></defs>';
+  s+='<rect class="bg" x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'"/>';
+  /* grid */
+  var p,i,k;
+  for(p=7.0;p<=7.81;p+=0.1){s+='<line class="gl" x1="'+X(p).toFixed(1)+'" x2="'+X(p).toFixed(1)+'" y1="'+mt+'" y2="'+(mt+ph)+'"/>';}
+  for(p=7.0;p<=7.81;p+=0.2){s+='<text class="tk" x="'+X(p).toFixed(1)+'" y="'+(mt+ph+14)+'" text-anchor="middle">'+p.toFixed(1)+'</text>';}
+  var yt=UNIT==='kpa'?[1.5,3,4.5,6,8,12,16]:[10,20,30,40,60,80,120];
+  yt.forEach(function(v){var mm=UNIT==='kpa'?v/KPA:v,y=Y(mm).toFixed(1);s+='<line class="gl" x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+y+'" y2="'+y+'"/><text class="tk" x="'+(ml-6)+'" y="'+(+y+3.5)+'" text-anchor="end">'+v+'</text>';});
+  s+='<g clip-path="url(#'+id+')">';
+  /* compensation bands */
+  var up=[],lo=[],h,c;
+  for(h=24;h>=4;h-=1){c=1.5*h+8;up.push([pHof(h,c+2),c+2]);lo.push([pHof(h,c-2),c-2]);}
+  s+=poly(up.concat(lo.reverse()),'b-ma');
+  up=[];lo=[];
+  for(h=24;h<=60;h+=1){c=40+0.7*(h-24);up.push([pHof(h,c+5),c+5]);lo.push([pHof(h,c-5),c-5]);}
+  s+=poly(up.concat(lo.reverse()),'b-mk');
+  up=[];lo=[];
+  for(c=40;c<=140;c+=2){up.push([pHof(24+0.10*(c-40),c),c]);lo.push([pHof(24+0.35*(c-40),c),c]);}
+  s+=poly(up.concat(lo.reverse()),'b-ra');
+  up=[];lo=[];
+  for(c=40;c>=9;c-=1){up.push([pHof(24-0.20*(40-c),c),c]);lo.push([pHof(24-0.45*(40-c),c),c]);}
+  s+=poly(up.concat(lo.reverse()),'b-rl');
+  /* HCO3 lines */
+  [6,10,15,24,35,50].forEach(function(hh){
+    s+='<line class="iso" x1="'+X(X0).toFixed(1)+'" y1="'+Y(cAt(hh,X0)).toFixed(1)+'" x2="'+X(X1).toFixed(1)+'" y2="'+Y(cAt(hh,X1)).toFixed(1)+'"/>';
+  });
+  /* normal box */
+  s+='<rect class="nb" x="'+X(7.35).toFixed(1)+'" y="'+Y(45).toFixed(1)+'" width="'+(X(7.45)-X(7.35)).toFixed(1)+'" height="'+(Y(35)-Y(45)).toFixed(1)+'"/>';
+  s+='</g>';
+  /* HCO3 line labels */
+  [6,10,15,24,35,50].forEach(function(hh){
+    var pb=6.1+log10(hh/0.03)-Y0,pl=Math.min(X1-0.015,pb-0.03),cc=cAt(hh,pl);
+    if(pl>X0+0.05&&cc>YLO*1.15&&cc<YHI)s+='<text class="il" x="'+(X(pl)-2).toFixed(1)+'" y="'+(Y(cc)-3).toFixed(1)+'" text-anchor="end">'+hh+'</text>';
+  });
+  /* band labels */
+  function bl(t,p,c,anc){s+='<text class="bl" x="'+X(p).toFixed(1)+'" y="'+Y(c).toFixed(1)+'" text-anchor="'+anc+'">'+t+'</text>';}
+  bl('MA',7.05,12.5,'middle');bl('MAlk',7.62,60,'middle');bl('RA',7.1,110,'middle');bl('RAl',7.7,12.5,'middle');
+  bl('normal',7.4,31,'middle');
+  /* axes titles */
+  s+='<text class="ax" x="'+(ml+pw/2)+'" y="'+(H-6)+'" text-anchor="middle">pH</text>';
+  s+='<text class="ax" transform="translate(11 '+(mt+ph/2)+') rotate(-90)" text-anchor="middle">PaCO₂ ('+(UNIT==='kpa'?'kPa':'mmHg')+')</text>';
+  /* patient */
+  if(R&&R.pH!==undefined&&R.pco2!==undefined){
+    var px=X(Math.max(X0+0.01,Math.min(X1-0.01,R.pH))),py=Y(Math.max(YLO*1.03,Math.min(YHI*0.97,R.pco2)));
+    var lab='pH '+f2(R.pH)+' · '+(UNIT==='kpa'?(R.pco2*KPA).toFixed(1):r0(R.pco2));
+    var anc=px>ml+pw*0.62?'end':'start',dx=anc==='end'?-11:11,dy=py<mt+26?16:-9;
+    s+='<circle class="pr" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="9"/><circle class="pt" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="4.5"/>';
+    s+='<text class="plh" x="'+(px+dx).toFixed(1)+'" y="'+(py+dy).toFixed(1)+'" text-anchor="'+anc+'">'+lab+'</text>';
+  }
+  s+='</svg>';
+  return s;
+}
+function mapCaption(){
+  return '<span class="sw" style="background:var(--alert)"></span>metabolic acidosis (Winter) <span class="sw" style="background:var(--recip)"></span>metabolic alkalosis <span class="sw" style="background:var(--warn)"></span>respiratory acidosis (acute to chronic) <span class="sw" style="background:var(--ok)"></span>respiratory alkalosis. Dashed lines are constant HCO₃⁻ (6, 10, 15, 24, 35, 50 mmol/L). A point inside a band is a simple, compensated disorder; a point outside every band suggests a mixed disorder.';
+}
+
+/* ============================================================
+   CASES (19). g = values on the printout (pressures in mmHg, albumin in g/L); x = the answers the engine must reproduce (checked by selfTest).
+   HCO3 is the analyser's calculated value, from the pH and PaCO2 by Henderson–Hasselbalch. All patients are fictional.
+   ============================================================ */
+var LEVELS={1:'Single disorders',2:'Compensation and oxygenation',3:'Mixed and hidden disorders'};
+var CASES=[
+{id:'opioid',lvl:1,short:'Opioid',title:'Drowsy after surgery',
+ who:'68-year-old man, day 1 after a total hip replacement',
+ story:'The night nurse finds him hard to rouse. He has been using a patient-controlled morphine pump and has not asked for a top-up for several hours. No known lung disease. A gas is taken on room air.',
+ vit:[['HR','54 /min'],['BP','118/70'],['RR','6 /min'],['SpO₂','70% (air)'],['Temp','36.4 °C'],['GCS','9 / 15']],
+ g:{pH:7.15,pco2:85,hco3:28.6,po2:45,na:139,k:4.2,cl:103,alb:38,glu:6.8,lac:1.2},fio2:0.21,age:68,
+ x:{ox:'hyp_n',ph:'acid',prim:'RA',comp:'acute_resp',ag:'normal',delta:'na',fid:'RA_ac'},
+ alt:['RA_ch','RA_acch','MA','RAl_ac'],
+ dx:'Acute hypercapnic respiratory failure from opioid-induced hypoventilation',
+ teach:[
+  'Hypoventilation raises the PaCO₂ within minutes. The kidneys have had no time to respond, so the HCO₃⁻ has risen only a little (about 1 mmol/L for each 10 mmHg of PaCO₂): this is an <b>acute</b> respiratory acidosis.',
+  'The A–a gradient is normal (about 3 mmHg against an expected 21). When hypoxaemia comes with a normal gradient, the lungs are working and the problem is ventilation, so better ventilation (and oxygen while waiting) corrects the PaO₂.',
+  'A low respiratory rate with a depressed conscious level and a high PaCO₂ is opioid toxicity until proved otherwise. Treat the cause (titrated naloxone if indicated) and support the airway and breathing; review the analgesic plan.'
+ ]},
+{id:'panic',lvl:1,short:'Panic',title:'Tingling hands and a racing heart',
+ who:'24-year-old woman in the emergency department after an argument',
+ story:'Breathing fast and deep, with tingling around the mouth and in both hands, and spasm of the fingers. No chest pain, cough or leg swelling. She takes no medication and her chest examination is normal. A quick gas on room air is the only test sent so far.',
+ vit:[['HR','112 /min'],['BP','124/76'],['RR','34 /min'],['SpO₂','99% (air)'],['Temp','36.8 °C'],['GCS','15 / 15']],
+ g:{pH:7.55,pco2:24,hco3:20.3,po2:112,glu:5.1},fio2:0.21,age:24,
+ x:{ox:'adequate',ph:'alk',prim:'RAl',comp:'acute_resp',ag:null,delta:null,fid:'RAl_ac'},
+ alt:['RAl_ch','MA','RA_ac','MAlk'],
+ dx:'Acute hyperventilation (anxiety)',
+ teach:[
+  'Over-breathing blows off CO₂. In alkalosis more calcium binds to albumin, so the <i>ionised</i> calcium falls (the total calcium is normal), which causes perioral tingling and carpopedal spasm.',
+  'The HCO₃⁻ has fallen only about 4 mmol/L, which is what buffering gives in the first hours (about 2 mmol/L per 10 mmHg fall in PaCO₂): an <b>acute</b> respiratory alkalosis. Renal compensation takes days, so the pH is high.',
+  'The PaO₂ and A–a gradient are normal, which makes pulmonary embolism or pneumonia less likely, but anxiety remains a diagnosis of exclusion. Paper-bag rebreathing is no longer advised because it can cause hypoxaemia: calm reassurance and coached slow breathing work.'
+ ]},
+{id:'vomit',lvl:1,short:'Vomiting',title:'Four days of vomiting',
+ who:'34-year-old man with a known duodenal ulcer',
+ story:'Large-volume vomiting for four days, unable to keep fluids down. He is thirsty and cramping, with dry mucous membranes and a succussion splash.',
+ vit:[['HR','108 /min'],['BP','100/62'],['RR','10 /min'],['SpO₂','96% (air)'],['Temp','36.9 °C'],['Other','Dry, thin']],
+ g:{pH:7.50,pco2:50,hco3:37.7,po2:84,na:135,k:2.8,cl:88,alb:40,glu:5.4,lac:1.0},fio2:0.21,age:34,
+ x:{ox:'adequate',ph:'alk',prim:'MAlk',comp:'appropriate_met',ag:'normal',delta:'na',fid:'MAlk'},
+ alt:['RA_ch','RAl_ch','NAGMA','RA+MAlk'],
+ dx:'Metabolic alkalosis from gastric outlet obstruction (loss of gastric acid)',
+ teach:[
+  'Losing gastric HCl leaves bicarbonate behind: the HCO₃⁻ rises and the chloride falls. A high PaCO₂ here is <b>compensation</b>, not a respiratory acidosis: the pH is alkaline, and the expected PaCO₂ = 40 + 0.7 × (37.7 − 24) = 49.6 mmHg fits the measured 50.',
+  'The alkalosis persists because volume and chloride depletion make the kidney hold on to bicarbonate. It corrects when chloride and volume are restored (saline with potassium), and the cause is dealt with.',
+  'Hypokalaemia (2.8) is part of the picture: it also drives the alkalosis. A urine chloride below about 20 mmol/L supports a chloride-responsive cause such as vomiting.'
+ ]},
+{id:'diarrhoea',lvl:1,short:'Diarrhoea',title:'Five days of watery diarrhoea',
+ who:'28-year-old woman recently back from travel in south Asia',
+ story:'More than ten watery stools a day, with weakness and light-headedness. She is thirsty and breathing deeper than usual. No medication.',
+ vit:[['HR','118 /min'],['BP','92/58'],['RR','24 /min'],['SpO₂','98% (air)'],['Temp','37.8 °C'],['Other','Reduced skin turgor']],
+ g:{pH:7.31,pco2:29,hco3:14.1,po2:104,na:138,k:3.0,cl:114,alb:40,glu:5.0,lac:1.8},fio2:0.21,age:28,
+ x:{ox:'adequate',ph:'acid',prim:'MA',comp:'appropriate_met',ag:'normal',delta:'na',fid:'NAGMA'},
+ alt:['AGMA','AGMA+NAGMA','MAlk','RAl_ac'],
+ dx:'Normal anion gap (hyperchloraemic) metabolic acidosis from gastrointestinal bicarbonate loss',
+ teach:[
+  'Stool is rich in bicarbonate. Bicarbonate is lost and replaced by chloride, so the anion gap stays normal while the chloride rises: a <b>hyperchloraemic</b> acidosis.',
+  'The low PaCO₂ is the respiratory compensation, not a respiratory alkalosis: Winter’s formula gives 1.5 × 14.1 + 8 = 29 mmHg, which is the measured value.',
+  'A normal gap narrows the causes to gut loss, renal tubular acidosis, saline loading and early renal failure. A negative urine anion gap (Na + K − Cl) suggests gut loss; a positive one points to the kidney.',
+  'Potassium is low despite the acidosis (which usually pushes it up), so total body potassium losses are large.'
+ ]},
+{id:'dka',lvl:1,short:'DKA',title:'Deep, sighing breathing',
+ who:'19-year-old man with type 1 diabetes who ran out of insulin',
+ story:'Two days of vomiting, abdominal pain and passing a lot of urine. He is drowsy and dry, breathing deeply and rapidly, with an acetone smell on the breath.',
+ vit:[['HR','124 /min'],['BP','96/54'],['RR','32 /min'],['SpO₂','99% (air)'],['Temp','36.6 °C'],['Glucose','29 mmol/L']],
+ g:{pH:7.23,pco2:22,hco3:8.9,po2:118,na:134,k:5.6,cl:98,alb:42,glu:29.0,lac:2.4},fio2:0.21,age:19,
+ x:{ox:'adequate',ph:'acid',prim:'MA',comp:'appropriate_met',ag:'raised',delta:'08_2',fid:'AGMA'},
+ alt:['NAGMA','AGMA+NAGMA','RAl_ac','AGMA+MAlk'],
+ dx:'High anion gap metabolic acidosis from diabetic ketoacidosis',
+ teach:[
+  'Ketoacids are unmeasured anions: bicarbonate is used up and the gap rises by about the same amount, so the <b>delta ratio is near 1</b> (a simple high-gap acidosis).',
+  'Kussmaul breathing is the respiratory compensation. The measured PaCO₂ (22) matches Winter’s formula (21 ± 2), so the compensation is appropriate and the low PaCO₂ is not a separate respiratory alkalosis.',
+  'Lactate (2.4) explains very little of the 15 extra units of gap: the rest is ketones (confirm with blood β-hydroxybutyrate).',
+  'A potassium of 5.6 hides a large total-body deficit. Insulin and correction of the acidosis will drive it into cells, so it needs frequent checks and replacement under the local DKA protocol.'
+ ]},
+{id:'copd',lvl:2,short:'COPD',title:'COPD, breathless, and given oxygen',
+ who:'72-year-old man with severe COPD and two previous admissions',
+ story:'Two days of worsening breathlessness and purulent sputum. The ambulance crew gave 40% oxygen by mask. He is drowsy with a flapping tremor.',
+ vit:[['HR','112 /min'],['BP','138/84'],['RR','26 /min'],['SpO₂','93% (40% O₂)'],['Temp','37.9 °C'],['Other','Wheeze, tremor']],
+ g:{pH:7.25,pco2:78,hco3:33.1,po2:72,na:140,k:4.4,cl:97,alb:36,glu:8.2,lac:1.8},fio2:0.40,age:72,
+ x:{ox:'hyp_h',ph:'acid',prim:'RA',comp:'partial_resp',ag:'normal',delta:'na',fid:'RA_acch'},
+ alt:['RA_ac','RA_ch','RA+MAlk','RA+AGMA'],
+ dx:'Acute-on-chronic hypercapnic respiratory failure from a COPD exacerbation (with excessive oxygen)',
+ teach:[
+  'The HCO₃⁻ (33) is higher than an acute rise would give (about 28) but lower than full chronic compensation (about 37): <b>acute-on-chronic</b>. He retains CO₂ at baseline, and the pH of 7.25 shows the acute part, which is not compensated.',
+  'The pH matters most. A stable CO₂ retainer can have a normal pH. A pH below 7.35 with a raised PaCO₂ despite medical treatment is the usual trigger to consider non-invasive ventilation.',
+  'On supplemental oxygen use the <b>PaO₂/FiO₂ ratio</b> (72 / 0.40 = 180), not the A–a gradient, which rises with FiO₂ and is hard to interpret.',
+  'In patients at risk of hypercapnic failure the oxygen target is usually 88–92%: too much oxygen can raise the PaCO₂ further.'
+ ]},
+{id:'ohs',lvl:2,short:'Obesity',title:'Morning headaches and sleepiness',
+ who:'52-year-old woman, BMI 48, seen in the sleep clinic',
+ story:'Six months of morning headaches, daytime sleepiness and ankle swelling, with loud snoring. She is comfortable at rest and nothing has changed acutely. An arterial sample is taken on room air as an outpatient.',
+ vit:[['HR','84 /min'],['BP','148/90'],['RR','16 /min'],['SpO₂','87% (air)'],['Temp','36.7 °C'],['BMI','48 kg/m²']],
+ g:{pH:7.32,pco2:66,hco3:32.9,po2:58,na:141,k:4.0,cl:98,alb:40,glu:5.6,lac:1.1},fio2:0.21,age:52,
+ x:{ox:'hyp_n',ph:'acid',prim:'RA',comp:'chronic_resp',ag:'normal',delta:'na',fid:'RA_ch'},
+ alt:['RA_ac','RA_acch','RA+MAlk','MAlk'],
+ dx:'Chronic hypercapnic respiratory failure from obesity hypoventilation syndrome',
+ teach:[
+  'Months of hypoventilation let the kidneys retain bicarbonate (about 3.5 mmol/L for each 10 mmHg rise in PaCO₂). The measured HCO₃⁻ (32.9) matches the expected chronic value (33.1), and the pH is only mildly low.',
+  'The A–a gradient is normal (about 13 against an expected 17): the hypoxaemia is entirely explained by hypoventilation, not lung disease. With a low PaO₂ and a raised PaCO₂ this is <b>type 2 respiratory failure</b>.',
+  'Compare with the opioid case: the same kind of high PaCO₂, but a much higher HCO₃⁻ and a milder pH. The HCO₃⁻ dates the process: hours (acute) against weeks (chronic).',
+  'Avoid sedatives and uncontrolled oxygen; treatment includes weight loss and night-time non-invasive ventilation or CPAP.'
+ ]},
+{id:'asthma',lvl:2,short:'Asthma',title:'Wheezy and tiring',
+ who:'22-year-old woman with asthma, on the third day of a flare',
+ story:'She can say only a few words at a time and is using her accessory muscles, with a quiet chest. She has had repeated salbutamol nebulisers. An urgent gas is taken on room air; only the gas and a quick potassium and lactate are back so far.',
+ vit:[['HR','132 /min'],['BP','126/72'],['RR','34 /min'],['SpO₂','87% (air)'],['Temp','37.1 °C'],['Peak flow','28% predicted']],
+ g:{pH:7.30,pco2:52,hco3:24.7,po2:58,k:3.2,glu:9.4,lac:3.1},fio2:0.21,age:22,
+ x:{ox:'hyp_h',ph:'acid',prim:'RA',comp:'acute_resp',ag:null,delta:null,fid:'RA_ac'},
+ alt:['RA_ch','RA_acch','RAl_ac','MA'],
+ dx:'Acute severe (life-threatening) asthma with an acute respiratory acidosis',
+ teach:[
+  'A breathless asthmatic should be over-breathing, so the PaCO₂ should be <b>low</b>. A normal PaCO₂ means she is tiring, and a raised PaCO₂ with acidosis (here 52 mmHg, 6.9 kPa) is a life-threatening feature: she needs senior and critical care help now.',
+  'The respiratory acidosis is acute: the HCO₃⁻ has not had time to rise (expected about 25).',
+  'The A–a gradient is raised (about 29 against an expected 10), as expected from airway obstruction and ventilation–perfusion mismatch.',
+  'Salbutamol raises the lactate (a β₂-agonist effect rather than tissue hypoxia) and lowers the potassium: recheck both. Repeat the gas after treatment.'
+ ]},
+{id:'pregnancy',lvl:2,short:'Pregnancy',title:'Short of breath in the third trimester',
+ who:'29-year-old woman, 30 weeks pregnant',
+ story:'She feels she cannot get a full breath but has no chest pain, cough, fever or leg swelling. Examination and chest X-ray are normal. A gas on room air is taken as part of the work-up.',
+ vit:[['HR','92 /min'],['BP','108/62'],['RR','18 /min'],['SpO₂','99% (air)'],['Temp','36.8 °C'],['Other','Fundus 30 cm']],
+ g:{pH:7.44,pco2:30,hco3:19.7,po2:106,na:136,k:3.8,cl:108,alb:32,glu:4.4,lac:1.0},fio2:0.21,age:29,
+ x:{ox:'adequate',ph:'norm',prim:'RAl',comp:'chronic_resp',ag:'normal',delta:'na',fid:'RAl_ch'},
+ alt:['RAl_ac','NAGMA','MA','none'],
+ dx:'Physiological chronic respiratory alkalosis of pregnancy',
+ teach:[
+  'Progesterone stimulates the respiratory centre, so the PaCO₂ falls to about 28–32 mmHg (3.7–4.3 kPa) from early pregnancy. The kidneys excrete bicarbonate in response and the pH stays normal or slightly alkaline.',
+  'The pH of 7.44 is “normal” but the gas is not: the PaCO₂ is low and the HCO₃⁻ (19.7) matches the chronic expected value (24 − 0.45 × 10 = 19.5). A normal pH does not mean a normal gas.',
+  'The low HCO₃⁻ with a high chloride is renal compensation. Do not mistake it for a hyperchloraemic metabolic acidosis: the pH is not acidaemic and the PaCO₂ is not the compensation here.',
+  'A “normal” PaCO₂ of 40 mmHg in a breathless pregnant woman is abnormally high for pregnancy and can signal impending respiratory failure.'
+ ]},
+{id:'pe',lvl:2,short:'Embolism',title:'Sudden breathlessness after a long flight',
+ who:'45-year-old woman, three days after a long-haul flight',
+ story:'Sudden pleuritic chest pain and breathlessness, with a swollen right calf. The chest X-ray is clear. A gas on room air is taken.',
+ vit:[['HR','118 /min'],['BP','112/70'],['RR','30 /min'],['SpO₂','91% (air)'],['Temp','37.2 °C'],['Other','Swollen right calf']],
+ g:{pH:7.50,pco2:29,hco3:21.8,po2:58,na:139,k:3.9,cl:106,alb:40,glu:5.5,lac:1.9},fio2:0.21,age:45,
+ x:{ox:'hyp_h',ph:'alk',prim:'RAl',comp:'acute_resp',ag:'normal',delta:'na',fid:'RAl_ac'},
+ alt:['RAl_ch','RA_ac','MA','RAl+NAGMA'],
+ dx:'Acute respiratory alkalosis with hypoxaemia: pulmonary embolism',
+ teach:[
+  'Hypoxaemia, pain and anxiety drive ventilation, so the PaCO₂ falls. The typical gas is a low PaO₂, a low PaCO₂ and a <b>raised A–a gradient</b> (here about 57 against an expected 15).',
+  'The raised gradient says the problem is in the lung (ventilation–perfusion mismatch), not the drive to breathe: contrast the opioid case, where the gradient was normal.',
+  'The HCO₃⁻ (21.8) fits an acute respiratory alkalosis (expected 21.8), so this has developed over hours.',
+  'A gas is not a test for pulmonary embolism, and a normal gas does not exclude it. Use the clinical probability, D-dimer where appropriate, and imaging.'
+ ]},
+{id:'ckd',lvl:2,short:'Kidney',title:'Poor appetite and tiredness',
+ who:'61-year-old man with diabetic kidney disease (urea 38 mmol/L, eGFR 8)',
+ story:'Several weeks of nausea, poor appetite and tiredness. He is breathing a little deeper than usual. No vomiting or diarrhoea.',
+ vit:[['HR','88 /min'],['BP','156/94'],['RR','22 /min'],['SpO₂','98% (air)'],['Temp','36.6 °C'],['Urea','38 mmol/L']],
+ g:{pH:7.29,pco2:26,hco3:12.1,po2:98,na:138,k:5.4,cl:106,alb:38,glu:7.9,lac:1.4},fio2:0.21,age:61,
+ x:{ox:'adequate',ph:'acid',prim:'MA',comp:'appropriate_met',ag:'raised',delta:'04_08',fid:'AGMA+NAGMA'},
+ alt:['AGMA','NAGMA','AGMA+MAlk','RA+AGMA'],
+ dx:'Mixed high-gap and normal-gap metabolic acidosis of advanced chronic kidney disease',
+ teach:[
+  'Uraemic acidosis is typically mixed: reduced ammonium excretion causes a normal-gap acidosis, and retained phosphate, sulphate and organic anions raise the gap. The <b>delta ratio of 0.7</b> (0.4–0.8) picks up both.',
+  'Compare with DKA, where the ratio is near 1 (almost all high-gap).',
+  'Respiratory compensation is appropriate (Winter: 1.5 × 12.1 + 8 = 26 mmHg; measured 26).',
+  'Acidosis shifts potassium out of cells, which contributes to the potassium of 5.4. Persistent acidosis in CKD is usually treated with oral alkali and diet; guideline thresholds vary.'
+ ]},
+{id:'salicylate',lvl:3,short:'Salicylate',title:'Ringing ears after an overdose',
+ who:'24-year-old woman, six hours after taking an unknown number of aspirin tablets',
+ story:'Vomiting, ringing in the ears, sweating and fast, deep breathing. She is alert but agitated, with a raised temperature. The gas looks “normal” on the pH.',
+ vit:[['HR','122 /min'],['BP','110/68'],['RR','36 /min'],['SpO₂','98% (air)'],['Temp','38.1 °C'],['Other','Tinnitus, sweating']],
+ g:{pH:7.40,pco2:20,hco3:12.0,po2:112,na:140,k:3.4,cl:104,alb:40,glu:5.0,lac:3.2},fio2:0.21,age:24,
+ x:{ox:'adequate',ph:'norm',prim:'mixed',comp:'second',ag:'raised',delta:'08_2',fid:'RAl+AGMA'},
+ alt:['AGMA','RAl_ac','NAGMA','RAl+NAGMA'],
+ dx:'Salicylate toxicity: a respiratory alkalosis plus a high anion gap metabolic acidosis',
+ teach:[
+  'Salicylate directly stimulates the respiratory centre (respiratory alkalosis) and uncouples oxidative phosphorylation (lactic and ketoacidosis, a high-gap acidosis). Adults usually show this mixed picture; young children tend to become acidotic sooner.',
+  'A pH of 7.40 with a PaCO₂ of 20 and an HCO₃⁻ of 12 is <b>not</b> “compensated”: Winter’s formula for a metabolic acidosis would give a PaCO₂ of 26, so the respiratory component is greater than compensation. There are two primary disorders.',
+  'Lactate (3.2) explains only a quarter of the 12 units of extra gap; salicylate, ketones and other organic acids account for the rest.',
+  'Intubating and sedating a salicylate-poisoned patient can be dangerous because the loss of the hyperventilation can drop the pH sharply. Get poison-centre advice early; treatment includes urinary alkalinisation and, in severe cases, dialysis.'
+ ]},
+{id:'icu',lvl:3,short:'Mixed alkalosis',title:'Over-ventilated and drained',
+ who:'58-year-old man, day 3 after an oesophagectomy, on the ventilator',
+ story:'The minute volume was turned up after an earlier high PaCO₂ and has not been turned back down. Nasogastric losses are about 2 L a day and a furosemide infusion is running. He is sedated and haemodynamically stable.',
+ vit:[['HR','96 /min'],['BP','118/72'],['RR','26 /min (vent)'],['SpO₂','98% (30% O₂)'],['Temp','37.4 °C'],['NG losses','2 L / day']],
+ g:{pH:7.65,pco2:30,hco3:31.9,po2:105,na:140,k:2.9,cl:99,alb:36,glu:7.0,lac:0.9},fio2:0.30,age:58,
+ x:{ox:'adequate',ph:'alk',prim:'mixed',comp:'second',ag:'normal',delta:'na',fid:'RAl+MAlk'},
+ alt:['MAlk','RAl_ac','RAl_ch','RA+MAlk'],
+ dx:'Combined respiratory alkalosis (over-ventilation) and metabolic alkalosis (gastric losses and diuretic)',
+ teach:[
+  'A low PaCO₂ and a high HCO₃⁻ both push the pH up. Neither is compensating for the other, so two alkaloses add together and the pH is dangerously high (7.65) even though each component alone is modest.',
+  'The respiratory part is iatrogenic and fixable: turn the minute volume down. The metabolic part needs chloride and potassium replaced and the diuretic and gastric losses reviewed.',
+  'Severe alkalaemia lowers the ionised calcium and reduces cerebral and coronary blood flow, and it predisposes to arrhythmias and seizures.',
+  'On a ventilator, always check the gas against the settings: the PaCO₂ is largely something the clinician has chosen.'
+ ]},
+{id:'sepsis',lvl:3,short:'Sepsis',title:'Fever, confusion and low blood pressure',
+ who:'71-year-old woman, two days of cough and fever, now hypotensive',
+ story:'Right lower lobe consolidation on the chest X-ray. Blood pressure 82/40 despite 2 L of fluid, with a urine output of 10 mL an hour. She is on 40% oxygen by mask.',
+ vit:[['HR','128 /min'],['BP','82/40'],['RR','30 /min'],['SpO₂','92% (40% O₂)'],['Temp','39.1 °C'],['GCS','13 / 15']],
+ g:{pH:7.31,pco2:29,hco3:14.1,po2:78,na:137,k:4.9,cl:103,alb:20,glu:8.8,lac:6.8},fio2:0.40,age:71,
+ x:{ox:'hyp_h',ph:'acid',prim:'MA',comp:'appropriate_met',ag:'raised',delta:'08_2',fid:'AGMA'},
+ alt:['NAGMA','AGMA+NAGMA','AGMA+MAlk','RAl+AGMA'],
+ dx:'Lactic acidosis (with kidney injury) in septic shock from pneumonia',
+ teach:[
+  'The raw anion gap is 20, but the albumin is only 20 g/L, so the <b>corrected gap is 25</b>: the low albumin hides 5 units of gap. In sick patients with hypoalbuminaemia always correct the gap.',
+  'Lactate (6.8) explains about half of the 13 extra units; the rest probably reflects acute kidney injury and other unmeasured anions. The delta ratio is 1.3: a pure high-gap acidosis.',
+  'On supplemental oxygen use the PaO₂/FiO₂ ratio: 78 / 0.40 = 195, which is markedly impaired gas exchange from pneumonia.',
+  'Respiratory compensation is appropriate now (expected PaCO₂ 29). Watch for tiring: a rising PaCO₂ in a septic patient who is working hard to breathe is a late and dangerous sign.'
+ ]},
+{id:'cirrhosis',lvl:3,short:'Cirrhosis',title:'Alcohol-related cirrhosis and bleeding',
+ who:'58-year-old man with alcohol-related cirrhosis and ascites',
+ story:'He vomited blood overnight and is now pale and tachycardic, with a distended abdomen. After two units of blood and fluid he is more alert. The registrar describes the gas as “a mild acidosis with a borderline anion gap”.',
+ vit:[['HR','112 /min'],['BP','98/58'],['RR','22 /min'],['SpO₂','95% (air)'],['Temp','36.9 °C'],['Other','Ascites']],
+ g:{pH:7.33,pco2:33,hco3:16.8,po2:88,na:137,k:3.9,cl:106,alb:22,glu:6.1,lac:4.6},fio2:0.21,age:58,
+ x:{ox:'adequate',ph:'acid',prim:'MA',comp:'appropriate_met',ag:'raised',delta:'08_2',fid:'AGMA'},
+ alt:['NAGMA','AGMA+NAGMA','AGMA+MAlk','RAl+AGMA'],
+ dx:'Lactic (high anion gap) metabolic acidosis from haemorrhage and impaired lactate clearance, masked by hypoalbuminaemia',
+ teach:[
+  'The uncorrected gap is 14 (borderline). With an albumin of 22 g/L the corrected gap is about 19: <b>raised</b>. In cirrhosis hypoalbuminaemia routinely hides a high-gap acidosis.',
+  'The delta ratio is 0.93: a simple high-gap acidosis, with appropriate respiratory compensation (Winter: 1.5 × 16.8 + 8 = 33 mmHg).',
+  'Lactate (4.6) accounts for most of the extra gap: the haemorrhage reduces perfusion and the diseased liver clears lactate poorly.'
+ ]},
+{id:'aka',lvl:3,short:'Alcohol',title:'A binge drinker with abdominal pain: the gas looks fine',
+ who:'46-year-old man with a history of heavy alcohol use',
+ story:'Several days of heavy drinking, then three days of persistent vomiting with abdominal pain and no food. He is dehydrated and tachycardic. A bedside glucose is 4.8 mmol/L and the gas “looks reassuring”.',
+ vit:[['HR','118 /min'],['BP','104/62'],['RR','18 /min'],['SpO₂','98% (air)'],['Temp','36.5 °C'],['Glucose','4.8 mmol/L']],
+ g:{pH:7.41,pco2:40,hco3:24.5,po2:96,na:138,k:3.0,cl:85,alb:35,glu:4.8,lac:3.0},fio2:0.21,age:46,
+ x:{ox:'adequate',ph:'norm',prim:'none',comp:'na',ag:'raised',delta:'alk',fid:'AGMA+MAlk'},
+ alt:['none','MAlk','AGMA','AGMA+NAGMA'],
+ dx:'Alcoholic ketoacidosis (high-gap acidosis) with a metabolic alkalosis from vomiting: a normal pH hiding two disorders',
+ teach:[
+  'The pH, PaCO₂ and HCO₃⁻ are all normal, but the corrected anion gap is about 30. A normal gas can hide two opposing processes: ketoacidosis (adds acid, raises the gap) and vomiting (loses acid and chloride, raises the HCO₃⁻).',
+  'When the HCO₃⁻ does not fall in step with the gap, suspect a concealed metabolic alkalosis: here the HCO₃⁻ plus the rise in gap is about 42, far above the usual 24–26.',
+  'Alcoholic ketoacidosis often has a low or normal glucose, which is why it is mistaken for something else. Check blood β-hydroxybutyrate. Treatment is fluids with dextrose, thiamine before glucose, and replacement of potassium, magnesium and phosphate.',
+  'Always calculate the anion gap, even when the pH looks normal.'
+ ]},
+{id:'tiring',lvl:3,short:'Tiring DKA',title:'The DKA patient who has gone quiet',
+ who:'24-year-old man with diabetic ketoacidosis, six hours into treatment',
+ story:'He had been breathing deeply at 32 breaths a minute. The nurse reports that he has “settled and is breathing more slowly”. He is now drowsy and difficult to rouse.',
+ vit:[['HR','130 /min'],['BP','94/52'],['RR','14 /min'],['SpO₂','94% (air)'],['Temp','36.2 °C'],['GCS','10 / 15']],
+ g:{pH:7.04,pco2:38,hco3:9.9,po2:96,na:136,k:5.9,cl:96,alb:41,glu:34.0,lac:3.5},fio2:0.21,age:24,
+ x:{ox:'adequate',ph:'acid',prim:'MA',comp:'second',ag:'raised',delta:'08_2',fid:'RA+AGMA'},
+ alt:['AGMA','AGMA+NAGMA','RA_ac','RAl+AGMA'],
+ dx:'Diabetic ketoacidosis with failing respiratory compensation (an added respiratory acidosis): impending respiratory arrest',
+ teach:[
+  'A PaCO₂ of 38 mmHg looks normal, but with an HCO₃⁻ of 9.9 the compensating PaCO₂ should be about 23 ± 2. The “normal” value means he can no longer keep up the hyperventilation: a respiratory acidosis has been added to the metabolic one.',
+  'The falling respiratory rate and drowsiness are warning signs, not improvement. They may reflect exhaustion, cerebral oedema or sedation. Call for senior and critical care help; a pH below 7.0 is a severe acidosis.',
+  'If he has to be intubated, the ventilator must match the very high minute ventilation he was generating beforehand, or the pH will fall further.'
+ ]},
+{id:'co',lvl:3,short:'Carbon monoxide',title:'Headache, vomiting and a normal oximeter',
+ who:'35-year-old woman found drowsy in a poorly ventilated flat in winter, with a gas heater running',
+ story:'She has had a headache and nausea for two days; her flatmate has the same symptoms. The pulse oximeter reads 99% on air. A gas is taken on room air.',
+ vit:[['HR','118 /min'],['BP','100/60'],['RR','24 /min'],['SpO₂','99% (air)'],['Temp','36.5 °C'],['GCS','12 / 15']],
+ g:{pH:7.31,pco2:31,hco3:15.1,po2:102,na:139,k:4.0,cl:103,alb:40,glu:6.6,lac:7.8,cohb:32,methb:0.8,o2hb:66},fio2:0.21,age:35,
+ x:{ox:'carriage',ph:'acid',prim:'MA',comp:'appropriate_met',ag:'raised',delta:'08_2',fid:'AGMA'},
+ alt:['NAGMA','AGMA+NAGMA','RAl+AGMA','AGMA+MAlk'],
+ dx:'Carbon monoxide poisoning with lactic acidosis',
+ teach:[
+  'The PaO₂ of 102 is normal because it measures only the oxygen <i>dissolved</i> in plasma. About a third of the haemoglobin (COHb 32%) is occupied by carbon monoxide, so the oxygen content and delivery are severely reduced.',
+  'A pulse oximeter cannot tell carboxyhaemoglobin from oxyhaemoglobin and reads about 99%. The saturation calculated from the PaO₂ on the printout is equally false. Only co-oximetry (measured COHb and O₂Hb) tells the truth.',
+  'Tissue hypoxia causes a lactic acidosis: the gap (corrected 21) is mostly explained by the lactate (7.8), with appropriate respiratory compensation.',
+  'Treat with 100% oxygen (it shortens the COHb half-life from about 5 hours to about 1 hour), look for others exposed, and take senior or poison-centre advice about hyperbaric oxygen (criteria vary between centres). Smokers can have a COHb of up to about 10% at baseline.'
+ ]},
+{id:'methb',lvl:3,short:'Methaemoglobin',title:'Blue, and oxygen does not help',
+ who:'27-year-old man, two hours after an outpatient endoscopy with topical benzocaine spray',
+ story:'He became cyanosed an hour after the procedure. He is comfortable, with no cough or chest pain. His pulse oximeter reads 85% and does not improve with high-flow oxygen; the arterial blood looks dark brown. The gas shown was taken on room air before oxygen was started.',
+ vit:[['HR','104 /min'],['BP','128/74'],['RR','20 /min'],['SpO₂','85% (no change on O₂)'],['Temp','36.8 °C'],['Other','Cyanosed, comfortable']],
+ g:{pH:7.43,pco2:38,hco3:24.4,po2:96,na:140,k:4.1,cl:105,alb:42,glu:5.2,lac:1.6,cohb:1.0,methb:38,o2hb:60},fio2:0.21,age:27,
+ x:{ox:'carriage',ph:'norm',prim:'none',comp:'na',ag:'normal',delta:'na',fid:'none'},
+ alt:['RAl_ac','AGMA','RA_ac','NAGMA'],
+ dx:'Methaemoglobinaemia (benzocaine): a normal acid–base gas, a normal PaO₂ and a failure of oxygen carriage',
+ teach:[
+  'The PaO₂ is normal and so are the pH, PaCO₂ and HCO₃⁻: the lungs and acid–base balance are fine. The problem is the haemoglobin: 38% is oxidised to methaemoglobin (Fe³⁺), which cannot carry oxygen and shifts the dissociation curve to the left.',
+  'In significant methaemoglobinaemia the pulse oximeter drifts towards about 85% whatever the true saturation, and it does not improve with oxygen. A “saturation gap” (a low SpO₂ against a normal PaO₂) should make you think of dyshaemoglobins: carboxy-, met- and sulph-haemoglobin.',
+  'A normal acid–base gas does not make a normal patient. Co-oximetry measures MetHb and COHb directly.',
+  'Stop the oxidising agent. Methylene blue is the antidote for symptomatic patients or high levels (check for G6PD deficiency, in which it can cause haemolysis); take senior or poison-centre advice.'
+ ]}
+];
+
+/* ============================================================
+   UI: cases trainer, interpreter, reference, units
+   ============================================================ */
+var UNIT='mmhg',PROG={},RT={},CI=0,TAB='cases';
+function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{window.localStorage.setItem(k,v);}catch(e){}}
+function fp(mm){return UNIT==='kpa'?(mm*KPA).toFixed(1):String(Math.round(mm));}
+function pu(){return UNIT==='kpa'?'kPa':'mmHg';}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fmtScore(x){return x%1?x.toFixed(1):String(x);}
+function caseV(c){var g=c.g;return {pH:g.pH,pco2:g.pco2,hco3:g.hco3,po2:g.po2,fio2:c.fio2,age:c.age,na:g.na,cl:g.cl,alb:g.alb!=null?g.alb/10:null,lac:g.lac,cohb:g.cohb,methb:g.methb,pb:760};}
+
+/* ---- step definitions ---- */
+var STEPS={
+  ox:{name:'Oxygenation',
+    q:function(c){return c.fio2>0.24?'The patient is on '+r0(c.fio2*100)+'% oxygen. What does the oxygenation tell you?':'The sample was taken on room air. What does the oxygenation tell you?';},
+    opts:[['adequate','Adequate: no oxygenation problem'],['hyp_n','Hypoxaemia with a normal A–a gradient (hypoventilation or low inspired oxygen)'],['hyp_h','Impaired gas exchange: a raised A–a gradient (on air) or a PaO₂/FiO₂ below 300 (on oxygen)'],['carriage','The PaO₂ is not the problem: oxygen carriage is impaired (look at the co-oximetry)']]},
+  ph:{name:'pH',q:'What does the pH say?',
+    opts:[['acid','Acidaemia (pH below 7.35)'],['norm','Normal pH (7.35–7.45)'],['alk','Alkalaemia (pH above 7.45)']]},
+  prim:{name:'Primary disturbance',q:'Which disturbance explains the gas?',
+    opts:[['RA','Respiratory acidosis'],['RAl','Respiratory alkalosis'],['MA','Metabolic acidosis'],['MAlk','Metabolic alkalosis'],['mixed','Two primary disturbances (a mixed disorder)'],['none','No disturbance: the pH, PaCO₂ and HCO₃⁻ are all normal']]},
+  comp:{name:'Compensation',q:'Is the compensation what you would expect for that primary disturbance?',
+    opts:[['acute_resp','Acute respiratory disorder: little renal compensation yet'],['chronic_resp','Chronic respiratory disorder: renal compensation is established'],['partial_resp','Partial compensation: between acute and chronic (acute-on-chronic)'],['appropriate_met','Metabolic disorder with appropriate respiratory compensation'],['second','Not as expected: a second acid–base disorder is present'],['na','Not applicable: there is no primary disturbance']]},
+  ag:{name:'Anion gap',q:'Calculate the anion gap, corrected for albumin if it is low. Is it raised?',
+    opts:[['normal','Normal (12 or less)'],['borderline','Borderline (13–14)'],['raised','Raised (15 or more)']]},
+  delta:{name:'Delta ratio',q:'The gap is raised. What does the delta ratio tell you?',
+    opts:[['lt04','Below 0.4: mostly a normal-gap (hyperchloraemic) acidosis'],['04_08','0.4–0.8: a combined high-gap and normal-gap acidosis'],['08_2','0.8–2.0: a simple high-gap acidosis'],['gt2','Above 2: a high-gap acidosis with a concurrent metabolic alkalosis'],['alk','The HCO₃⁻ is not low: the raised gap hides a concurrent metabolic alkalosis']]},
+  fid:{name:'Diagnosis',q:'Putting it together, which is the best description of this gas?'}
+};
+var FBROWS={ox:['ox'],ph:['ph'],prim:['prim'],comp:['comp'],ag:['ag'],delta:['delta','lact'],fid:['sum']};
+
+function hintFor(k,c){
+  var R=c.R,o=R.ox,s=R.sel,A=R.agd;
+  if(k==='ox'){
+    if(o.carriage)return 'The PaO₂ measures only the oxygen dissolved in plasma. Look at the co-oximetry as well: how much of the haemoglobin can actually carry oxygen?';
+    if(o.onAir)return 'On room air, PAO₂ ≈ 150 − 1.2 × PaCO₂ = '+r0(o.pao2)+' mmHg ('+(o.pao2*KPA).toFixed(1)+' kPa). The A–a gradient = PAO₂ − PaO₂ = '+r0(o.aa)+' mmHg, and the expected gradient is about age/4 + 4 = '+r0(o.exp)+'. A PaO₂ of 80 mmHg (10.7 kPa) or more is not hypoxaemia.';
+    return 'On supplemental oxygen use the PaO₂/FiO₂ ratio: '+r0(o.po2)+' / '+f2(o.fio2)+' = '+r0(o.pf)+'. Above 300 is adequate; below 300 gas exchange is impaired.';
+  }
+  if(k==='ph')return 'Acidaemia is a pH below 7.35 and alkalaemia a pH above 7.45. The pH here is '+f2(R.pH)+'.';
+  if(k==='prim')return 'Which of PaCO₂ and HCO₃⁻ has moved in the direction that explains the pH? Note which side of 7.40 the pH is on. If PaCO₂ and HCO₃⁻ both push the pH the same way, think of two disorders; if all three are normal there is no primary disturbance.';
+  if(k==='comp'){
+    var ids=s.primary?[s.primary]:s.cand;
+    if(!ids.length)return 'With no primary disturbance there is nothing to compensate for.';
+    return ids.map(function(id){var e=s.ev[id];
+      if(id==='MA')return 'For a metabolic acidosis, Winter’s formula gives an expected PaCO₂ of '+f1(e.e)+' ± 2 mmHg.';
+      if(id==='MAlk')return 'For a metabolic alkalosis the expected PaCO₂ is '+f1(e.e)+' ± 5 mmHg.';
+      if(id==='RA')return 'For a respiratory acidosis the expected HCO₃⁻ is '+f1(e.aE)+' mmol/L if acute and '+f1(e.cE)+' if chronic.';
+      return 'For a respiratory alkalosis the expected HCO₃⁻ is '+f1(e.aE)+' mmol/L if acute and '+f1(e.cE)+' if chronic.';
+    }).join(' ')+' Compare with what was measured.';
+  }
+  if(k==='ag'){var v=R.in;return 'AG = Na − Cl − HCO₃⁻ = '+r0(v.na)+' − '+r0(v.cl)+' − '+f1(R.hco3)+' = '+f1(A.ag)+'. '+(A.alb!==null&&A.alb<4.0?'The albumin is '+r0(A.alb*10)+' g/L: add 2.5 for each 1 g/dL (10 g/L) below 40 g/L to get the corrected gap. ':'')+'Normal is up to 12; 13–14 is borderline; 15 or more is raised.';}
+  if(k==='delta'){
+    if(A.dcat==='alk')return 'The HCO₃⁻ is '+f1(R.hco3)+', which is not below 24, yet the gap is raised. What must have happened to the bicarbonate to keep it up?';
+    return 'Delta ratio = (corrected AG − 12) / (24 − HCO₃⁻) = '+f1(A.agc-12)+' / '+f1(24-R.hco3)+' = '+f2(A.dR)+'. Compare with 0.4, 0.8 and 2.';
+  }
+  return 'Combine the primary disturbance, the compensation (is a second disorder present?) and the anion gap and delta ratio. Include every disorder you found.';
+}
+
+/* ---- slip printout ---- */
+function flg(x,lo,hi){return x<lo?'lo':(x>hi?'hi':'');}
+function srow(n,val,unit,rng,fl){
+  return '<div class="r"><span class="n">'+n+'</span><span class="v'+(fl?' '+fl:'')+'">'+val+(unit?'<span class="u">'+unit+'</span>':'')+(fl?'<i>'+(fl==='hi'?'▲':'▼')+'</i>':'')+'</span><span class="rg">'+rng+'</span></div>';
+}
+function slipHTML(c){
+  var g=c.g,R=c.R,o=R.ox,kp=UNIT==='kpa',onAir=c.fio2<=0.24,h='<div class="slipwrap"><div class="slip"><h4>Arterial blood gas · 37 °C</h4>';
+  h+=srow('pH',f2(g.pH),'','7.35–7.45',flg(g.pH,7.35,7.45));
+  h+=srow('PaCO₂',fp(g.pco2),pu(),kp?'4.7–6.0':'35–45',flg(g.pco2,35,45));
+  h+=srow('PaO₂',fp(g.po2),pu(),onAir?(kp?'10.7–13.3':'80–100'):'on supplemental O₂',onAir?flg(g.po2,80,100):'');
+  h+=srow('HCO₃⁻ (calc)',f1(g.hco3),'mmol/L','22–26',flg(g.hco3,22,26));
+  h+=srow('Base excess',(R.be<0?'−':'+')+Math.abs(R.be).toFixed(1),'mmol/L','−2 to +2',flg(R.be,-2,2));
+  if(o)h+=srow('SaO₂ (calc)',r0(o.sao2c),'%','94–98',flg(o.sao2c,94,98));
+  h+=srow('FiO₂',f2(c.fio2),'',onAir?'room air':'supplemental O₂','');
+  h+='</div><div class="slip"><h4>Chemistry and co-oximetry</h4>';
+  if(g.na!=null)h+=srow('Sodium',g.na,'mmol/L','135–145',flg(g.na,135,145));
+  if(g.k!=null)h+=srow('Potassium',f1(g.k),'mmol/L','3.5–5.0',flg(g.k,3.5,5.0));
+  if(g.cl!=null)h+=srow('Chloride',g.cl,'mmol/L','98–107',flg(g.cl,98,107));
+  if(g.alb!=null)h+=srow('Albumin',g.alb,'g/L','35–50',flg(g.alb,35,50));
+  if(g.glu!=null)h+=srow('Glucose',f1(g.glu),'mmol/L','3.9–7.8',flg(g.glu,3.9,7.8));
+  if(g.lac!=null)h+=srow('Lactate',f1(g.lac),'mmol/L','below 2.0',g.lac>=2.0?'hi':'');
+  if(g.cohb!=null)h+=srow('COHb',f1(g.cohb),'%','below 3',g.cohb>3?'hi':'');
+  if(g.methb!=null)h+=srow('MetHb',f1(g.methb),'%','below 1.5',g.methb>1.5?'hi':'');
+  if(g.o2hb!=null)h+=srow('O₂Hb (measured)',r0(g.o2hb),'%','94–98',flg(g.o2hb,94,98));
+  h+='<div class="slipnote">'+((g.na==null||g.cl==null)?'Sodium and chloride were not measured, so the anion gap cannot be calculated here.':'The anion gap is not printed: calculate it yourself.')+'</div></div></div>';
+  return h;
+}
+function rowHTML(r){return '<div class="wrow'+(r.w?' warn':'')+'"><span class="wk">'+esc(r.k)+'</span>'+r.h+'</div>';}
+
+/* ---- case trainer ---- */
+function rt(i){
+  if(!RT[i]){
+    var c=CASES[i],R=c.R,s=[];
+    if(R.ox)s.push('ox');
+    s.push('ph','prim','comp');
+    if(R.step.ag!==null&&R.step.ag!==undefined)s.push('ag');
+    if(R.step.delta&&R.step.delta!=='na')s.push('delta');
+    s.push('fid');
+    RT[i]={steps:s,k:0,ans:[],sel:null,hint:{},done:false,order:null};
+  }
+  return RT[i];
+}
+function expected(c,k){return k==='fid'?c.R.fid:c.R.step[k];}
+function stepOpts(c,k,r){
+  if(k==='fid'){if(!r.order)r.order=shuffle([c.R.fid].concat(c.alt));return r.order.map(function(id){return [id,finalLabel(id)];});}
+  return STEPS[k].opts;
+}
+function labelOf(c,k,id,r){var o=stepOpts(c,k,r);for(var i=0;i<o.length;i++)if(o[i][0]===id)return o[i][1];return id;}
+function score(r){var s=0;r.ans.forEach(function(a){if(a&&a.ok)s+=a.hint?0.5:1;});return s;}
+function stepQ(k,c){var q=STEPS[k].q;return typeof q==='function'?q(c):q;}
+function fbText(c,k,rowsById){
+  if(k==='fid')return '<b>'+esc(finalLabel(c.R.fid))+'.</b> '+esc(c.dx)+'.';
+  return FBROWS[k].map(function(id){return rowsById[id]||'';}).filter(Boolean).join('<br><br>');
+}
+function doneStep(c,k,j,a,r,rowsById){
+  var exp=expected(c,k),ok=a.ok;
+  var h='<div class="step '+(ok?'ok':'bad')+'"><div class="sh"><span class="sn">Step '+(j+1)+' · '+STEPS[k].name+'</span><span class="sn">'+(ok?(a.hint?'Correct with a hint · ½ point':'Correct · 1 point'):'Not quite · 0 points')+'</span></div>';
+  h+='<div class="who">'+stepQ(k,c)+'</div><div>Your answer: <b>'+esc(labelOf(c,k,a.sel,r))+'</b></div>';
+  if(!ok)h+='<div>Best answer: <b>'+esc(labelOf(c,k,exp,r))+'</b></div>';
+  return h+'<div class="fb '+(ok?'ok':'bad')+'">'+fbText(c,k,rowsById)+'</div></div>';
+}
+function activeStep(c,k,j,r){
+  var h='<div class="step"><div class="sh"><span class="sn">Step '+(j+1)+' of '+r.steps.length+' · '+STEPS[k].name+'</span></div><div class="who">'+stepQ(k,c)+'</div>';
+  if(r.hint[k])h+='<div class="hint"><b>Hint.</b> '+hintFor(k,c)+'</div>';
+  h+='<div class="opts" role="radiogroup" aria-label="'+STEPS[k].name+'">';
+  stepOpts(c,k,r).forEach(function(o){h+='<label class="opt'+(r.sel===o[0]?' sel':'')+'"><input type="radio" name="opt" value="'+o[0]+'"'+(r.sel===o[0]?' checked':'')+'><span>'+esc(o[1])+'</span></label>';});
+  h+='</div><div class="row"><button class="btn primary" id="check"'+(r.sel?'':' disabled')+'>Check answer</button><button class="btn" id="hintBtn"'+(r.hint[k]?' disabled':'')+'>'+(r.hint[k]?'Hint shown':'Show a hint (costs half a point)')+'</button></div></div>';
+  return h;
+}
+function caseHead(c,i){
+  return '<div class="head"><span class="eyebrow">Case '+(i+1)+' of '+CASES.length+' · Level '+c.lvl+': '+LEVELS[c.lvl]+'</span><h2>'+esc(c.title)+'</h2></div>'
+    +'<div class="two"><div class="card"><div class="who">'+esc(c.who)+'</div><p>'+esc(c.story)+'</p></div><div class="obs">'
+    +c.vit.map(function(v){return '<div class="ob"><small>'+esc(v[0])+'</small><b>'+esc(v[1])+'</b></div>';}).join('')+'</div></div>';
+}
+function explain(c,r,rows){
+  var sc=score(r),max=r.steps.length,perfect=sc>=max;
+  var h='<div class="banner '+(perfect?'ok':'part')+'" id="expl"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>'+esc(c.dx)+'</h3><p>'+esc(finalLabel(c.R.fid))+'</p></div><div class="score" aria-label="Score">'+fmtScore(sc)+' / '+max+'</div></div></div>';
+  h+='<div class="grid2"><div class="work">'+rows.map(rowHTML).join('')+'</div><div><div class="mapbox">'+mapSVG(c.R)+'<div class="cap">'+mapCaption()+'</div></div>';
+  h+='<div class="card" style="margin-top:14px"><h3>Teaching points</h3><ul class="tight">'+c.teach.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul></div></div></div>';
+  h+='<div class="row sect"><button class="btn primary" id="nextCase">'+(CI<CASES.length-1?'Next case':'Back to case 1')+'</button><button class="btn" id="retry">Try this case again</button><button class="btn" id="toInterp">Open in the interpreter</button></div>';
+  return h;
+}
+function renderCase(){
+  var c=CASES[CI],r=rt(CI),rows=work(c.R),rowsById={},h=caseHead(c,CI)+slipHTML(c);
+  rows.forEach(function(x){rowsById[x.id]=x.h;});
+  r.steps.forEach(function(k,j){
+    if(j>r.k)return;
+    var a=r.ans[j];
+    h+=a?doneStep(c,k,j,a,r,rowsById):activeStep(c,k,j,r);
+  });
+  if(r.ans[r.k]&&!r.done){
+    h+='<div class="row">'+(r.k<r.steps.length-1?'<button class="btn primary" id="nextStep">Next step</button>':'<button class="btn primary" id="finish">See the full explanation</button>')+'</div>';
+  }
+  if(r.done)h+=explain(c,r,rows);
+  $('caseView').innerHTML=h;
+}
+function renderStepper(){
+  var h='',lv=0,n=0,i;
+  CASES.forEach(function(c,i){
+    if(c.lvl!==lv){lv=c.lvl;h+='<span class="lvl">Level '+lv+'</span>';}
+    var p=PROG[c.id],cls=p?(p.best>=p.max?' ok':' part'):'';
+    if(p&&p.best>=p.max)n++;
+    h+='<button class="pill'+cls+'" data-i="'+i+'" title="'+esc(c.title)+'"'+(i===CI?' aria-current="true"':'')+'><span class="dot"></span>'+(i+1)+'<span class="pn">'+esc(c.short)+'</span></button>';
+  });
+  h+='<span class="lvl" style="margin-left:6px">'+n+' of '+CASES.length+' with full marks</span>';
+  $('stepper').innerHTML=h;
+}
+function loadProg(){
+  var s=lsGet('abg.prog.v1');
+  try{PROG=s?JSON.parse(s):{};}catch(e){PROG={};}
+  if(!PROG||typeof PROG!=='object')PROG={};
+}
+function saveProg(c,r){
+  var sc=score(r),max=r.steps.length,p=PROG[c.id];
+  if(!p||sc>p.best||p.max!==max)PROG[c.id]={best:Math.max(sc,p&&p.max===max?p.best:0),max:max};
+  lsSet('abg.prog.v1',JSON.stringify(PROG));
+  renderStepper();
+}
+function openCase(i,noScroll){
+  CI=Math.max(0,Math.min(CASES.length-1,i));
+  renderStepper();renderCase();
+  if(!noScroll)try{$('stepper').scrollIntoView({block:'start'});}catch(e){}
+}
+function scrollCur(){
+  var els=document.querySelectorAll('#caseView .step'),el=els.length?els[els.length-1]:null;
+  if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){el.scrollIntoView();}
+}
+function onCaseClick(e){
+  var t=e.target,btn=t.closest?t.closest('button'):null;
+  if(!btn)return;
+  var c=CASES[CI],r=rt(CI),k=r.steps[r.k];
+  if(btn.id==='check'&&r.sel){
+    r.ans[r.k]={sel:r.sel,ok:r.sel===expected(c,k),hint:!!r.hint[k]};
+    r.sel=null;renderCase();
+    var nb=$('nextStep')||$('finish');if(nb)nb.focus({preventScroll:true});scrollCur();
+  }else if(btn.id==='hintBtn'){r.hint[k]=true;renderCase();}
+  else if(btn.id==='nextStep'){r.k++;r.sel=null;renderCase();scrollCur();}
+  else if(btn.id==='finish'){r.done=true;saveProg(c,r);renderCase();var ex=$('expl');if(ex)ex.scrollIntoView({block:'start',behavior:'smooth'});}
+  else if(btn.id==='nextCase'){openCase(CI<CASES.length-1?CI+1:0);}
+  else if(btn.id==='retry'){delete RT[CI];renderCase();window.scrollTo(0,0);}
+  else if(btn.id==='toInterp'){loadExample(CI);showTab('interp');}
+}
+function onCaseChange(e){
+  var t=e.target;
+  if(t&&t.name==='opt'){
+    var r=rt(CI);r.sel=t.value;
+    var labels=$('caseView').querySelectorAll('.opt');
+    for(var i=0;i<labels.length;i++){var on=labels[i].querySelector('input').checked;labels[i].classList.toggle('sel',on);}
+    var cb=$('check');if(cb)cb.disabled=false;
+  }
+}
+
+/* ---- interpreter ---- */
+var FDEF=[
+  {g:'fGas',id:'pH',lab:'pH',ph:'7.40'},
+  {g:'fGas',id:'pco2',lab:'PaCO₂',p:1,ph:'40'},
+  {g:'fGas',id:'hco3',lab:'HCO₃⁻',u:'mmol/L',ph:'24'},
+  {g:'fGas',id:'po2',lab:'PaO₂',p:1,ph:'95'},
+  {g:'fGas',id:'fio2',lab:'FiO₂',u:'%',ph:'21'},
+  {g:'fGas',id:'be',lab:'Base excess',u:'mmol/L',ph:'0'},
+  {g:'fLab',id:'na',lab:'Sodium',u:'mmol/L',ph:'140'},
+  {g:'fLab',id:'cl',lab:'Chloride',u:'mmol/L',ph:'104'},
+  {g:'fLab',id:'alb',lab:'Albumin',u:'g/L',ph:'40'},
+  {g:'fLab',id:'lac',lab:'Lactate',u:'mmol/L',ph:'1.0'},
+  {g:'fCo',id:'cohb',lab:'COHb',u:'%',ph:'1'},
+  {g:'fCo',id:'methb',lab:'MetHb',u:'%',ph:'0.5'},
+  {g:'fCo',id:'age',lab:'Age',u:'years',ph:'40'},
+  {g:'fCo',id:'pb',lab:'Barometric pressure',p:1,ph:'760'}
+];
+function phFor(f){
+  if(!f.p)return f.ph;
+  var mm=parseFloat(f.ph);return UNIT==='kpa'?(mm*KPA).toFixed(1):String(mm);
+}
+function buildFields(){
+  var by={fGas:'',fLab:'',fCo:''};
+  FDEF.forEach(function(f){
+    by[f.g]+='<div class="fld"><label for="f_'+f.id+'">'+f.lab+' <span class="u" data-u="'+f.id+'">'+(f.p?pu():(f.u||''))+'</span></label><input id="f_'+f.id+'" type="number" step="any" inputmode="decimal" autocomplete="off" placeholder="'+phFor(f)+'"></div>';
+  });
+  $('fGas').innerHTML=by.fGas;$('fLab').innerHTML=by.fLab;$('fCo').innerHTML=by.fCo;
+}
+function readV(){
+  var v={};
+  FDEF.forEach(function(f){
+    var s=$('f_'+f.id).value.trim(),x=s===''?null:parseFloat(s);
+    v[f.id]=(x===null||isNaN(x))?null:x;
+  });
+  if(UNIT==='kpa')['pco2','po2','pb'].forEach(function(k){if(v[k]!==null)v[k]=v[k]/KPA;});
+  if(v.alb!==null&&v.alb>=10)v.alb=v.alb/10;
+  return v;
+}
+function chipsFor(R){
+  var c=[];
+  c.push(['pH '+f2(R.pH)+(R.ph.cat==='acid'?' · acidaemia':(R.ph.cat==='alk'?' · alkalaemia':' · normal')),R.ph.cat==='acid'?'r':(R.ph.cat==='alk'?'b':'g')]);
+  if(R.disorders.length)R.disorders.forEach(function(t){var k=t.replace(/_.*$/,'');c.push([finalLabel(t),(k==='RA'||k==='MA'||k==='AGMA'||k==='NAGMA')?'r':'b']);});
+  else c.push(['No acid–base disturbance','g']);
+  if(R.borderline)c.push(['Borderline gas','w']);
+  if(R.agd)c.push(['Anion gap '+r0(R.agd.agc)+(R.agd.alb!==null&&R.agd.alb<4.0?' (albumin-corrected)':''),R.agd.cat==='raised'||R.agd.cat==='borderline'?'w':'g']);
+  if(R.lacCat&&R.lacCat!=='normal')c.push(['Lactate '+f1(R.agd&&R.agd.lac!==undefined?R.agd.lac:num(R.in.lac)),'w']);
+  if(R.ox){var o=R.ox;c.push([{adequate:'Oxygenation adequate',hyp_n:'Hypoxaemia, normal A–a gradient',hyp_h:'Impaired gas exchange',carriage:'Oxygen carriage impaired'}[o.step],o.step==='adequate'?'g':(o.step==='carriage'?'r':'w')]);}
+  return c.map(function(x){return '<span class="chip '+x[1]+'">'+esc(x[0])+'</span>';}).join('');
+}
+function interpHTML(R){
+  var h='<div class="card">';
+  (R.warn||[]).forEach(function(w){h+='<div class="fb bad" style="margin:0 0 8px">'+esc(w)+'</div>';});
+  if(R.outOfRange)return h+'<p style="color:var(--ink-2)">Correct the values above to see an interpretation.</p></div>';
+  if(R.cons&&R.cons.st!=='ok'&&!R.hco3Calc&&!R.pco2Calc&&!R.pHCalc)h+='<div class="fb bad" style="margin:0 0 8px">The interpretation below uses the values exactly as entered.</div>';
+  h+='<div class="chips">'+chipsFor(R)+'</div><div class="sum">'+esc(finalLabel(R.fid))+'</div></div>';
+  h+='<div class="grid2" style="margin-top:14px"><div class="work">'+work(R).map(rowHTML).join('')+'</div><div><div class="mapbox">'+mapSVG(R)+'<div class="cap">'+mapCaption()+'</div></div>';
+  var cs=causesFor(R);
+  if(cs.length)h+='<div class="card" style="margin-top:14px"><h3>Think of …</h3><ul class="tight">'+cs.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul></div>';
+  h+='</div></div><p class="dis">Educational use only. The formulas are widely used teaching approximations, and reference ranges and thresholds differ between laboratories and sources. Interpret every gas in its clinical context and follow local protocols. This is not a medical device.</p>';
+  return h;
+}
+function runInterp(){
+  var v=readV(),n=(v.pH!==null)+(v.pco2!==null)+(v.hco3!==null),out=$('interpOut');
+  if(n<2){out.innerHTML='<div class="card"><p style="color:var(--ink-2)">Enter at least two of pH, PaCO₂ and HCO₃⁻ to see an interpretation. Everything else is optional.</p></div>';return;}
+  out.innerHTML=interpHTML(interpret(v));
+}
+function setField(id,x){
+  var el=$('f_'+id);if(!el)return;
+  el.value=(x===null||x===undefined||x==='')?'':String(x);
+}
+function loadExample(i){
+  var c=CASES[i],g=c.g;
+  function p(mm){return mm===undefined||mm===null?'':(UNIT==='kpa'?(mm*KPA).toFixed(1):String(mm));}
+  setField('pH',g.pH);setField('pco2',p(g.pco2));setField('hco3',g.hco3);setField('po2',p(g.po2));setField('fio2',r0(c.fio2*100));setField('be','');
+  setField('na',g.na);setField('cl',g.cl);setField('alb',g.alb);setField('lac',g.lac);
+  setField('cohb',g.cohb);setField('methb',g.methb);setField('age',c.age);setField('pb','');
+  $('ex').value=String(i);
+}
+function clearFields(){FDEF.forEach(function(f){setField(f.id,'');});$('ex').value='';runInterp();}
+
+/* ---- tabs and units ---- */
+var TABS=['cases','interp','ref'],PANEL={cases:'p-cases',interp:'p-interp',ref:'p-ref'};
+function showTab(t){
+  if(TABS.indexOf(t)<0)t='cases';
+  TAB=t;
+  TABS.forEach(function(n){
+    var on=n===t,b=$('tab-'+n);
+    b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;
+    $(PANEL[n]).hidden=!on;
+  });
+  if(t==='interp')runInterp();
+  try{history.replaceState(null,'','#'+t);}catch(e){}
+}
+function setUnit(u){
+  u=u==='kpa'?'kpa':'mmhg';
+  if(u!==UNIT){
+    var old=UNIT;
+    ['pco2','po2','pb'].forEach(function(k){
+      var el=$('f_'+k),x=parseFloat(el.value);
+      if(!isNaN(x)){var mm=old==='kpa'?x/KPA:x;el.value=u==='kpa'?(mm*KPA).toFixed(1):String(Math.round(mm*10)/10);}
+    });
+    UNIT=u;lsSet('abg.unit',u);
+  }
+  var bs=document.querySelectorAll('.units [data-u]');
+  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i].getAttribute('data-u')===UNIT?'true':'false');
+  FDEF.forEach(function(f){
+    if(!f.p)return;
+    var el=$('f_'+f.id),sp=document.querySelector('.fld .u[data-u="'+f.id+'"]');
+    if(el)el.placeholder=phFor(f);if(sp)sp.textContent=pu();
+  });
+  renderCase();
+  if(TAB==='interp')runInterp();
+}
+
+/* ---- checks (also used by the test hook) ---- */
+function selfTest(){
+  var bad=[];
+  CASES.forEach(function(c){
+    var R=c.R,e=c.x,got={ox:R.step.ox,ph:R.step.ph,prim:R.step.prim,comp:R.step.comp,ag:R.step.ag,delta:R.step.delta,fid:R.fid};
+    Object.keys(e).forEach(function(k){var g=got[k];if(g===undefined)g=null;if(g!==e[k])bad.push(c.id+' '+k+': expected '+e[k]+', got '+g);});
+    if(R.cons.st!=='ok')bad.push(c.id+' inconsistent gas');
+  });
+  return bad;
+}
+
+function init(){
+  loadProg();
+  UNIT=lsGet('abg.unit')==='kpa'?'kpa':'mmhg';
+  CASES.forEach(function(c){c.v=caseV(c);c.R=interpret(c.v);});
+  buildFields();
+  var ex='<option value="">Choose an example…</option>';
+  CASES.forEach(function(c,i){ex+='<option value="'+i+'">'+(i+1)+'. '+esc(c.short)+'</option>';});
+  $('ex').innerHTML=ex;
+  $('ex').addEventListener('change',function(){if(this.value!==''){loadExample(+this.value);runInterp();}});
+  $('clearBtn').addEventListener('click',clearFields);
+  $('p-interp').addEventListener('input',function(e){if(e.target&&e.target.tagName==='INPUT'){$('ex').value='';runInterp();}});
+  $('stepper').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.pill'):null;if(b)openCase(+b.getAttribute('data-i'),true);});
+  $('caseView').addEventListener('click',onCaseClick);
+  $('caseView').addEventListener('change',onCaseChange);
+  TABS.forEach(function(n,i){
+    var b=$('tab-'+n);
+    b.addEventListener('click',function(){showTab(n);});
+    b.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var j=(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length;showTab(TABS[j]);$('tab-'+TABS[j]).focus();e.preventDefault();}
+    });
+  });
+  var ub=document.querySelectorAll('.units [data-u]');
+  for(var i=0;i<ub.length;i++)ub[i].addEventListener('click',function(){setUnit(this.getAttribute('data-u'));});
+  renderStepper();renderCase();setUnit(UNIT);
+  var hsh=(location.hash||'').replace('#','');showTab(TABS.indexOf(hsh)>=0?hsh:'cases');
+}
+
+window.__abg={interpret:interpret,work:work,mapSVG:mapSVG,CASES:CASES,RT:RT,selfTest:selfTest,setUnit:setUnit,showTab:showTab,openCase:openCase,runInterp:runInterp,loadExample:loadExample,finalLabel:finalLabel,caseV:caseV};
+init();
+})();
+</script>
+</body>
+</html>

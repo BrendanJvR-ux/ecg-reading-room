@@ -137,15 +137,25 @@ ul.tight{margin:0;padding-left:20px;display:grid;gap:6px}
 .res{display:grid;gap:10px;margin-top:14px}
 .resrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .score{font:500 52px var(--f-mono);line-height:1}
+.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;font:500 13px var(--f-mono)}
+.sitenav a{color:var(--ink-2);text-decoration:none;padding:2px 0;border-bottom:2px solid transparent}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 </style>
 
 <div class="wrap">
+  <nav class="sitenav" aria-label="Sections">
+    <a href="index.html" aria-current="page">ECG cases</a>
+    <a href="occlusion-lab.html">Occlusion Lab</a>
+    <a href="code-room.html">Code Room</a>
+    <a href="abg-lab.html">ABG Lab</a>
+  </nav>
   <header class="top">
     <div>
       <p class="eyebrow">Interpret first, then see why</p>
       <h1>ECG Reading Room</h1>
     </div>
-    <p>Read the 12-lead, commit to a diagnosis, then see the systematic read and an anatomical plate showing where the pathology sits. Or <a href="occlusion-lab.html" style="color:var(--accent)">block an artery in the 3D Occlusion Lab</a> and watch the ECG change, or <a href="code-room.html" style="color:var(--accent)">run a resuscitation in the Code Room</a>: shocks, drugs and pacing on a live monitor.</p>
+    <p>Read the 12-lead, commit to a diagnosis, then see the systematic read and an anatomical plate showing where the pathology sits. Or <a href="occlusion-lab.html" style="color:var(--accent)">block an artery in the 3D Occlusion Lab</a> and watch the ECG change, or <a href="code-room.html" style="color:var(--accent)">run a resuscitation in the Code Room</a>: shocks, drugs and pacing on a live monitor. Or <a href="abg-lab.html" style="color:var(--accent)">work through arterial blood gases in the ABG Lab</a>.</p>
   </header>
   <div class="glbar" role="group" aria-label="Interactive management mode"><span class="eyebrow">Interactive management</span><button class="btn" data-gl="off" aria-pressed="true">Off</button><button class="btn" data-gl="aha" aria-pressed="false">AHA/ACC guidelines</button><button class="btn" data-gl="esc" aria-pressed="false">ESC guidelines</button><span class="glhint">Turn it on to manage each patient after you diagnose them.</span></div>
   <nav class="stepper" id="stepper" aria-label="Cases"></nav>

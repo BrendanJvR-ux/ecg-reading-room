@@ -48,7 +48,7 @@ Sources used: 2025 ACC/AHA/ACEP/NAEMSP/SCAI ACS; 2023 ESC ACS; 2023 ACC/AHA/ACCP
 - **Controls:** complete (transmural, ST elevation with reciprocal depression) or partial (subendocardial, ST depression with aVR elevation); a time slider from hyperacute to old infarct (T waves, ST, Q waves); heart rate; the 15 AHA coronary segments as buttons; click a segment in the bull's-eye to block its supply.
 - **Conduction:** a block on the proximal RCA also cuts off the SA and AV nodal arteries, so the rate slows and the PR lengthens.
 - **Dominance:** a toggle switches between three hearts. Right-dominant: the RCA gives off the posterior descending and posterolateral branches and the AV nodal artery. Co-dominant (balanced): the RCA gives the posterior descending artery and the AV nodal artery, and the circumflex gives the posterolateral branch. Left-dominant: the circumflex runs on to the crux and supplies both, and the RCA is short and mainly feeds the right ventricle. The tree, muscle ownership, segment buttons, AV-block effect and clinical notes all rebuild. A left-dominant circumflex also has a ramus intermedius over the anterolateral wall, so a proximal circumflex block (before the marginal branches) gives lateral elevation (I, aVL, V6) on top of the inferior and posterior changes, while a block beyond the marginals spares the lateral wall. Septal injury is weighted down on the surface ECG, since it sits between two cavities.
-- **Limits:** a simplified dipole model, and no co-dominant (balanced) variant: a teaching aid, not a clinical tool.
+- **Limits:** a simplified dipole model: a teaching aid, not a clinical tool.
 
 ## Code Room
 
@@ -58,4 +58,21 @@ Sources used: 2025 ACC/AHA/ACEP/NAEMSP/SCAI ACS; 2023 ESC ACS; 2023 ACC/AHA/ACCP
 - **Scoring:** a debrief lists objectives met, harmful actions and a score, against either the AHA (2025 ACLS) or the ERC (the resuscitation guideline used in Europe; the ESC has no resuscitation algorithm of its own) energies, drug doses and timing. The summaries are paraphrased, several source pages could not be read directly, and the page says so: check the full guidelines before relying on any of it.
 - **Controls:** pause, 1x/2x/4x speed, optional beep, rhythm label on or off, and a hint button. Best scores are remembered per scenario and guideline in the browser.
 
-## Occlusion Lab
+## ABG Lab
+
+`abg-lab.html` is a page for arterial blood gases, with three tabs and a mmHg/kPa switch for pressures.
+
+- **Cases:** 19 fictional patients in three levels: single disorders, compensation and oxygenation, and mixed or hidden disorders (for example salicylate toxicity, a normal-looking gas that hides alcoholic ketoacidosis, a diabetic ketoacidosis patient who is tiring, carbon monoxide and methaemoglobinaemia). Each shows the clinical picture and a blood gas printout, then asks the questions an examiner expects: oxygenation, pH, primary disturbance, compensation, anion gap, delta ratio and a final diagnosis. Every step is scored (a hint costs half a point) and explained with the worked numbers. A finished case adds an acid-base map and teaching points, and best scores are remembered in the browser.
+- **Interpreter:** type any gas (pH, PaCO2 and HCO3 are enough; PaO2, FiO2, sodium, chloride, albumin, lactate, COHb, MetHb and age are optional) and get the same worked interpretation, summary chips, a list of causes to think of, and the map. It warns about numbers that disagree with each other or are outside the range seen in life.
+- **Reference:** the method, normal values, compensation formulas, anion gap and delta ratio, oxygenation, and lists of causes.
+
+How it works:
+
+- **Consistency:** the pH, PaCO2 and HCO3 are checked against each other with Henderson-Hasselbalch ([H+] = 24 x PaCO2 / HCO3). A missing value is calculated from the other two.
+- **Primary disturbance and compensation:** the primary disorder is the one that explains the side of 7.40 the pH is on. Compensation is then compared with Winter's formula (PaCO2 = 1.5 x HCO3 + 8, +/-2), the expected PaCO2 in metabolic alkalosis (40 + 0.7 x (HCO3 - 24), +/-5), and the expected HCO3 in respiratory disorders (acute: +1 per 10 mmHg rise or -2 per 10 mmHg fall; chronic: +3.5 or -4.5; +/-2). A mismatch is reported as a second disorder, and two disorders that push the pH the same way are reported as mixed.
+- **Anion gap:** Na - Cl - HCO3, corrected by 2.5 for each 1 g/dL that albumin is below 4.0. A raised gap gets a delta ratio (below 0.4, 0.4-0.8, 0.8-2, above 2, or a bicarbonate that is not low, which means a concealed metabolic alkalosis) and a comparison with the lactate.
+- **Oxygenation:** the alveolar gas equation (R = 0.8) and an expected A-a gradient of age/4 + 4 on air, PaO2/FiO2 on supplemental oxygen, and a warning that the PaO2 and a pulse oximeter cannot be trusted when COHb is 5% or more or MetHb is 3% or more.
+- **Acid-base map:** pH against log PaCO2 with lines of constant HCO3 and the expected bands for each simple disorder, so a mixed disorder shows up as a point outside every band.
+- **Checks:** `window.__abg.selfTest()` re-runs every case through the engine against hand-written expected answers.
+
+The formulas are widely used teaching approximations, thresholds differ between sources and laboratories, and the cases are fictional. It is an educational tool, not a medical device: interpret every gas in its clinical context and follow local protocols.
