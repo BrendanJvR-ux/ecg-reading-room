@@ -1,0 +1,1574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LFT Lab</title>
+<meta name="description" content="Liver function test interpretation trainer: 19 worked cases, a free-entry interpreter with pattern map and scores, and a reference.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: site nav, three tabs (cases, interpreter, reference), gas units switch. The acid-base map sits beside each worked interpretation. */
+:root{
+  --bg:#F2F4F2; --surface:#FFFFFF; --surface-2:#E8EEEB; --ink:#16211E; --ink-2:#4A5A55; --line:#D1DAD6;
+  --accent:#0E7A68; --accent-ink:#FFFFFF; --alert:#B3261E; --alert-soft:#F8E1DE; --ok:#17743F; --ok-soft:#DDF1E5; --recip:#1F5FA8; --recip-soft:#DEEAF8; --warn:#8A5A00; --warn-soft:#FBEBC8;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-head:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --recip:#86B9F6; --recip-soft:#1B2B40; --warn:#F1C36B; --warn-soft:#3A2F12; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0F1514; --surface:#172120; --surface-2:#1F2D2B; --ink:#E6EFEC; --ink-2:#9DB0AA; --line:#2B3B38;
+  --accent:#4FC9AE; --accent-ink:#06211B; --alert:#FF8F85; --alert-soft:#3B201E; --ok:#74D79D; --ok-soft:#173022; --recip:#86B9F6; --recip-soft:#1B2B40; --warn:#F1C36B; --warn-soft:#3A2F12; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:16px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-head);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:30px;line-height:1.1} h2{font-size:26px;line-height:1.15} h3{font-size:18px;margin-bottom:8px} h4{font-size:15px;margin-bottom:4px}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;font:500 13px var(--f-mono)}
+.sitenav a{color:var(--ink-2);text-decoration:none;padding:2px 0;border-bottom:2px solid transparent}
+.sitenav a:hover{color:var(--ink)}
+.sitenav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+header.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+header.top p{color:var(--ink-2);max-width:62ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.btn{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:9px 16px;font-size:14px}
+.tabbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:2px}
+.tabs button{font:600 15px var(--f-head);background:none;border:none;border-bottom:3px solid transparent;color:var(--ink-2);padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.units{display:flex;gap:6px;align-items:center;font:12px var(--f-mono);color:var(--ink-2);padding-bottom:6px}
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.pill{font:500 12.5px var(--f-mono);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 9px;border-radius:6px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.pill:hover{border-color:var(--accent)}
+.pill[aria-current="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;opacity:.5}
+.pill.ok .dot{background:var(--ok);border-color:var(--ok);opacity:1}
+.pill.part .dot{background:var(--warn);border-color:var(--warn);opacity:1}
+.lvl{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-right:2px;align-self:center}
+.head{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.who{font-weight:600;margin-bottom:4px}
+.obs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
+.ob{background:var(--surface-2);border-radius:6px;padding:7px 9px;font-family:var(--f-mono)}
+.ob small{display:block;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.ob b{font-weight:500;font-size:16px}
+.slipwrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-bottom:16px}
+@media(max-width:820px){.slipwrap{grid-template-columns:minmax(0,1fr)}}
+.slip{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:var(--f-mono);font-size:13px}
+.slip h4{font:600 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px;padding-bottom:5px;border-bottom:1px dashed var(--line)}
+.slip .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr);gap:6px;padding:3px 0;align-items:baseline}
+.slip .n{color:var(--ink)} .slip .v{font-weight:500;text-align:right} .slip .rg{color:var(--ink-2);font-size:11.5px}
+.slip .v.hi{color:var(--alert)} .slip .v.lo{color:var(--recip)}
+.slip .v i{font-style:normal;margin-left:4px}
+.slip .u{color:var(--ink-2);font-weight:400;font-size:11.5px;margin-left:3px}
+.slipnote{font-size:12px;color:var(--ink-2);margin-top:8px}
+.step{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.step.ok{border-left-color:var(--ok)} .step.bad{border-left-color:var(--alert)}
+.step .sh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.step .sn{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 12px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:4px;accent-color:var(--accent)}
+.opt.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--alert-soft);border-color:var(--alert)}
+.opt.lock{cursor:default}
+.sub{font:600 12px var(--f-mono);color:var(--ink-2);margin:10px 0 2px;letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{background:var(--surface-2);border-radius:6px;padding:8px 12px;font-size:14px;margin:6px 0}
+.fb{border-radius:6px;padding:9px 12px;font-size:14.5px;margin-top:8px}
+.fb.ok{background:var(--ok-soft)} .fb.bad{background:var(--alert-soft)}
+.fb b{font-weight:600}
+.sect{margin-top:20px}
+.banner{border-radius:8px;padding:14px 18px;margin:18px 0 12px;border:1px solid}
+.banner.ok{background:var(--ok-soft);border-color:var(--ok)} .banner.part{background:var(--warn-soft);border-color:var(--warn)}
+.banner h3{margin-bottom:2px}
+.score{font:500 38px var(--f-mono);line-height:1}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.work{display:grid;gap:8px}
+.wrow{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14.5px}
+.wrow .wk{font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);display:block;margin-bottom:2px}
+.wrow code,.fb code,.hint code{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.wrow.warn{border-color:var(--warn);background:var(--warn-soft)}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.mapbox svg{width:100%;height:auto;display:block}
+.mapbox .cap{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+ul.tight{margin:0;padding-left:20px;display:grid;gap:6px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fld label{display:block;font:12px var(--f-mono);letter-spacing:.01em;color:var(--ink-2);margin-bottom:3px}
+.fld input,.fld select{width:100%;font:15px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)}
+.fld input:focus{outline:2px solid var(--accent);outline-offset:0}
+.fld .u{font-weight:400;color:var(--ink-2)}
+.fsec{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 12px var(--f-mono);padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.chip.r{background:var(--alert-soft);color:var(--alert);border-color:var(--alert)}
+.chip.b{background:var(--recip-soft);color:var(--recip);border-color:var(--recip)}
+.chip.w{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.chip.g{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.sum{font-size:18px;font-family:var(--f-head);font-weight:600;margin:6px 0}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t th{font:600 11px var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2)}
+.tblwrap{overflow-x:auto}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:6px}
+.dis{font-size:13px;color:var(--ink-2);margin-top:14px;max-width:90ch}
+.bar{height:22px;display:flex;border-radius:4px;overflow:hidden;font:11px var(--f-mono)}
+.bar i{display:block;font-style:normal;padding:3px 6px;white-space:nowrap;overflow:hidden}
+section[hidden]{display:none}
+@media(max-width:560px){
+  .stepper{gap:6px}
+  .lvl{flex-basis:100%;margin:4px 0 0}
+  .pill .pn{display:none}
+  .pill[aria-current="true"] .pn{display:inline}
+  .pill{padding:6px 10px}
+}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 6px;vertical-align:-1px;opacity:.65}
+.mp .bg{fill:var(--surface-2);opacity:.55}
+.mp .gl{stroke:var(--line);stroke-width:1}
+.mp .tk{font:10px var(--f-mono);fill:var(--ink-2)}
+.mp .ax{font:600 11px var(--f-mono);fill:var(--ink-2)}
+.mp .iso{stroke:var(--ink-2);stroke-width:.9;stroke-dasharray:3 3;fill:none;opacity:.6}
+.mp .il{font:9px var(--f-mono);fill:var(--ink-2)}
+.mp .nb{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.2;opacity:.95}
+.mp .b-ma{fill:var(--alert);opacity:.2}
+.mp .b-mk{fill:var(--recip);opacity:.22}
+.mp .b-ra{fill:var(--warn);opacity:.3}
+.mp .b-rl{fill:var(--ok);opacity:.24}
+.mp .bl{font:600 10px var(--f-head);fill:var(--ink);opacity:.85}
+.mp .pt{fill:var(--accent);stroke:var(--surface);stroke-width:2.5}
+.mp .pr{fill:none;stroke:var(--accent);stroke-width:1.6}
+.mp .plh{font:600 11px var(--f-mono);fill:var(--ink);stroke:var(--surface);stroke-width:3.5;paint-order:stroke}
+
+.flags{display:grid;gap:8px;margin-top:12px}
+.flag{border-radius:8px;padding:10px 14px;border:1px solid;font-size:14.5px}
+.flag .fl{display:inline-block;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;margin-right:8px;padding:1px 8px;border-radius:99px;background:var(--surface);vertical-align:1px}
+.flag.crit{background:var(--alert-soft);border-color:var(--alert)} .flag.crit .fl{color:var(--alert)}
+.flag.warn{background:var(--warn-soft);border-color:var(--warn)} .flag.warn .fl{color:var(--warn)}
+.flag.info{background:var(--recip-soft);border-color:var(--recip)} .flag.info .fl{color:var(--recip)}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+.checks label{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.checks input{accent-color:var(--accent)}
+.ulnbox{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+.ulnbox summary{cursor:pointer;font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.mp .zh{fill:var(--alert);opacity:.1}
+.mp .zm{fill:var(--warn);opacity:.17}
+.mp .zc{fill:var(--recip);opacity:.14}
+.mp .rl{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:4 3;fill:none}
+.mp .uln{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 2}
+.mp .lab{font:11px var(--f-mono);fill:var(--ink)}
+.mp .val{font:600 11px var(--f-mono);fill:var(--ink)}
+.mp .stem{stroke-width:2.4;stroke-linecap:round}
+.mp .stem.lp-n{stroke:var(--ok)} .mp .stem.lp-w{stroke:var(--warn)} .mp .stem.lp-a{stroke:var(--alert)}
+.mp .dot.lp-n{fill:var(--ok)} .mp .dot.lp-w{fill:var(--warn)} .mp .dot.lp-a{fill:var(--alert)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="sitenav" aria-label="Sections">
+    <a href="index.html">ECG cases</a>
+    <a href="occlusion-lab.html">Occlusion Lab</a>
+    <a href="code-room.html">Code Room</a>
+    <a href="abg-lab.html">ABG Lab</a>
+    <a href="lft-lab.html" aria-current="page">LFT Lab</a>
+  </nav>
+  <header class="top">
+    <div>
+      <p class="eyebrow">Liver function tests</p>
+      <h1>LFT Lab</h1>
+    </div>
+    <p>Read a liver panel the way a hepatologist does: the pattern first, then the function tests, the bilirubin, the ratios and scores, and only then the cause. Work through the cases, test your own numbers in the interpreter, or look up the method.</p>
+  </header>
+
+  <div class="tabbar">
+    <div class="tabs" role="tablist" aria-label="LFT Lab sections">
+      <button role="tab" id="tab-cases" aria-selected="true" aria-controls="p-cases">Cases</button>
+      <button role="tab" id="tab-interp" aria-selected="false" aria-controls="p-interp">Interpreter</button>
+      <button role="tab" id="tab-ref" aria-selected="false" aria-controls="p-ref">Reference</button>
+    </div>
+    <div class="units"><span>Units</span>
+      <button class="btn" data-u="si" aria-pressed="true" title="Bilirubin and creatinine in µmol/L, albumin in g/L">SI</button>
+      <button class="btn" data-u="us" aria-pressed="false" title="Bilirubin and creatinine in mg/dL, albumin in g/dL">US</button>
+    </div>
+  </div>
+
+  <section id="p-cases" role="tabpanel" aria-labelledby="tab-cases">
+    <div class="stepper" id="stepper" aria-label="Cases"></div>
+    <div id="caseView"></div>
+  </section>
+
+  <section id="p-interp" role="tabpanel" aria-labelledby="tab-interp" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <h3 style="margin:0">Enter a liver panel</h3>
+        <div class="row"><label class="eyebrow" for="ex">Load an example</label><select id="ex" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--ink)"></select><button class="btn" id="clearBtn">Clear</button></div>
+      </div>
+      <p style="color:var(--ink-2);font-size:14px;margin-bottom:8px">Enter whatever you have: even a single result gets some interpretation, and the more you give (especially ALT or AST, ALP, bilirubin with its direct fraction, INR and albumin), the more the report can say. Upper limits of normal can be edited at the bottom to match your laboratory.</p>
+      <div class="fsec" style="margin-top:6px">Liver panel</div>
+      <div class="fgrid" id="fPanel"></div>
+      <div class="fsec">Other results</div>
+      <div class="fgrid" id="fOther"></div>
+      <div class="fsec">Patient and context</div>
+      <div class="fgrid" id="fPat"></div>
+      <div class="checks" id="fCtx"></div>
+      <details class="ulnbox">
+        <summary>Upper limits of normal for your laboratory</summary>
+        <div class="fgrid" id="fUln" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="ulnReset">Reset to typical limits</button><span style="font-size:13px;color:var(--ink-2)">Ratios, patterns and the APRI use these limits.</span></div>
+      </details>
+    </div>
+    <div id="interpOut" style="margin-top:16px"></div>
+  </section>
+
+  <section id="p-ref" role="tabpanel" aria-labelledby="tab-ref" hidden>
+    <div class="refgrid">
+      <div class="card">
+        <h3>The method</h3>
+        <ol class="steps">
+          <li><b>Is it real?</b> Check the units, the sample, the time course and the clinical picture, and repeat a surprising result. A haemolysed sample raises AST and LDH; recent exercise, alcohol and many medicines change the results.</li>
+          <li><b>Pattern.</b> R = (ALT &divide; ULN) &divide; (ALP &divide; ULN). R of 5 or more is hepatocellular, 2 or less is cholestatic, and 2 to 5 is mixed. A raised GGT confirms that a raised ALP comes from the liver or bile ducts.</li>
+          <li><b>How high, and how fast?</b> Mild, moderate or severe elevation changes the differential: above 1,000 U/L the list is short and often urgent. The transaminases fall quickly after an injury (half-lives about 17 h for AST and 47 h for ALT), so timing matters.</li>
+          <li><b>Function.</b> The enzymes show injury, not function. The INR, albumin and bilirubin (and the platelets, for chronic disease) show function. An INR of 1.5 or more in acute hepatitis is an emergency.</li>
+          <li><b>Bilirubin type.</b> Unconjugated (under 20% direct) points away from the liver and bile ducts; conjugated (over 50% direct) means hepatocellular disease or cholestasis.</li>
+          <li><b>Clues.</b> AST:ALT ratio, GGT, ALT/LDH ratio, CK, and in acute liver failure the ALP:bilirubin ratio.</li>
+          <li><b>Fibrosis.</b> In chronic liver disease use FIB-4 (and APRI), then elastography for an indeterminate or high result.</li>
+          <li><b>Cause and next test.</b> Alcohol, medicines and supplements, metabolic risk factors, viral risks, autoimmune and family history, then the targeted tests.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Typical reference ranges (adult)</h3>
+        <div class="tblwrap"><table class="t">
+          <tr><th>Test</th><th>SI</th><th>US units</th></tr>
+          <tr><td>ALT</td><td>7&ndash;40 U/L</td><td>same</td></tr>
+          <tr><td>AST</td><td>10&ndash;40 U/L</td><td>same</td></tr>
+          <tr><td>ALP</td><td>40&ndash;130 U/L</td><td>same</td></tr>
+          <tr><td>GGT</td><td>5&ndash;50 U/L</td><td>same</td></tr>
+          <tr><td>Total bilirubin</td><td>3&ndash;21 &micro;mol/L</td><td>0.2&ndash;1.2 mg/dL</td></tr>
+          <tr><td>Direct bilirubin</td><td>0&ndash;5 &micro;mol/L</td><td>0&ndash;0.3 mg/dL</td></tr>
+          <tr><td>Albumin</td><td>35&ndash;50 g/L</td><td>3.5&ndash;5.0 g/dL</td></tr>
+          <tr><td>INR</td><td>0.9&ndash;1.2</td><td>same</td></tr>
+          <tr><td>Platelets</td><td>150&ndash;400 &times;10&#8313;/L</td><td>150&ndash;400 &times;10&sup3;/&micro;L</td></tr>
+          <tr><td>LDH</td><td>120&ndash;250 U/L</td><td>same</td></tr>
+          <tr><td>CK</td><td>30&ndash;200 U/L</td><td>same</td></tr>
+        </table></div>
+        <p class="dis" style="margin-top:8px">Ranges differ between laboratories and analysers: use your own. Healthy upper limits for ALT may be lower than many laboratories print (about 29&ndash;33 U/L in men and 19&ndash;25 U/L in women, according to the ACG). ALP is higher in adolescents, in pregnancy (placental) and with some blood groups; GGT is higher in men. Conversions: bilirubin &micro;mol/L &divide; 17.1 = mg/dL; albumin g/L &divide; 10 = g/dL; creatinine &micro;mol/L &divide; 88.4 = mg/dL.</p>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Patterns of liver injury</h3>
+        <div class="tblwrap"><table class="t">
+          <tr><th>Pattern</th><th>Definition</th><th>Typical causes</th><th>First tests</th></tr>
+          <tr><td><b>Hepatocellular</b></td><td>R &ge; 5. ALT and AST rise out of proportion to the ALP.</td><td>Viral hepatitis, MASLD, alcohol, medicines and toxins, autoimmune hepatitis, ischaemia, haemochromatosis, Wilson disease.</td><td>Viral serology, ferritin and transferrin saturation, autoantibodies and IgG, ultrasound, paracetamol level if very high.</td></tr>
+          <tr><td><b>Cholestatic</b></td><td>R &le; 2. ALP (and GGT) rise out of proportion to the ALT.</td><td>Bile duct stone, malignant obstruction, PBC, PSC, drug-induced cholestasis, infiltration, sepsis.</td><td>Ultrasound first, AMA, MRCP, drug review.</td></tr>
+          <tr><td><b>Mixed</b></td><td>R between 2 and 5.</td><td>Drug-induced injury, early biliary obstruction, infiltrative disease, alcoholic hepatitis.</td><td>Ultrasound, viral and autoimmune screens, drug review.</td></tr>
+          <tr><td><b>Isolated bilirubin</b></td><td>Enzymes normal; only the bilirubin is high.</td><td>Unconjugated: Gilbert syndrome, haemolysis. Conjugated: early cholestasis, Dubin&ndash;Johnson, Rotor.</td><td>Fractionate; blood count, film, reticulocytes, LDH, haptoglobin.</td></tr>
+        </table></div>
+        <p class="dis" style="margin-top:8px">The R ratio uses the first values at presentation and the local upper limits. It is only meaningful when the ALT is above 3&times; ULN or the ALP above 2&times; ULN (the drug-induced injury definition); with minor changes in both enzymes it is unreliable, and this tool calls that &ldquo;minor enzyme changes&rdquo;.</p>
+      </div>
+      <div class="card">
+        <h3>How high is the ALT or AST?</h3>
+        <div class="tblwrap"><table class="t">
+          <tr><th>Level</th><th>Think of</th></tr>
+          <tr><td>Up to 2&times; ULN (borderline)</td><td>MASLD, alcohol, medicines, muscle (AST), a normal variant.</td></tr>
+          <tr><td>2&ndash;5&times; (mild)</td><td>MASLD, alcohol, chronic hepatitis B or C, medicines, haemochromatosis, autoimmune hepatitis, coeliac disease.</td></tr>
+          <tr><td>5&ndash;15&times; (moderate)</td><td>Add acute viral hepatitis, drug-induced injury, autoimmune hepatitis, alcoholic hepatitis (AST rarely above 400), bile duct stone, Wilson disease.</td></tr>
+          <tr><td>Above 15&times; (severe)</td><td>Acute viral hepatitis, ischaemic hepatitis, paracetamol or another toxin, autoimmune hepatitis, acute biliary obstruction, Budd&ndash;Chiari.</td></tr>
+          <tr><td>Above 1,000 U/L, or 10,000 U/L</td><td>The short list above; an ALT above 10,000 U/L is nearly always paracetamol or ischaemia.</td></tr>
+        </table></div>
+        <p class="dis" style="margin-top:8px">These bands follow the 2017 ACG guideline on abnormal liver chemistries; other sources draw the lines slightly differently.</p>
+      </div>
+      <div class="card">
+        <h3>Ratios and clues</h3>
+        <ul class="tight">
+          <li><b>AST:ALT above 2</b> suggests alcohol-related liver disease (with a high GGT and MCV), but also Wilson disease, cirrhosis and muscle injury. An ALT above about 500 U/L argues against alcohol. <b>Below 1</b> is typical of MASLD, chronic viral hepatitis and most acute hepatitis; above 1 in a patient with low platelets raises the possibility of cirrhosis.</li>
+          <li><b>ALP with GGT:</b> both raised means hepatobiliary. A normal GGT with a raised ALP suggests bone, placenta (pregnancy) or growth.</li>
+          <li><b>ALT/LDH ratio</b> in acute hepatocellular injury: 1.5 or more favours viral hepatitis; below 1.5 favours ischaemic hepatitis or paracetamol toxicity (Cassidy and Reynolds, 1994).</li>
+          <li><b>CK</b> with a raised AST and normal ALT points to muscle.</li>
+          <li><b>Wilson disease in acute liver failure:</b> ALP:bilirubin below 4 (bilirubin in mg/dL) and AST:ALT above 2.2, with Coombs-negative haemolysis.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Bilirubin</h3>
+        <ul class="tight">
+          <li><b>Unconjugated</b> (direct under 20%): haemolysis, Gilbert syndrome, ineffective erythropoiesis, drugs (rifampicin, atazanavir), Crigler&ndash;Najjar syndrome (rare).</li>
+          <li><b>Conjugated</b> (direct over 50%): hepatocellular disease, biliary obstruction, intrahepatic cholestasis, sepsis, Dubin&ndash;Johnson and Rotor syndromes.</li>
+          <li><b>Jaundice</b> becomes visible at roughly 40&ndash;50 &micro;mol/L (2.5&ndash;3 mg/dL).</li>
+          <li><b>Gilbert syndrome:</b> a diagnosis of exclusion. Unconjugated bilirubin typically under 85 &micro;mol/L (5 mg/dL), direct fraction under 20%, normal enzymes and blood count, no haemolysis; it rises with fasting, illness and dehydration. Fasting provocation tests are not recommended.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Synthetic function</h3>
+        <ul class="tight">
+          <li><b>INR</b> reflects acute loss of synthesis (factor VII half-life about 6 hours). <b>Albumin</b> reflects chronic disease (half-life about 3 weeks) and is lowered by sepsis, nephrotic syndrome, malnutrition and protein-losing states.</li>
+          <li><b>In cholestasis</b> the INR rises because vitamin K, a fat-soluble vitamin, is not absorbed. Give intravenous vitamin K and recheck within 24 hours: correction means the liver is still making clotting factors.</li>
+          <li><b>Acute liver failure</b> (AASLD definition): INR of 1.5 or more with any degree of encephalopathy, no pre-existing cirrhosis (exceptions: Wilson disease, vertically acquired hepatitis B or autoimmune hepatitis recognised within 26 weeks) and illness of less than 26 weeks.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Fibrosis scores</h3>
+        <ul class="tight">
+          <li><b>FIB-4</b> = (age &times; AST) &divide; (platelets &times; &radic;ALT). Under 65 years: below 1.3 low risk, above 2.67 high risk, between them indeterminate (use elastography or ELF). From 65 years the low cut-off is 2.0. It is less reliable under 35 and over 65, and it is not valid in acute hepatitis or when the AST comes from muscle.</li>
+          <li><b>APRI</b> = (AST &divide; ULN) &divide; platelets &times; 100. Below 0.5 makes significant fibrosis unlikely; above 1.0 cirrhosis is possible; above 2.0 cirrhosis is likely (WHO cut-offs derived in hepatitis C).</li>
+          <li>Normal enzymes do not exclude cirrhosis. A raised score is a reason for elastography, not a diagnosis.</li>
+        </ul>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Severity scores in cirrhosis</h3>
+        <div class="tblwrap"><table class="t">
+          <tr><th>Child&ndash;Pugh</th><th>1 point</th><th>2 points</th><th>3 points</th></tr>
+          <tr><td>Bilirubin</td><td>below 34 &micro;mol/L (2 mg/dL)</td><td>34&ndash;51 (2&ndash;3)</td><td>above 51 (3)</td></tr>
+          <tr><td>Albumin</td><td>above 35 g/L (3.5 g/dL)</td><td>28&ndash;35 (2.8&ndash;3.5)</td><td>below 28 (2.8)</td></tr>
+          <tr><td>INR</td><td>below 1.7</td><td>1.7&ndash;2.3</td><td>above 2.3</td></tr>
+          <tr><td>Ascites</td><td>none</td><td>mild or controlled</td><td>moderate to severe or refractory</td></tr>
+          <tr><td>Encephalopathy</td><td>none</td><td>grade 1&ndash;2 (or controlled)</td><td>grade 3&ndash;4 (or refractory)</td></tr>
+        </table></div>
+        <p class="dis" style="margin-top:8px">Class A is 5&ndash;6 points, B 7&ndash;9 and C 10&ndash;15 (one-year survival roughly 100%, 80% and 45%). The bilirubin cut-offs are higher in PBC and PSC (4 and 10 mg/dL).</p>
+        <ul class="tight" style="margin-top:10px">
+          <li><b>MELD</b> = 3.78 &times; ln(bilirubin mg/dL) + 11.2 &times; ln(INR) + 9.57 &times; ln(creatinine mg/dL) + 6.43, with each value set to at least 1.0 and the creatinine to at most 4.0; the score runs from 6 to 40.</li>
+          <li><b>MELD-Na</b> (when MELD is above 11) = MELD + 1.32 &times; (137 &minus; Na) &minus; [0.033 &times; MELD &times; (137 &minus; Na)], with sodium kept between 125 and 137 mmol/L.</li>
+          <li><b>MELD 3.0</b> adds sex and albumin: 1.33 (if female) + 4.56 ln(bilirubin) + 0.82 (137 &minus; Na) &minus; 0.24 (137 &minus; Na) ln(bilirubin) + 9.09 ln(INR) + 11.14 ln(creatinine) + 1.85 (3.5 &minus; albumin g/dL) &minus; 1.83 (3.5 &minus; albumin) ln(creatinine) + 6, with creatinine capped at 3.0 and albumin kept between 1.5 and 3.5.</li>
+          <li>Waiting-list three-month mortality rises roughly from 2% (MELD below 10) to 6% (10&ndash;19), 20% (20&ndash;29), 50% (30&ndash;39) and 70% (40).</li>
+        </ul>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Red flags: when to call a liver unit</h3>
+        <ul class="tight">
+          <li><b>INR of 1.5 or more</b> with an acute hepatitis, or any confusion or drowsiness: acute liver failure until proved otherwise. Check glucose, lactate and a paracetamol level, and give N-acetylcysteine where paracetamol is possible.</li>
+          <li><b>Hy&rsquo;s law pattern:</b> ALT or AST above 3&times; ULN with bilirubin above 2&times; ULN and ALP below 2&times; ULN. In drug-induced injury about 10% die or need a transplant.</li>
+          <li><b>Fever with jaundice and right upper quadrant pain:</b> ascending cholangitis. <b>Jaundice in pregnancy</b> with hypertension, low platelets or low glucose: HELLP or acute fatty liver.</li>
+          <li><b>Ascites with fever, pain or encephalopathy:</b> diagnostic paracentesis for spontaneous bacterial peritonitis.</li>
+          <li><b>Wilson disease pattern</b> in a young patient with haemolysis and liver failure: transplant unit now.</li>
+        </ul>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h3>Pitfalls</h3>
+        <ul class="tight">
+          <li><b>Normal LFTs do not mean a normal liver.</b> Cirrhosis can have near-normal enzymes; look at the platelets, albumin and INR.</li>
+          <li><b>&ldquo;Liver function tests&rdquo; is a misnomer:</b> only the INR, albumin and bilirubin reflect function.</li>
+          <li><b>AST and ALT are not only liver:</b> muscle (exercise, rhabdomyolysis), red cells (haemolysis, haemolysed samples), heart and thyroid disease raise the AST; macro-AST and macro-ALP are rare analytical causes.</li>
+          <li><b>ALP</b> rises normally in pregnancy and adolescence and with bone disease: check the GGT.</li>
+          <li><b>Statins</b> rarely cause significant liver injury, and an ALT below 3&times; ULN is not a reason to stop them. <b>Herbal products and supplements</b> are an underrecognised cause of injury.</li>
+          <li><b>Sample and timing:</b> enzymes can be normal very early after a paracetamol overdose, and fall quickly after a bile duct stone passes.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="dis">Sources used for thresholds and formulas include the 2017 ACG guideline on abnormal liver chemistries, the AASLD guidance on drug-induced liver injury and on acute liver failure, the FDA premarketing guidance on drug-induced liver injury (Hy&rsquo;s law), AASLD guidance on non-invasive tests (FIB-4), WHO hepatitis C guidance (APRI), and the published MELD, MELD-Na and MELD 3.0 formulas. Educational material only: the formulas are widely used teaching approximations, thresholds differ between sources and laboratories, and the cases are fictional. This is not a medical device and does not replace clinical judgement or local protocols.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ============================================================
+   LFT ENGINE
+   Internal units (SI): enzymes U/L, bilirubin and creatinine µmol/L, albumin g/L,
+   platelets ×10⁹/L, sodium mmol/L, INR as a ratio. Display units are chosen by UNIT.
+   ============================================================ */
+var BILF=17.1,CRF=88.4,UNIT='si';
+function num(x){if(x===null||x===undefined||x==='')return null;var n=+x;return isNaN(n)?null:n;}
+function r0(x){return String(Math.round(x));}
+function f1(x){return (Math.round(x*10)/10).toFixed(1);}
+function f2(x){return x.toFixed(2);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function $(id){return document.getElementById(id);}
+function xs(x){return (x>=10?r0(x):f1(x))+'×';}
+function th(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function fE(v){return th(v)+' U/L';}
+function fBil(s){return UNIT==='us'?(s/BILF).toFixed(1)+' mg/dL':(s<10?f1(s):r0(s))+' µmol/L';}
+function fAlb(s){return UNIT==='us'?(s/10).toFixed(1)+' g/dL':r0(s)+' g/L';}
+function fCr(s){return UNIT==='us'?(s/CRF).toFixed(2)+' mg/dL':r0(s)+' µmol/L';}
+var DEFU={alt:40,ast:40,alp:130,ggt:50,bil:21,alb:35,inr:1.2,ldh:250,ck:200};
+
+/* ---- bands (ACG-style for transaminases; others are this tool's own) ---- */
+function tband(r){if(r===null)return null;if(r<=1)return 'normal';if(r<2)return 'borderline';if(r<=5)return 'mild';if(r<=15)return 'moderate';return 'severe';}
+function cband(r){if(r===null)return null;if(r<=1)return 'normal';if(r<=2)return 'mild';if(r<=5)return 'moderate';return 'marked';}
+function bband(r){if(r===null)return null;if(r<=1)return 'normal';if(r<=2)return 'mild';if(r<=5)return 'jaundice';return 'marked';}
+
+/* ---- scores ---- */
+function cpCalc(g,asc,enc){
+  var b=g.bil/BILF,a=g.alb/10,i=g.inr;
+  var pb=b<2?1:(b<=3?2:3),pa=a>3.5?1:(a>=2.8?2:3),pi=i<1.7?1:(i<=2.3?2:3);
+  var ps=asc==='mod'?3:(asc==='mild'?2:1),pe=enc==='grade34'?3:(enc==='grade12'?2:1);
+  var t=pb+pa+pi+ps+pe;
+  return {pts:t,cls:t<=6?'A':(t<=9?'B':'C'),parts:{bil:pb,alb:pa,inr:pi,asc:ps,enc:pe},assumed:(asc===''||enc==='')};
+}
+function meldOrig(bilS,inr,crS){
+  var b=Math.max(bilS/BILF,1),i=Math.max(inr,1),c=Math.min(Math.max(crS/CRF,1),4);
+  return Math.min(40,Math.max(6,Math.round(10*(0.957*Math.log(c)+0.378*Math.log(b)+1.12*Math.log(i)+0.643))));
+}
+function meldNa(m,na){
+  var n=Math.min(137,Math.max(125,na));
+  return Math.min(40,m>11?Math.round(m+1.32*(137-n)-0.033*m*(137-n)):m);
+}
+function meld3(bilS,inr,crS,na,albS,female){
+  var b=Math.max(bilS/BILF,1),i=Math.max(inr,1),c=Math.min(Math.max(crS/CRF,1),3),n=Math.min(137,Math.max(125,na)),a=Math.min(3.5,Math.max(1.5,albS/10));
+  var v=1.33*(female?1:0)+4.56*Math.log(b)+0.82*(137-n)-0.24*(137-n)*Math.log(b)+9.09*Math.log(i)+11.14*Math.log(c)+1.85*(3.5-a)-1.83*(3.5-a)*Math.log(c)+6;
+  return Math.min(40,Math.max(6,Math.round(v)));
+}
+
+var PATLBL={hepatocellular:'Hepatocellular pattern',cholestatic:'Cholestatic pattern',mixed:'Mixed pattern',minor:'Minor enzyme changes',
+  bili_uc:'Isolated unconjugated hyperbilirubinaemia',bili_c:'Isolated conjugated hyperbilirubinaemia',bili_mix:'Isolated hyperbilirubinaemia',bili_unk:'Isolated hyperbilirubinaemia',
+  ast_only:'Isolated AST rise',ggt_only:'Isolated GGT rise',synth_only:'Abnormal function tests, normal enzymes',normal:'No abnormality'};
+var STEPPAT={hepatocellular:'hepatocellular',cholestatic:'cholestatic',mixed:'mixed',minor:'minor',bili_uc:'bili',bili_c:'bili',bili_mix:'bili',bili_unk:'bili',ast_only:'isolated',ggt_only:'isolated',synth_only:'synth_only',normal:'normal'};
+
+/* ---- main interpretation ---- */
+function interpret(v){
+  var R={in:v,warn:[],flags:[],step:{}},U={},k;
+  for(k in DEFU){var uu=v.uln?num(v.uln[k]):null;U[k]=(uu!==null&&uu>0)?uu:DEFU[k];}
+  R.U=U;
+  var g={};
+  ['alt','ast','alp','ggt','bil','dbil','alb','inr','plt','ldh','ck','cr','na','age'].forEach(function(n){g[n]=num(v[n]);});
+  R.g=g;
+  var ctx=v.ctx||{},sex=(v.sex==='F'||v.sex==='M')?v.sex:null,asc=v.asc||'',enc=v.enc||'',hemo=v.hemo||'';
+  R.ctx=ctx;R.sex=sex;R.asc=asc;R.enc=enc;R.hemo=hemo;
+  if(!['alt','ast','alp','ggt','bil','alb','inr'].some(function(n){return g[n]!==null;})){R.incomplete=true;return R;}
+  /* plausibility */
+  var lim={alt:50000,ast:50000,alp:10000,ggt:10000,bil:1500,dbil:1500,ldh:100000,ck:1000000,alb:70,inr:20,plt:2000,cr:3000,na:200,age:120};
+  var bad=Object.keys(lim).some(function(n){return g[n]!==null&&(g[n]<0||g[n]>lim[n]);})||(g.alb!==null&&g.alb<5)||(g.inr!==null&&g.inr<0.5);
+  if(bad){R.outOfRange=true;R.warn.push('A value is outside the range seen in life. Check the units (enzymes in U/L; bilirubin, creatinine and albumin in the units chosen with the SI / US switch).');}
+  if(g.dbil!==null&&g.bil!==null&&g.dbil>g.bil*1.1+0.5)R.warn.push('The direct (conjugated) bilirubin is larger than the total, which is not possible because the direct fraction is part of the total. Check the entries.');
+  /* ratios to the upper limit of normal */
+  var x={};
+  ['alt','ast','alp','ggt','bil','ldh','ck'].forEach(function(n){x[n]=g[n]===null?null:g[n]/U[n];});
+  R.x=x;
+  var altx=x.alt,astx=x.ast,alpx=x.alp,ggtx=x.ggt,bilx=x.bil;
+  var haveTrans=(altx!==null||astx!==null);
+  var transX=haveTrans?Math.max(altx===null?0:altx,astx===null?0:astx):null;
+  var hepUp=haveTrans&&transX>1,alpUp=alpx!==null&&alpx>1,ggtUp=ggtx!==null&&ggtx>1,bilUp=bilx!==null&&bilx>1;
+  var astOnly=(altx!==null&&altx<=1&&astx!==null&&astx>1);
+  var frac=(g.dbil!==null&&g.bil!==null&&g.bil>0)?Math.min(1,g.dbil/g.bil):null;
+  var synthAbn=(g.inr!==null&&g.inr>U.inr)||(g.alb!==null&&g.alb<U.alb);
+  R.transX=transX;
+  /* pattern */
+  var pat,Rr=null,rHep=altx!==null?altx:astx;
+  if(hepUp&&alpUp){
+    Rr=rHep/alpx;
+    if(Math.max(transX,alpx)<2)pat='minor';
+    else pat=Rr>=5?'hepatocellular':(Rr<=2?'cholestatic':'mixed');
+  }else if(hepUp&&!astOnly)pat='hepatocellular';
+  else if(alpUp)pat='cholestatic';
+  else if(bilUp)pat=(frac===null)?'bili_unk':(frac<0.2?'bili_uc':(frac>=0.5?'bili_c':'bili_mix'));
+  else if(astOnly)pat='ast_only';
+  else if(ggtUp)pat='ggt_only';
+  else if(synthAbn)pat='synth_only';
+  else pat='normal';
+  R.pat=pat;R.Rr=Rr;R.rHep=rHep;R.step.pat=STEPPAT[pat];
+  R.tband=tband(transX);R.aband=cband(alpx);R.gband=cband(ggtx);
+  var cholPat=(pat==='cholestatic'||pat==='mixed');
+  /* bilirubin */
+  var bt=null;
+  if(bilx!==null){if(!bilUp)bt='normal';else if(frac===null)bt='unknown';else bt=frac<0.2?'unconj':(frac>=0.5?'conj':'mixed');}
+  R.bil={x:bilx,band:bband(bilx),type:bt,frac:frac,mg:g.bil!==null?g.bil/BILF:null};
+  R.step.bili=(bt==='unconj'||bt==='mixed'||bt==='conj')?bt:null;
+  /* synthetic function */
+  var inrB=g.inr===null?null:(g.inr<=U.inr?'normal':(g.inr<1.5?'mild':(g.inr<2?'prolonged':'marked')));
+  var albB=g.alb===null?null:(g.alb>=U.alb?'normal':(g.alb>=28?'low':'verylow'));
+  var synth;
+  if(g.inr===null&&g.alb===null)synth='unknown';
+  else if((g.inr!==null&&g.inr>=1.5)||(g.alb!==null&&g.alb<28))synth='impaired';
+  else if(synthAbn)synth='borderline';
+  else synth='preserved';
+  if(g.inr!==null&&g.inr>U.inr&&cholPat&&bilUp&&(g.alb===null||g.alb>=30)&&!(altx!==null&&altx>=10))synth='vitk';
+  R.synth=synth;R.inrB=inrB;R.albB=albB;
+  R.step.synth=synth==='unknown'?null:synth;
+  /* fibrosis scores */
+  if(g.age!==null&&g.ast!==null&&g.alt!==null&&g.plt!==null&&g.alt>0&&g.plt>0&&g.age>0){
+    var f=(g.age*g.ast)/(g.plt*Math.sqrt(g.alt)),lowc=g.age>=65?2.0:1.3;
+    R.fib={v:f,cat:f<lowc?'low':(f>2.67?'high':'indeterminate'),lowc:lowc,old:g.age>=65,young:g.age<35,acute:transX>5,muscle:(x.ck!==null&&x.ck>=5)||pat==='ast_only'};
+  }
+  if(g.ast!==null&&g.plt!==null&&g.plt>0){
+    var ap=(g.ast/U.ast)/g.plt*100;
+    R.apri={v:ap,cat:ap<0.5?'low':(ap<=1.0?'indeterminate':(ap<=2.0?'possible':'likely')),acute:transX>5};
+  }
+  R.step.fib=R.fib?R.fib.cat:null;
+  /* severity scores (cirrhosis) */
+  R.showScores=!!ctx.cirr;
+  if(g.bil!==null&&g.alb!==null&&g.inr!==null)R.cp=cpCalc(g,asc,enc);
+  if(g.bil!==null&&g.inr!==null&&g.cr!==null){
+    var mo=meldOrig(g.bil,g.inr,g.cr);
+    R.meld={m:mo,mna:g.na!==null?meldNa(mo,g.na):null,m3:(g.na!==null&&g.alb!==null)?meld3(g.bil,g.inr,g.cr,g.na,g.alb,sex==='F'):null};
+  }
+  R.step.cp=(R.showScores&&R.cp)?R.cp.cls:null;
+  /* ratios and clues */
+  if(g.ast!==null&&g.alt!==null&&g.alt>0)R.deRitis=g.ast/g.alt;
+  if(g.ldh!==null&&g.alt!==null&&g.ldh>0)R.altLdh=g.alt/g.ldh;
+  if(g.alp!==null&&g.bil!==null&&g.bil>0)R.alpBil=g.alp/(g.bil/BILF);
+  /* ---- flags ---- */
+  function flag(id,lvl,t){R.flags.push({id:id,lvl:lvl,t:t});}
+  var inr=g.inr;
+  if(haveTrans&&transX>3&&bilx!==null&&bilx>2&&(alpx===null||alpx<2)){
+    if(ctx.drug)flag('hys','crit','<b>Hy’s law pattern:</b> ALT or AST above 3× ULN with bilirubin above 2× ULN and ALP below 2× ULN, with a drug or supplement exposure. In drug-induced liver injury this combination carries roughly a 10% risk of death or transplant: stop the suspect agent, look for other causes and involve hepatology.');
+    else flag('hys','warn','<b>Hepatocellular injury with jaundice</b> (ALT or AST above 3× ULN, bilirubin above 2× ULN, ALP below 2× ULN): significant hepatocellular dysfunction. If a drug or supplement is a possibility, this is also the Hy’s law pattern, which carries roughly a 10% risk of death or transplant in drug-induced injury. Check the INR and look for confusion.');
+  }
+  var acuteSev=haveTrans&&transX>5&&inr!==null&&inr>=1.5,hasEnc=(enc==='grade12'||enc==='grade34');
+  if(acuteSev){
+    if(hasEnc&&!ctx.cirr)flag('alf','crit','<b>Meets the criteria for acute liver failure</b> (INR 1.5 or more with any degree of encephalopathy and no known cirrhosis). This is an emergency: contact a liver unit now, check glucose and lactate, give N-acetylcysteine if paracetamol is possible, and avoid sedatives.');
+    else if(hasEnc&&ctx.cirr)flag('aclf','crit','<b>Encephalopathy with coagulopathy in known cirrhosis:</b> think of acute-on-chronic liver failure and look for a precipitant (infection, bleeding, alcohol, drugs, portal vein thrombosis). Discuss with a liver unit.');
+    else flag('ali','crit','<b>Severe acute liver injury with coagulopathy</b> (INR '+f1(inr)+'). Examine for drowsiness or confusion every few hours: with any encephalopathy this is acute liver failure and needs a liver unit urgently. Check glucose, lactate and a paracetamol level.');
+  }
+  if(inr!==null&&inr>=1.5&&g.ast!==null&&g.alt!==null&&g.alt>0&&R.alpBil!==undefined&&R.alpBil<4&&g.ast/g.alt>2.2)
+    flag('wilson','crit','<b>Wilson disease pattern:</b> in acute liver failure an ALP:bilirubin ratio below 4 (here '+f1(R.alpBil)+', with bilirubin in mg/dL) together with an AST:ALT ratio above 2.2 (here '+f1(g.ast/g.alt)+') is highly suggestive, especially with Coombs-negative haemolysis. It is a medical emergency that usually needs transplantation.');
+  if(ctx.shock&&haveTrans&&transX>5)
+    flag('ischaemic','warn','<b>Shock or hypotension with this rise in transaminases:</b> ischaemic hepatitis (“shock liver”) is likely. Treat the cause and restore perfusion; enzymes usually fall within days. Exclude paracetamol and viral hepatitis, and look at the LDH.');
+  if(R.altLdh!==undefined&&pat==='hepatocellular'&&transX>5&&hemo!=='abnormal')
+    flag('ldh','info','ALT/LDH ratio <b>'+f1(R.altLdh)+'</b>: '+(R.altLdh>=1.5?'1.5 or more favours acute viral hepatitis.':'below 1.5 favours ischaemic hepatitis or paracetamol injury over viral hepatitis (Cassidy and Reynolds, 1994).'));
+  if(g.ck!==null&&x.ck>=5&&g.ast!==null&&g.alt!==null&&g.ast>g.alt)
+    flag('muscle','warn','<b>Muscle source likely:</b> CK is '+xs(x.ck)+' ULN and the AST exceeds the ALT. AST (and some ALT) is released from damaged muscle, so the transaminases may not be liver at all. Check creatinine and potassium, because rhabdomyolysis can injure the kidney.');
+  if(hemo==='abnormal'&&(bilUp||astx>1||(x.ldh!==null&&x.ldh>1)))
+    flag('haemolysis','info','<b>Haemolysis screen abnormal:</b> red-cell breakdown raises unconjugated bilirubin, LDH and AST, and can account for part or all of this panel.');
+  if(cholPat&&bilUp&&ctx.fever)
+    flag('cholangitis','crit','<b>Fever with cholestatic jaundice:</b> ascending cholangitis until proved otherwise. Take blood cultures, start antibiotics, image the bile ducts urgently and arrange biliary decompression.');
+  if(synth==='vitk')
+    flag('vitk','info','<b>Prolonged INR with cholestasis and a reasonably preserved albumin:</b> probably vitamin K deficiency (fat-soluble vitamins are malabsorbed without bile). Give IV vitamin K and recheck the INR within 24 hours: correction means the liver’s synthetic function is intact.');
+  if(pat==='bili_uc'&&!alpUp&&(!hepUp||astOnly)&&hemo!=='abnormal'){
+    if(g.bil<85)flag('gilb','info','<b>Gilbert syndrome is likely</b> (unconjugated bilirubin below about 85 µmol/L (5 mg/dL), direct fraction below 20%, normal enzymes and function tests), provided there is no haemolysis'+(hemo===''?': confirm with a full blood count, reticulocytes and LDH':'')+'. It is a harmless diagnosis of exclusion.');
+    else flag('gilb','warn','The unconjugated bilirubin ('+fBil(g.bil)+') is higher than Gilbert syndrome usually causes (below about 85 µmol/L or 5 mg/dL): look for haemolysis, ineffective erythropoiesis, drugs or a rarer inherited cause.');
+  }
+  if(alpUp&&g.ggt!==null&&!ggtUp)
+    flag('alpsrc','info','<b>ALP raised with a normal GGT:</b> a non-hepatic source is more likely (bone disease, the placenta in pregnancy, or growth in adolescents). A raised GGT alongside the ALP points to the liver or bile ducts.');
+  if(ctx.preg&&(hepUp||alpUp||bilUp))
+    flag('preg','warn','<b>Pregnancy:</b> ALP rises physiologically (placental), so GGT, transaminases and bile acids are more useful. Pregnancy-specific causes: intrahepatic cholestasis (itch, raised bile acids), HELLP or pre-eclampsia (blood pressure, proteinuria, platelets, haemolysis) and acute fatty liver (low glucose, raised INR). Involve obstetrics early.');
+  if(ctx.alc&&g.ast!==null&&g.alt!==null&&g.ast>50&&g.ast<400&&g.alt<400&&g.ast/g.alt>1.5&&g.bil!==null&&g.bil/BILF>3)
+    flag('ah','warn','<b>Compatible with alcoholic hepatitis:</b> AST above 50 but below 400, AST:ALT above 1.5 and bilirubin above 3 mg/dL (51 µmol/L) after heavy drinking. Use a severity score (Maddrey discriminant function, MELD or Glasgow) and look for infection.');
+  if(ctx.drug&&(hepUp||alpUp||bilUp))
+    flag('drug','info','<b>Recent drug or supplement:</b> consider drug-induced liver injury. It is a diagnosis of exclusion (rule out viral hepatitis, biliary obstruction and autoimmune disease). Typical stopping rules: ALT above 5× ULN, or above 3× ULN with symptoms or with bilirubin above 2× ULN or INR above 1.5.');
+  if(!(transX!==null&&transX>5)&&((R.fib&&R.fib.cat==='high'&&!R.fib.young&&!(x.ck!==null&&x.ck>=5))||(g.plt!==null&&g.plt<150&&((g.alb!==null&&g.alb<U.alb)||(g.inr!==null&&g.inr>U.inr)))))
+    flag('advanced','warn','<b>Features of advanced fibrosis or cirrhosis</b> (high FIB-4, low platelets, low albumin or prolonged INR). Normal or near-normal enzymes do not exclude cirrhosis. Consider elastography, ultrasound and, if cirrhosis is confirmed, surveillance for varices and hepatocellular carcinoma.');
+  if(g.cr!==null&&g.cr>150&&haveTrans&&transX>5)
+    flag('aki','info','The creatinine ('+fCr(g.cr)+') is raised: kidney injury often accompanies severe liver injury (ischaemia, paracetamol, hepatorenal syndrome, rhabdomyolysis).');
+  return R;
+}
+
+/* ---- worked explanation: rows of {id,k,h,w} (HTML), one per reasoning step ---- */
+function work(R){
+  var rows=[],g=R.g,x=R.x,U=R.U,p=R.pat;
+  function add(id,k,h,w){rows.push({id:id,k:k,h:h,w:!!w});}
+  /* 1. panel at a glance */
+  var raised=[],normal=[];
+  [['ALT','alt',fE],['AST','ast',fE],['ALP','alp',fE],['GGT','ggt',fE],['bilirubin','bil',fBil],['LDH','ldh',fE],['CK','ck',fE]].forEach(function(a){
+    if(g[a[1]]===null)return;
+    if(x[a[1]]>1)raised.push(a[0]+' '+a[2](g[a[1]])+' ('+xs(x[a[1]])+' ULN)');else normal.push(a[0]+' '+a[2](g[a[1]]));
+  });
+  var fn=[];
+  if(g.inr!==null)(g.inr>U.inr?raised:normal).push('INR '+f1(g.inr));
+  if(g.alb!==null)(g.alb<U.alb?raised:normal).push('albumin '+fAlb(g.alb));
+  if(g.plt!==null)(g.plt<150?raised:normal).push('platelets '+r0(g.plt)+' ×10⁹/L');
+  var t1=raised.length?'<b>Abnormal:</b> '+raised.join('; ')+'. ':'<b>Nothing abnormal</b> among the results entered. ';
+  if(normal.length)t1+='<b>Normal:</b> '+normal.join('; ')+'.';
+  add('panel','1 · The panel at a glance',t1);
+  /* 2. pattern */
+  var hn=g.alt!==null?'ALT':'AST',pt;
+  var rtxt=(R.Rr!==null)?'R = ('+hn+' ÷ ULN) ÷ (ALP ÷ ULN) = '+xs(R.rHep)+' ÷ '+xs(x.alp)+' = <b>'+f1(R.Rr)+'</b>. R of 5 or more is hepatocellular, 2 or less is cholestatic, and between 2 and 5 is mixed. ':'';
+  if(p==='hepatocellular')pt=(R.Rr!==null?rtxt+'This is a <b>hepatocellular</b> pattern.':'The '+(g.alt!==null&&x.alt>1?'ALT':'AST')+' is raised while the ALP is '+(x.alp===null?'not measured':'normal')+': a <b>hepatocellular</b> pattern. The R ratio needs a raised ALP as well.');
+  else if(p==='cholestatic')pt=(R.Rr!==null?rtxt+'This is a <b>cholestatic</b> pattern.':'The ALP is raised while the ALT and AST are normal: a <b>cholestatic</b> pattern.');
+  else if(p==='mixed')pt=rtxt+'This is a <b>mixed</b> pattern. Typical causes are drug-induced injury, early or partial biliary obstruction, and infiltrative disease.';
+  else if(p==='minor')pt='The transaminases and the ALP are all raised but below 2× ULN, so the R ratio ('+f1(R.Rr)+') is unreliable and the enzymes say little. <b>Minor enzyme changes</b> do not exclude advanced liver disease: look at the bilirubin, INR, albumin and platelets.';
+  else if(p==='ast_only')pt='The ALT is normal but the AST is raised ('+xs(x.ast)+' ULN). AST is also found in muscle, red cells and heart, so an <b>isolated AST rise</b> is not necessarily liver disease.';
+  else if(p==='ggt_only')pt='Only the GGT is raised ('+xs(x.ggt)+' ULN). The GGT is sensitive but non-specific (alcohol, enzyme-inducing drugs, MASLD, diabetes): an <b>isolated GGT rise</b> is not a liver pattern on its own.';
+  else if(p==='synth_only')pt='The enzymes and bilirubin are normal but the INR or albumin is abnormal: <b>abnormal function tests with normal enzymes</b>. Think of advanced chronic liver disease, vitamin K deficiency or a non-hepatic cause.';
+  else if(p==='normal')pt='Everything entered is inside the limits set. A normal panel does not exclude liver disease: cirrhosis can be silent, so consider the history, platelets and risk factors.';
+  else pt='ALT, AST and ALP are normal'+(g.alt===null&&g.ast===null&&g.alp===null?' (or not entered)':'')+'; the only abnormality is the bilirubin ('+xs(x.bil)+' ULN): <b>isolated hyperbilirubinaemia</b>, so the fractions decide the next step (see below).';
+  add('pat','2 · Pattern',pt);
+  /* 3. how high */
+  if(R.transX!==null&&R.transX>1||(x.alp!==null&&x.alp>1)){
+    var mt='';
+    if(R.transX!==null&&R.transX>1){
+      var big=(g.ast!==null&&(g.alt===null||g.ast>=g.alt))?['AST',g.ast]:['ALT',g.alt];
+      mt+='The highest transaminase is the <b>'+big[0]+' '+fE(big[1])+'</b>, '+xs(R.transX)+' ULN: <b>'+R.tband+'</b>. Bands used here follow the ACG guideline: borderline up to 2× ULN, mild 2–5×, moderate 5–15×, severe above 15×. ';
+      if(g.alt>1000||g.ast>1000)mt+='Above 1,000 U/L the short list is acute viral hepatitis, ischaemic hepatitis, paracetamol or another toxin, autoimmune hepatitis and acute biliary obstruction. ';
+      else if((R.tband==='mild'||R.tband==='borderline')&&(p==='hepatocellular'||p==='mixed'))mt+='Mild rises are most often MASLD, alcohol, medicines or chronic viral hepatitis. ';
+    }
+    if(x.alp!==null&&x.alp>1)mt+='The <b>ALP is '+fE(g.alp)+'</b> ('+xs(x.alp)+' ULN: '+R.aband+'). ';
+    if(g.alt>10000)mt+=' An ALT above 10,000 U/L is almost always paracetamol or ischaemic injury.';
+    add('mag','3 · How high?',mt);
+  }
+  /* 4. ratios and clues */
+  var rt='';
+  if(R.deRitis!==undefined&&(x.ast>1||x.alt>1)){
+    rt+='<b>AST:ALT = '+f1(R.deRitis)+'.</b> ';
+    if(R.deRitis>2)rt+='Above 2 suggests alcohol-related liver disease (especially with a high GGT and MCV), but also muscle injury, Wilson disease and cirrhosis. ';
+    else if(R.deRitis>1)rt+='Above 1: consider cirrhosis (especially with low platelets), alcohol, or an early or very acute injury. ';
+    else rt+='Below 1 is typical of MASLD, chronic viral hepatitis and most acute hepatitis. ';
+  }
+  if(x.alp!==null&&x.alp>1){
+    if(g.ggt===null)rt+='<b>ALP source:</b> measure the GGT: if it is raised too, the ALP comes from the liver or bile ducts; if it is normal, think of bone or placenta. ';
+    else if(x.ggt>1)rt+='<b>ALP source:</b> the GGT is raised ('+xs(x.ggt)+' ULN) as well, so the ALP is <b>hepatobiliary</b>. ';
+    else rt+='<b>ALP source:</b> the GGT is normal, so the ALP is more likely <b>non-hepatic</b> (bone, placenta in pregnancy, adolescent growth). ';
+  }else if(x.ggt!==null&&x.ggt>1&&p!=='ggt_only')rt+='<b>GGT</b> raised ('+xs(x.ggt)+' ULN) while the ALP is normal: alcohol, enzyme-inducing drugs or MASLD, or an early liver or bile duct problem. ';
+  if(x.ck!==null&&x.ck>1)rt+='<b>CK</b> '+fE(g.ck)+' ('+xs(x.ck)+' ULN): '+(x.ck>=5?'significant muscle injury, which can raise the AST (and some ALT).':'mildly raised.')+' ';
+  if(x.ldh!==null&&x.ldh>1&&R.altLdh!==undefined&&p==='hepatocellular'&&R.transX>5&&R.hemo!=='abnormal')rt+='<b>ALT/LDH = '+f1(R.altLdh)+'</b> ('+(R.altLdh>=1.5?'1.5 or more favours viral hepatitis':'below 1.5 favours ischaemic or paracetamol injury')+'). ';
+  if(R.alpBil!==undefined&&R.alpBil<4&&g.alp!==null&&g.alt!==null&&g.alt>0&&g.ast/g.alt>2.2&&g.inr!==null&&g.inr>=1.5)rt+='<b>ALP:bilirubin = '+f1(R.alpBil)+'</b> (bilirubin in mg/dL; below 4 suggests Wilson disease in acute liver failure). ';
+  if(rt)add('ratio','4 · Ratios and clues',rt);
+  /* 5. bilirubin */
+  var B=R.bil;
+  if(B.x!==null){
+    var bt='Total bilirubin <b>'+fBil(g.bil)+'</b>'+(UNIT==='si'?' ('+f1(B.mg)+' mg/dL)':' ('+r0(g.bil)+' µmol/L)')+', '+xs(B.x)+' ULN: ';
+    if(B.type==='normal')bt+='normal, so there is no jaundice.';
+    else{
+      bt+=({mild:'mildly raised, below the level at which jaundice is usually visible.',jaundice:'in the range where jaundice is usually visible (above about 40–50 µmol/L or 2.5–3 mg/dL).',marked:'markedly raised (more than 5× ULN).'})[B.band]+' ';
+      if(B.type==='unknown')bt+='The fractions were not given: measure the direct (conjugated) bilirubin to separate pre-hepatic from hepatic and post-hepatic causes.';
+      else{
+        bt+='The direct fraction is '+fBil(g.dbil)+', <b>'+r0(B.frac*100)+'%</b> of the total: ';
+        bt+=({unconj:'predominantly <b>unconjugated</b> (below 20%): haemolysis, Gilbert syndrome, ineffective erythropoiesis or drugs. The liver and bile ducts are not the problem.',mixed:'a <b>mixed</b> picture (20–50%): hepatocellular disease, or haemolysis together with liver disease (as in Wilson disease).',conj:'predominantly <b>conjugated</b> (50% or more): the liver cannot excrete bilirubin or the bile is not draining, so think hepatocellular disease or cholestasis.'})[B.type];
+      }
+    }
+    add('bili','5 · Bilirubin',bt);
+  }
+  /* 6. synthetic function */
+  if(g.inr!==null||g.alb!==null){
+    var st='';
+    if(g.inr!==null)st+='INR <b>'+f1(g.inr)+'</b> ('+({normal:'normal',mild:'mildly prolonged',prolonged:'prolonged',marked:'markedly prolonged'})[R.inrB]+'). ';
+    if(g.alb!==null)st+='Albumin <b>'+fAlb(g.alb)+'</b> ('+({normal:'normal',low:'low',verylow:'very low'})[R.albB]+'). ';
+    st+=({
+      preserved:'<b>Synthetic function is preserved.</b> The enzymes and bilirubin show injury and excretion, not function: the INR and albumin do.',
+      borderline:'<b>Borderline.</b> Mild abnormalities can come from liver disease but also from vitamin K deficiency, sepsis, malnutrition or an acute-phase response.',
+      impaired:'<b>Synthetic function is impaired</b> (INR 1.5 or more, or albumin below 28 g/L). The INR reflects acute change (factor VII half-life about 6 hours); the albumin reflects chronic disease (half-life about 3 weeks) but is also lowered by sepsis, nephrotic syndrome and malnutrition.',
+      vitk:'The INR is prolonged in <b>cholestasis</b> with a reasonably preserved albumin: probably <b>vitamin K deficiency</b>, which intravenous vitamin K corrects. If the INR corrects, the liver’s synthetic function is intact.',
+      unknown:''
+    })[R.synth];
+    add('synth','6 · Synthetic function',st);
+  }
+  /* 7. fibrosis scores */
+  if(R.fib){
+    var F=R.fib,ft='<b>FIB-4</b> = (age × AST) ÷ (platelets × √ALT) = ('+r0(g.age)+' × '+r0(g.ast)+') ÷ ('+r0(g.plt)+' × √'+r0(g.alt)+') = <b>'+f2(F.v)+'</b>: ';
+    ft+=({low:'low risk of advanced fibrosis (below '+F.lowc.toFixed(1)+(F.old?' for age 65 or over':' for age under 65')+').',indeterminate:'indeterminate (between '+F.lowc.toFixed(1)+' and 2.67): use a second test such as elastography or ELF.',high:'high risk of advanced fibrosis (above 2.67): arrange elastography and consider hepatology referral.'})[F.cat]+' ';
+    if(F.acute)ft+='<b>Not valid here:</b> the transaminases are markedly raised from acute injury, which inflates the score. ';
+    else if(F.muscle)ft+='<b>Not valid here:</b> the AST is probably coming from muscle, not the liver. ';
+    else if(F.young)ft+='It is less reliable below age 35. ';
+    else if(F.old)ft+='It is less reliable above age 65 (a higher low cut-off of 2.0 is used). ';
+    if(R.apri)ft+='<b>APRI</b> = (AST ÷ ULN) ÷ platelets × 100 = <b>'+f2(R.apri.v)+'</b> ('+({low:'below 0.5: significant fibrosis unlikely',indeterminate:'0.5–1.0: indeterminate',possible:'above 1.0: cirrhosis possible',likely:'above 2.0: cirrhosis likely'})[R.apri.cat]+'; WHO cut-offs from hepatitis C).';
+    add('fib','7 · Fibrosis scores',ft,!!(F.acute||F.muscle));
+  }
+  /* 8. severity scores */
+  if(R.showScores&&R.cp){
+    var C=R.cp,P=C.parts,sc='<b>Child–Pugh</b>: bilirubin '+f1(R.bil.mg)+' mg/dL ('+P.bil+'), albumin '+f1(g.alb/10)+' g/dL ('+P.alb+'), INR '+f1(g.inr)+' ('+P.inr+'), ascites ('+P.asc+'), encephalopathy ('+P.enc+') = <b>'+C.pts+' points, class '+C.cls+'</b> (one-year survival roughly '+({A:'100%',B:'80%',C:'45%'})[C.cls]+'). ';
+    if(C.assumed)sc+='Ascites or encephalopathy was not entered and is counted as absent. ';
+    if(R.meld){
+      sc+='<b>MELD</b> '+R.meld.m+(R.meld.mna!==null?'; <b>MELD-Na '+R.meld.mna+'</b>':'')+(R.meld.m3!==null?'; <b>MELD 3.0 '+R.meld.m3+'</b>':'')+'. ';
+      var mm=R.meld.mna!==null?R.meld.mna:R.meld.m;
+      sc+='Waiting-list three-month mortality is roughly '+(mm<10?'2%':(mm<20?'6%':(mm<30?'20%':(mm<40?'50%':'70%'))))+' at this score (Wiesner, 2003). ';
+    }else sc+='Add creatinine and sodium to calculate the MELD-Na.';
+    add('score','8 · Severity scores',sc);
+  }
+  /* summary */
+  var sm='<b>'+esc(PATLBL[p])+'</b>';
+  if(p==='hepatocellular'||p==='cholestatic'||p==='mixed'||p==='ast_only'||p==='minor')sm+=', '+(R.transX>1&&(p!=='cholestatic')?R.tband+' (transaminases '+xs(R.transX)+' ULN)':(x.alp>1?R.aband+' (ALP '+xs(x.alp)+' ULN)':''));
+  if(R.bil.type&&R.bil.type!=='normal'&&R.bil.type!=='unknown'&&p.indexOf('bili')!==0)sm+='; '+({unconj:'unconjugated',mixed:'mixed',conj:'conjugated'})[R.bil.type]+' hyperbilirubinaemia';
+  sm+=({preserved:'; synthetic function preserved',borderline:'; borderline synthetic function',impaired:'; synthetic function impaired',vitk:'; prolonged INR probably from vitamin K deficiency',unknown:''})[R.synth];
+  if(R.fib&&!R.fib.acute&&!R.fib.muscle)sm+='; FIB-4 '+f2(R.fib.v)+' ('+R.fib.cat+')';
+  add('sum','Summary',sm+'.'+(R.flags.some(function(f){return f.lvl==='crit';})?' <b>There are red flags below.</b>':''));
+  return rows;
+}
+
+/* ---- things to think of, and typical next steps ---- */
+function diffFor(R){
+  var out=[],p=R.pat,g=R.g,x=R.x,tx=R.transX||0,ctx=R.ctx;
+  function a(s){out.push(s);}
+  if(p==='hepatocellular'||p==='ast_only'||p==='minor'){
+    if(tx>15||g.alt>1000||g.ast>1000){
+      a('<b>Acute viral hepatitis</b> (A, B, E; also herpes viruses, EBV, CMV). The ALT is usually higher than the AST and the ALT/LDH ratio is 1.5 or more.');
+      a('<b>Ischaemic hepatitis</b> after hypotension, hypoxia or acute heart failure: very high AST, ALT and LDH that fall within days.');
+      a('<b>Paracetamol, other toxins and drugs</b> (including herbal and supplement products). Ask about overdose, including staggered doses, and check the INR.');
+      a('<b>Autoimmune hepatitis</b> (which can present acutely), <b>acute biliary obstruction</b> (a stone that has just passed: enzymes spike and fall fast) and <b>Budd–Chiari syndrome</b>.');
+      a('<b>Wilson disease</b> in a young patient with haemolysis and a low ALP.');
+      if(ctx.preg)a('<b>In pregnancy:</b> HELLP syndrome and acute fatty liver of pregnancy.');
+    }else if(tx>5){
+      a('<b>Drug-induced liver injury</b> (including herbal remedies and supplements) and <b>autoimmune hepatitis</b>.');
+      a('<b>Acute or flaring viral hepatitis</b> (hepatitis A, B, C, E).');
+      a('<b>Alcohol-related hepatitis</b> (AST:ALT above 1.5, AST rarely above 400 U/L).');
+      a('<b>Biliary obstruction</b> in its early phase (a bile duct stone), <b>Wilson disease</b>, and in pregnancy HELLP syndrome.');
+    }else{
+      a('<b>MASLD</b>, the commonest cause: look for obesity, diabetes, high triglycerides and hypertension (ALT usually above AST).');
+      a('<b>Alcohol-related liver disease</b>: AST:ALT above 2, a raised GGT and a high MCV.');
+      a('<b>Chronic hepatitis B or C</b>.');
+      a('<b>Medicines and supplements</b> (for example methotrexate, amiodarone, anti-tuberculosis drugs, antiretrovirals, herbal products). Statins rarely cause significant injury.');
+      a('<b>Haemochromatosis, autoimmune hepatitis, Wilson disease</b> (under 40), α1-antitrypsin deficiency, coeliac disease and thyroid disease.');
+    }
+    if(p==='ast_only'||(x.ck!==null&&x.ck>1))a('<b>Muscle injury</b> (check the CK), <b>haemolysis</b> and <b>macro-AST</b> when the AST is raised with a normal ALT.');
+    if(p==='minor')a('<b>Advanced fibrosis or cirrhosis</b> can look like this: near-normal enzymes with a low platelet count, low albumin or prolonged INR.');
+  }else if(p==='cholestatic'||p==='mixed'){
+    if(x.alp!==null&&x.alp>1&&g.ggt!==null&&!(x.ggt>1))a('<b>Non-hepatic ALP</b> (the GGT is normal): bone disease (Paget disease, metastases, osteomalacia, healing fractures), the placenta in pregnancy, or adolescent growth.');
+    if(p==='mixed')a('A mixed pattern is typical of <b>drug-induced injury</b>, <b>early or partial biliary obstruction</b> (the enzymes spike before the ALP rises) and <b>infiltrative disease</b>.');
+    a('<b>Biliary obstruction:</b> a stone in the common bile duct, malignancy (pancreatic head, ampulla, cholangiocarcinoma, nodes) or a stricture.');
+    a('<b>Primary biliary cholangitis</b> (middle-aged woman, itch, AMA) and <b>primary sclerosing cholangitis</b> (inflammatory bowel disease; MRCP).');
+    a('<b>Drug-induced cholestasis</b> (co-amoxiclav, flucloxacillin, anabolic steroids, chlorpromazine and many others).');
+    a('<b>Infiltrative or systemic disease:</b> sarcoidosis, tuberculosis, amyloid, lymphoma, metastases; also sepsis, parenteral nutrition and right heart failure (congestion).');
+    a('<b>Alcoholic hepatitis</b> and viral hepatitis can have a cholestatic phase.');
+    if(ctx.preg)a('<b>In pregnancy:</b> intrahepatic cholestasis (itch and raised bile acids).');
+  }else if(p==='bili_uc'){
+    a('<b>Gilbert syndrome</b> (the commonest): mild, fluctuating, harmless.');
+    a('<b>Haemolysis</b>: anaemia, reticulocytes, LDH, low haptoglobin, direct antiglobulin test.');
+    a('<b>Ineffective erythropoiesis</b> (vitamin B12 or folate deficiency, thalassaemia) and <b>drugs</b> (rifampicin, atazanavir, indinavir).');
+    a('<b>Crigler–Najjar syndrome</b> (rare, severe, from infancy).');
+  }else if(p==='bili_c'||p==='bili_mix'||p==='bili_unk'){
+    if(p==='bili_unk')a('<b>Fractionate the bilirubin first</b> (direct and indirect) to separate unconjugated from conjugated causes.');
+    a('<b>Early cholestasis</b> or biliary obstruction (drugs, sepsis, a bile duct stone) before the ALP rises.');
+    a('<b>Evolving hepatocellular disease</b> and <b>haemolysis with liver disease</b>.');
+    a('<b>Dubin–Johnson and Rotor syndromes</b> (rare, benign inherited conjugated hyperbilirubinaemia).');
+  }else if(p==='ggt_only'){
+    a('<b>Alcohol</b>, <b>enzyme-inducing drugs</b> (phenytoin, carbamazepine, rifampicin and others), <b>MASLD</b>, obesity and diabetes.');
+  }else if(p==='synth_only'){
+    a('<b>Advanced chronic liver disease</b> with burnt-out enzymes.');
+    a('<b>Vitamin K deficiency</b> (malabsorption, antibiotics, cholestasis) or warfarin.');
+    a('<b>Non-hepatic causes of a low albumin:</b> malnutrition, nephrotic syndrome, protein-losing enteropathy, sepsis and other acute illness.');
+  }else if(p==='normal'){
+    a('A normal panel does not exclude liver disease. If there are risk factors (alcohol, metabolic disease, viral risk, a family history, low platelets), consider fibrosis assessment.');
+  }
+  return out;
+}
+function nextFor(R){
+  var out=[],p=R.pat,tx=R.transX||0,ctx=R.ctx,fl={};
+  R.flags.forEach(function(f){fl[f.id]=1;});
+  function a(s){out.push(s);}
+  if(fl.alf||fl.ali||fl.aclf)a('<b>Same day:</b> discuss with a liver unit; check glucose, lactate, blood gas, creatinine and mental state; send a paracetamol level; give N-acetylcysteine where paracetamol is possible; repeat the INR every 6–12 hours.');
+  if(fl.wilson)a('<b>Urgent:</b> contact a transplant unit. Send caeruloplasmin, serum copper and 24-hour urinary copper and arrange a slit-lamp examination, without delaying the referral.');
+  if(fl.cholangitis)a('<b>Urgent:</b> blood cultures, antibiotics, resuscitation, urgent ultrasound or MRCP, and biliary decompression (ERCP).');
+  if(fl.muscle)a('<b>Muscle injury:</b> check the creatinine, potassium and urine; rehydrate; recheck the LFTs as the CK falls.');
+  if(fl.preg)a('<b>Involve obstetrics early:</b> send total bile acids, blood pressure, urine protein, platelets, glucose and urate to separate cholestasis of pregnancy from HELLP, pre-eclampsia and acute fatty liver.');
+  if(fl.vitk)a('<b>Vitamin K</b> intravenously (for example 10 mg) and repeat the INR in 24 hours.');
+  if(p!=='normal'&&p!=='ggt_only'&&!fl.muscle)a('Take a careful history (alcohol quantity; all medicines including over-the-counter, herbal and supplements; metabolic risk factors; viral risks such as travel, injecting drug use, tattoos and transfusion; family history; autoimmune disease; pregnancy) and examine for jaundice, stigmata of chronic liver disease, ascites and a mass.');
+  if(p==='hepatocellular'||p==='minor'){
+    a('<b>First-line aetiology screen:</b> hepatitis B surface antigen (with core antibody), hepatitis C antibody (RNA if positive), ferritin and transferrin saturation, ANA, smooth-muscle antibody, IgG and AMA; consider caeruloplasmin (under 40), α1-antitrypsin, coeliac serology and TSH.');
+    a('<b>Ultrasound</b> of the liver (steatosis, nodularity, spleen size, hepatic vein flow).');
+    if(tx>15||R.g.alt>1000||R.g.ast>1000)a('<b>Because the transaminases are very high:</b> paracetamol level, INR and glucose now, viral serology (hepatitis A IgM, HBsAg, anti-HBc IgM, hepatitis E), a Doppler ultrasound, and a review for shock or hypoxia.');
+  }
+  if(p==='cholestatic'||p==='mixed'){
+    a('<b>Ultrasound of the liver and bile ducts first</b> (duct dilatation, stones, masses).');
+    a('<b>AMA</b> (primary biliary cholangitis); <b>MRCP</b> if the ducts are dilated, the cause is unclear or PSC is suspected (inflammatory bowel disease). ERCP is for treatment, not diagnosis.');
+    a('Review medicines for cholestatic drugs, and send viral and autoimmune screens if the pattern is mixed.');
+  }
+  if(p==='bili_uc')a('<b>Full blood count, film, reticulocytes, LDH, haptoglobin and a direct antiglobulin test.</b> If they are all normal and the bilirubin is below about 85 µmol/L (5 mg/dL), this is Gilbert syndrome and no further tests are needed.');
+  if(p==='bili_c'||p==='bili_mix'||p==='bili_unk')a('Fractionate the bilirubin if not done, arrange an ultrasound, and repeat the panel; send the liver aetiology screen if it persists.');
+  if(p==='ast_only')a('<b>CK</b>, creatinine and potassium; repeat after avoiding strenuous exercise; a haemolysis screen; thyroid function and coeliac serology if it persists.');
+  if(p==='ggt_only')a('Review alcohol intake and medicines (enzyme inducers). No further liver tests are needed unless other results are abnormal.');
+  if(p==='synth_only')a('A trial of <b>vitamin K</b>, an ultrasound and a fibrosis assessment; look for non-hepatic causes (malnutrition, nephrotic syndrome, sepsis).');
+  if(R.fib&&!R.fib.acute&&R.fib.cat!=='low')a('<b>Fibrosis:</b> the FIB-4 is '+R.fib.cat+', so arrange transient elastography or an ELF test, and refer to hepatology if it suggests advanced fibrosis.');
+  if(fl.advanced||(R.showScores))a('<b>If cirrhosis is confirmed:</b> ultrasound (with or without AFP) every six months for hepatocellular carcinoma, variceal screening, hepatitis A and B vaccination, nutrition, and support to stop alcohol.');
+  if(R.showScores&&R.asc!==''&&R.asc!=='none')a('<b>New or worsening ascites:</b> a diagnostic paracentesis (neutrophils of 250/mm³ or more means spontaneous bacterial peritonitis) and a search for a precipitant.');
+  if(ctx.drug&&(p!=='normal'))a('<b>Medicines:</b> list every drug and supplement with start dates. Stop the suspect agent if the injury meets typical stopping rules (ALT above 5× ULN, or above 3× ULN with symptoms, bilirubin above 2× ULN or INR above 1.5), and record the reaction.');
+  if(p!=='normal'&&p!=='ggt_only'&&!(fl.alf||fl.ali||fl.aclf))a('<b>Repeat</b> the panel and INR to see the trend: after 2–4 weeks for a mild abnormality in a well patient, sooner if anything is rising.');
+  a('<b>Refer to hepatology</b> for: INR 1.5 or more, jaundice with hepatocellular injury, ALT above 10× ULN without a clear cause, suspected cirrhosis or ascites, or a persistent unexplained abnormality.');
+  return out;
+}
+
+/* ---- charts ---- */
+var MID=0;
+function patternSVG(R){
+  var id='pmc'+(++MID),W=420,H=330,ml=50,mr=14,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+  var XL=0.3,XH=400,YL=0.3,YH=40;
+  function X(v){return ml+(Math.log(v/XL)/Math.log(XH/XL))*pw;}
+  function Y(v){return mt+ph-(Math.log(v/YL)/Math.log(YH/YL))*ph;}
+  function poly(pts,cls){return '<polygon class="'+cls+'" points="'+pts.map(function(q){return X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1);}).join(' ')+'"/>';}
+  var hn=R.g.alt!==null?'ALT':'AST';
+  var s='<svg class="mp" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Pattern map: '+hn+' against ALP, each as a multiple of the upper limit of normal, with the R ratio lines at 2 and 5" xmlns="http://www.w3.org/2000/svg">';
+  s+='<defs><clipPath id="'+id+'"><rect x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'"/></clipPath></defs>';
+  s+='<rect class="bg" x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+ph+'"/>';
+  var i,xt=[0.5,1,2,5,10,20,50,100,300],yt=[0.5,1,2,5,10,20];
+  xt.forEach(function(v){s+='<line class="gl" x1="'+X(v).toFixed(1)+'" x2="'+X(v).toFixed(1)+'" y1="'+mt+'" y2="'+(mt+ph)+'"/><text class="tk" x="'+X(v).toFixed(1)+'" y="'+(mt+ph+14)+'" text-anchor="middle">'+v+'</text>';});
+  yt.forEach(function(v){s+='<line class="gl" x1="'+ml+'" x2="'+(ml+pw)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text class="tk" x="'+(ml-6)+'" y="'+(Y(v)+3.5).toFixed(1)+'" text-anchor="end">'+v+'</text>';});
+  s+='<g clip-path="url(#'+id+')">';
+  var XM=0.01,XB=100000;
+  s+=poly([[XM,XM/5],[XB,XB/5],[XB,0.001],[XM,0.001]],'zh');
+  s+=poly([[XM,XM/5],[XB,XB/5],[XB,XB/2],[XM,XM/2]],'zm');
+  s+=poly([[XM,XM/2],[XB,XB/2],[XB,XB],[XM,XB]],'zc');
+  s+='<line class="rl" x1="'+X(XM).toFixed(1)+'" y1="'+Y(XM/5).toFixed(1)+'" x2="'+X(XB).toFixed(1)+'" y2="'+Y(XB/5).toFixed(1)+'"/>';
+  s+='<line class="rl" x1="'+X(XM).toFixed(1)+'" y1="'+Y(XM/2).toFixed(1)+'" x2="'+X(XB).toFixed(1)+'" y2="'+Y(XB/2).toFixed(1)+'"/>';
+  s+='<rect class="nb" x="'+X(XL).toFixed(1)+'" y="'+Y(1).toFixed(1)+'" width="'+(X(1)-X(XL)).toFixed(1)+'" height="'+(Y(YL)-Y(1)).toFixed(1)+'"/>';
+  s+='</g>';
+  function lb(t,vx,vy,anc){s+='<text class="bl" x="'+X(vx).toFixed(1)+'" y="'+Y(vy).toFixed(1)+'" text-anchor="'+anc+'">'+t+'</text>';}
+  lb('hepatocellular',90,0.55,'middle');lb('mixed',9,2.7,'middle');lb('cholestatic',0.75,14,'middle');lb('normal',0.55,0.46,'middle');
+  lb('R = 5',160,31,'middle');lb('R = 2',62,31,'middle');
+  s+='<text class="ax" x="'+(ml+pw/2)+'" y="'+(H-6)+'" text-anchor="middle">'+hn+' (× upper limit of normal)</text>';
+  s+='<text class="ax" transform="translate(12 '+(mt+ph/2)+') rotate(-90)" text-anchor="middle">ALP (× upper limit of normal)</text>';
+  if(R.rHep!==null&&R.x.alp!==null){
+    var vx=Math.max(XL*1.03,Math.min(XH*0.97,R.rHep)),vy=Math.max(YL*1.05,Math.min(YH*0.97,R.x.alp)),px=X(vx),py=Y(vy);
+    var anc=px>ml+pw*0.6?'end':'start',dx=anc==='end'?-11:11,dy=py<mt+26?16:-9;
+    s+='<circle class="pr" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="9"/><circle class="pt" cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="4.5"/>';
+    s+='<text class="plh" x="'+(px+dx).toFixed(1)+'" y="'+(py+dy).toFixed(1)+'" text-anchor="'+anc+'">'+xs(R.rHep)+' · '+xs(R.x.alp)+'</text>';
+  }
+  return s+'</svg>';
+}
+function glanceSVG(R){
+  var rows=[['ALT','alt','U/L'],['AST','ast','U/L'],['ALP','alp','U/L'],['GGT','ggt','U/L'],['Bilirubin','bil',''],['LDH','ldh','U/L'],['CK','ck','U/L']].filter(function(a){return R.x[a[1]]!==null;});
+  if(!rows.length)return '';
+  var W=420,rh=28,mt=22,mb=30,ml=74,mr=56,pw=W-ml-mr,H=mt+rows.length*rh+mb,XL=0.2,XH=400;
+  function X(v){return ml+(Math.log(Math.max(v,XL)/XL)/Math.log(XH/XL))*pw;}
+  var s='<svg class="mp" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="The panel as multiples of the upper limit of normal" xmlns="http://www.w3.org/2000/svg">';
+  s+='<rect class="bg" x="'+ml+'" y="'+mt+'" width="'+pw+'" height="'+(rows.length*rh)+'"/>';
+  [0.5,2,5,10,30,100,300].forEach(function(v){s+='<line class="gl" x1="'+X(v).toFixed(1)+'" x2="'+X(v).toFixed(1)+'" y1="'+mt+'" y2="'+(mt+rows.length*rh)+'"/><text class="tk" x="'+X(v).toFixed(1)+'" y="'+(H-14)+'" text-anchor="middle">'+v+'×</text>';});
+  s+='<line class="uln" x1="'+X(1).toFixed(1)+'" x2="'+X(1).toFixed(1)+'" y1="'+(mt-4)+'" y2="'+(mt+rows.length*rh)+'"/><text class="tk" x="'+X(1).toFixed(1)+'" y="'+(mt-8)+'" text-anchor="middle">ULN</text>';
+  rows.forEach(function(a,i){
+    var v=R.x[a[1]],y=mt+i*rh+rh/2,band=a[1]==='bil'?R.bil.band:(a[1]==='alt'||a[1]==='ast'?tband(v):cband(v)),cls=(band==='normal')?'lp-n':((band==='borderline'||band==='mild')?'lp-w':'lp-a');
+    s+='<text class="lab" x="'+(ml-8)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end">'+a[0]+'</text>';
+    s+='<line class="stem '+cls+'" x1="'+X(1).toFixed(1)+'" x2="'+X(v).toFixed(1)+'" y1="'+y+'" y2="'+y+'"/>';
+    s+='<circle class="dot '+cls+'" cx="'+X(v).toFixed(1)+'" cy="'+y+'" r="5"><title>'+a[0]+' '+(a[1]==='bil'?fBil(R.g.bil):r0(R.g[a[1]])+' U/L')+' ('+xs(v)+' ULN)</title></circle>';
+    s+='<text class="val" x="'+(ml+pw+8)+'" y="'+(y+4).toFixed(1)+'">'+xs(v)+'</text>';
+  });
+  return s+'</svg>';
+}
+function mapCaption(){
+  return '<span class="sw" style="background:var(--alert)"></span>hepatocellular (R 5 or more) <span class="sw" style="background:var(--warn)"></span>mixed (R 2 to 5) <span class="sw" style="background:var(--recip)"></span>cholestatic (R 2 or less). R = (ALT ÷ ULN) ÷ (ALP ÷ ULN), so the lines are straight on these log axes. The green box is normal. The pattern is only meaningful when at least one of the two is raised.';
+}
+
+/* ============================================================
+   CASES (19). g = the printout in SI units (enzymes U/L, bilirubin and creatinine µmol/L, albumin g/L, platelets ×10⁹/L, sodium mmol/L).
+   x = the answers the engine must reproduce (checked by selfTest). extra = other results shown on the printout but not used by the engine.
+   dx / nx are the correct answers; dxAlt / nxAlt are the four distractors. All patients are fictional.
+   ============================================================ */
+var LEVELS={1:'Recognise the pattern',2:'Find the cause',3:'Severe, mixed or tricky'};
+var CASES=[
+{id:'gilbert',lvl:1,short:'Gilbert',title:'Yellow eyes during a cold',
+ who:'21-year-old man, a university student',
+ story:'A flatmate noticed his eyes looked yellow after two days of fasting for a medical test and a heavy cold. He feels well, with no abdominal pain, itching, dark urine or pale stools. He takes no medication and drinks little alcohol. Examination is normal apart from mild scleral icterus.',
+ vit:[['HR','68 /min'],['BP','118/72'],['RR','14 /min'],['SpO₂','99% (air)'],['Temp','36.9 °C'],['Other','Scleral icterus']],
+ g:{alt:24,ast:22,alp:78,ggt:18,bil:46,dbil:5,alb:46,inr:1.0,plt:252},age:21,sex:'M',hemo:'normal',
+ extra:[['Haemoglobin','148','g/L','130–170',''],['Reticulocytes','1.1','%','0.5–2.5',''],['Haptoglobin','1.2','g/L','0.3–2.0','']],
+ x:{pat:'bili',synth:'preserved',bili:'unconj'},
+ dx:'Gilbert syndrome',dxAlt:['Haemolysis','Acute viral hepatitis','Crigler–Najjar syndrome','Dubin–Johnson syndrome'],
+ dxWhy:'Only the unconjugated bilirubin is raised (the direct fraction is about 11%) and the enzymes, INR, albumin and haemolysis screen are normal. Haemolysis would show anaemia, reticulocytosis and a low haptoglobin; viral hepatitis would raise the ALT; Crigler–Najjar is severe and presents in infancy; Dubin–Johnson raises the conjugated fraction.',
+ nx:'Reassure him: no further liver tests are needed (the haemolysis screen is already normal)',nxAlt:['Liver biopsy','Urgent ERCP','Hepatitis serology and an autoimmune screen','Start ursodeoxycholic acid'],
+ nxWhy:'Gilbert syndrome is a benign diagnosis made from exactly this pattern: mild unconjugated hyperbilirubinaemia, normal liver tests and no haemolysis. Biopsy, ERCP, serology and ursodeoxycholic acid add risk or cost without benefit; fasting provocation tests and genetic testing are not needed either.',
+ teach:[
+  'Only the <b>unconjugated (indirect)</b> bilirubin is raised: the direct fraction is 5 of 46 µmol/L, about 11% (below 20%). The ALT, AST, ALP, GGT, INR and albumin are all normal, so the liver itself is working.',
+  'Gilbert syndrome (reduced UGT1A1 activity, about 5% of people) causes mild unconjugated hyperbilirubinaemia, typically below 85 µmol/L (5 mg/dL), that rises with fasting, intercurrent illness, dehydration and menstruation.',
+  'It is a diagnosis of exclusion: the full blood count, reticulocytes, LDH and haptoglobin must show no haemolysis. Fasting provocation tests are not recommended and genetic testing is rarely needed.',
+  'Think again if the bilirubin is above about 100 µmol/L, the direct fraction is above 20–30%, or any enzyme or function test is abnormal.'
+ ]},
+{id:'haemolysis',lvl:1,short:'Haemolysis',title:'Pale, breathless and a little yellow',
+ who:'32-year-old woman with systemic lupus erythematosus',
+ story:'Three weeks of tiredness and breathlessness on stairs, and her friends say she looks yellow. No abdominal pain, itching or pale stools. She takes hydroxychloroquine only. The tip of her spleen is palpable.',
+ vit:[['HR','108 /min'],['BP','112/68'],['RR','18 /min'],['SpO₂','98% (air)'],['Temp','37.2 °C'],['Other','Pale, mild jaundice']],
+ g:{alt:31,ast:58,alp:92,ggt:26,bil:64,dbil:7,alb:40,inr:1.1,plt:210,ldh:840},age:32,sex:'F',hemo:'abnormal',
+ extra:[['Haemoglobin','72','g/L','120–150','lo'],['Reticulocytes','14','%','0.5–2.5','hi'],['Haptoglobin','<0.1','g/L','0.3–2.0','lo']],
+ x:{pat:'bili',synth:'preserved',bili:'unconj'},
+ dx:'Haemolysis (autoimmune haemolytic anaemia)',dxAlt:['Gilbert syndrome','Acute viral hepatitis','Obstructive jaundice from a bile duct stone','Crigler–Najjar syndrome'],
+ dxWhy:'The bilirubin is unconjugated (about 11% direct) with a normal ALT, ALP and GGT, but there is anaemia, reticulocytosis, a very high LDH and a low haptoglobin. Gilbert syndrome does not cause anaemia; viral hepatitis and obstruction would raise the ALT or ALP and the conjugated fraction.',
+ nx:'Confirm and treat the haemolysis: blood film, direct antiglobulin (Coombs) test and urgent haematology input',nxAlt:['Reassure her: this is Gilbert syndrome','Liver ultrasound and MRCP','Liver biopsy','Start ursodeoxycholic acid'],
+ nxWhy:'The problem is in the blood, not the liver. A haemoglobin of 72 g/L with reticulocytosis needs a film and a direct antiglobulin test to identify and treat an immune haemolysis. Liver imaging, biopsy or ursodeoxycholic acid would miss the cause, and calling it Gilbert syndrome would be dangerous.',
+ teach:[
+  'The picture is <b>pre-hepatic</b>: unconjugated bilirubin (direct about 11%) with a normal ALT, ALP, GGT, INR and albumin. The liver is coping with a heavy load of haem.',
+  'The <b>AST is mildly raised</b> (red cells contain AST) and the LDH is very high (840 U/L). With a low haptoglobin and reticulocytosis these confirm red-cell breakdown.',
+  'A normal haemolysis screen is what allows the label Gilbert syndrome. Here the haemoglobin of 72 g/L rules it out.',
+  'In haemolytic jaundice the urine has no bilirubin (acholuric jaundice) because unconjugated bilirubin is bound to albumin and not filtered. Dark urine would suggest intravascular haemolysis (haemoglobinuria). Autoimmune haemolysis is associated with lupus and lymphoproliferative disease.'
+ ]},
+{id:'muscle',lvl:1,short:'Muscle',title:'A raised AST after a marathon',
+ who:'27-year-old man, a keen amateur runner',
+ story:'Seen two days after his first marathon with very sore, swollen thighs and tea-coloured urine yesterday. He drank little during the race, takes a protein supplement and had no alcohol that week. A routine panel is reported as “abnormal LFTs”.',
+ vit:[['HR','88 /min'],['BP','124/76'],['RR','14 /min'],['SpO₂','99% (air)'],['Temp','36.8 °C'],['Other','Tender thighs']],
+ g:{alt:38,ast:168,alp:84,ggt:32,bil:14,dbil:3,alb:45,inr:1.0,plt:238,ldh:780,ck:14800,cr:112,na:139},age:27,sex:'M',
+ x:{pat:'isolated',synth:'preserved'},
+ dx:'Exertional muscle injury (rhabdomyolysis), not liver disease',dxAlt:['Alcohol-related liver disease','Acute viral hepatitis','Autoimmune hepatitis','Drug-induced liver injury from the supplement'],
+ dxWhy:'Only the AST is raised (about 4× ULN) with a normal ALT, ALP, GGT and bilirubin, and the CK is about 74× ULN with a story of sore, swollen muscles. Alcohol-related disease would raise the GGT; viral or autoimmune hepatitis and drug injury would raise the ALT as well.',
+ nx:'Manage as exertional rhabdomyolysis: fluids, monitor CK, creatinine and potassium, and recheck the LFTs as the CK falls',nxAlt:['Liver biopsy','Hepatitis serology and an autoimmune screen','Liver ultrasound and MRCP','Stop all supplements and repeat the LFTs in six months'],
+ nxWhy:'The danger here is acute kidney injury and hyperkalaemia from rhabdomyolysis, so hydration and monitoring come first. The AST will fall as the CK falls. A liver work-up would be unnecessary, and waiting six months ignores a potentially serious muscle injury.',
+ teach:[
+  'AST is not liver-specific: it is also found in <b>muscle</b>, red cells and heart. The ALT is more liver-specific, so an AST rise with a normal ALT, ALP and GGT should prompt a check of the CK.',
+  'The CK of 14,800 U/L (about 74× ULN) with tender, swollen thighs and dark urine means <b>rhabdomyolysis</b>. Watch the creatinine and potassium: myoglobin can injure the kidney.',
+  'An AST greater than the ALT does not always mean alcohol. Exercise, muscle disease, haemolysis, thyroid disease and macro-AST also raise the AST disproportionately.',
+  'The AST has a shorter half-life than the ALT (about 17 h against 47 h), so it falls first once the muscle injury settles. Repeat the panel after rest.'
+ ]},
+{id:'masld',lvl:1,short:'Fatty liver',title:'Abnormal LFTs on a statin',fib:true,
+ who:'56-year-old man with type 2 diabetes, BMI 33, taking atorvastatin 40 mg',
+ story:'At his diabetic review the practice nurse notes an ALT of 96 U/L and suggests stopping the statin. He feels well, drinks about 8 units of alcohol a week and has no jaundice or itch. His waist measures 112 cm. Hepatitis B and C serology was negative last year.',
+ vit:[['HR','76 /min'],['BP','138/84'],['RR','14 /min'],['SpO₂','98% (air)'],['Temp','36.7 °C'],['Other','BMI 33, waist 112 cm']],
+ g:{alt:96,ast:58,alp:108,ggt:112,bil:12,dbil:3,alb:43,inr:1.0,plt:226},age:56,sex:'M',
+ extra:[['HbA1c','62','mmol/mol','<48','hi'],['Triglycerides','2.9','mmol/L','<1.7','hi']],
+ x:{pat:'hepatocellular',synth:'preserved',fib:'indeterminate'},
+ dx:'Metabolic dysfunction-associated steatotic liver disease (MASLD)',dxAlt:['Statin hepatotoxicity','Alcohol-related liver disease','Chronic hepatitis C','Autoimmune hepatitis'],
+ dxWhy:'A mild hepatocellular pattern with an ALT greater than the AST (AST:ALT 0.6) in a man with diabetes, central obesity and high triglycerides is typical of MASLD. Statin injury is rare; alcohol would give an AST:ALT above 1 to 2; hepatitis C was negative; autoimmune hepatitis would usually give higher enzymes and a raised IgG.',
+ nx:'Continue the statin, assess fibrosis with elastography or ELF (the FIB-4 is indeterminate), and treat the metabolic risk factors',nxAlt:['Stop the statin and repeat the LFTs in six weeks','Liver biopsy now','Urgent ultrasound and MRCP','No action: the FIB-4 is normal'],
+ nxWhy:'An ALT below 3× ULN is not a reason to stop a statin, which lowers cardiovascular risk (the main killer in MASLD). A FIB-4 between 1.3 and 2.67 is indeterminate and calls for a second non-invasive test; biopsy is not first line, and the FIB-4 is not normal.',
+ teach:[
+  'MASLD (previously NAFLD) is the commonest cause of a mildly raised ALT: look for diabetes, obesity, high triglycerides and hypertension. The ALT is usually higher than the AST (here AST:ALT 0.6).',
+  '<b>FIB-4</b> = (age × AST) / (platelets × √ALT) = (56 × 58) / (226 × √96) = <b>1.47</b>, which is indeterminate (between 1.3 and 2.67). Use a second test (transient elastography or the ELF blood test) rather than a biopsy.',
+  'An ALT below 3× ULN is not a reason to stop a statin. Statins are safe in MASLD and reduce cardiovascular events, the commonest cause of death in these patients.',
+  'The treatment is weight loss, exercise, tight metabolic control and cardiovascular risk management. Check the alcohol history honestly, and exclude other causes (viral hepatitis, haemochromatosis, autoimmune disease) when the picture is atypical.'
+ ]},
+{id:'hepA',lvl:1,short:'Hepatitis A',title:'Jaundice after a trip abroad',
+ who:'24-year-old woman, back from a holiday in south Asia three weeks ago',
+ story:'Five days of nausea, loss of appetite and right upper abdominal discomfort, then dark urine, pale stools and yellow eyes. She ate street food and drank tap water, and is not vaccinated against hepatitis A. She took no paracetamol, drugs or herbal products.',
+ vit:[['HR','84 /min'],['BP','110/66'],['RR','14 /min'],['SpO₂','99% (air)'],['Temp','37.6 °C'],['Other','Jaundiced, tender liver edge']],
+ g:{alt:2480,ast:1960,alp:238,ggt:164,bil:112,dbil:84,alb:38,inr:1.2,plt:238,ldh:560},age:24,sex:'F',
+ x:{pat:'hepatocellular',synth:'preserved',bili:'conj'},
+ dx:'Acute hepatitis A',dxAlt:['Paracetamol toxicity','Ischaemic hepatitis','Autoimmune hepatitis','Common bile duct stone'],
+ dxWhy:'A strongly hepatocellular pattern (ALT about 62× ULN, R about 34) after travel, with a prodrome, jaundice and a normal INR. The ALT/LDH ratio is above 1.5, which favours viral hepatitis over ischaemia or paracetamol; there was no overdose and no shock; a stone would give a cholestatic pattern.',
+ nx:'Send viral serology (IgM anti-HAV, HBsAg, anti-HBc IgM, anti-HCV, HEV) and a paracetamol level, monitor INR and glucose, and give supportive care',nxAlt:['Start prednisolone','Urgent ERCP','Liver biopsy','Refer for liver transplant assessment'],
+ nxWhy:'Confirm the virus (IgM anti-HAV) and exclude paracetamol and other viruses, then watch for a rising INR or encephalopathy, which would signal acute liver failure. Hepatitis A is self-limiting, so steroids, ERCP, biopsy and transplant assessment are not indicated with a normal INR.',
+ teach:[
+  'An ALT of 2,480 U/L (62× ULN) with a much smaller ALP rise gives <b>R = 34</b>: strongly hepatocellular. Values above 1,000 U/L point to a short list: acute viral hepatitis, ischaemia, paracetamol or another toxin, and autoimmune disease.',
+  'The <b>ALT/LDH ratio is 4.4</b> (above 1.5) in favour of viral hepatitis; ischaemic hepatitis or paracetamol injury would give a ratio below 1.5 because the LDH rises so much.',
+  'The jaundice is conjugated (75% direct) and the stools are pale. The synthetic function is preserved (INR 1.2, albumin 38 g/L), a good prognostic sign. Watch the INR: a rising INR or any confusion means acute liver failure.',
+  'Hepatitis A is self-limiting and is a notifiable disease in many countries. Vaccinate or give immunoglobulin to close contacts, and advise avoiding alcohol and hepatotoxic drugs during recovery.'
+ ]},
+{id:'pbc',lvl:1,short:'Itch (PBC)',title:'Itching and tiredness',
+ who:'54-year-old woman with hypothyroidism',
+ story:'Six months of tiredness and itching that is worse at night, with dry eyes and a dry mouth. She does not drink alcohol, has no jaundice and takes nothing new apart from levothyroxine. Examination shows scratch marks and xanthelasma, with no other stigmata of chronic liver disease.',
+ vit:[['HR','72 /min'],['BP','126/78'],['RR','14 /min'],['SpO₂','99% (air)'],['Temp','36.6 °C'],['Other','Scratch marks, xanthelasma']],
+ g:{alt:74,ast:62,alp:540,ggt:640,bil:18,dbil:6,alb:41,inr:1.0,plt:228},age:54,sex:'F',
+ extra:[['IgM','6.2','g/L','0.4–2.3','hi'],['Cholesterol','7.8','mmol/L','<5.0','hi']],
+ x:{pat:'cholestatic',synth:'preserved'},
+ dx:'Primary biliary cholangitis',dxAlt:['Primary sclerosing cholangitis','Common bile duct stone','Drug-induced cholestasis','Autoimmune hepatitis'],
+ dxWhy:'A cholestatic pattern (ALP about 4× ULN with an even higher GGT; R 0.45) in a middle-aged woman with other autoimmune disease, itch, xanthelasma and a raised IgM. PSC typically affects younger men with inflammatory bowel disease; a stone would usually cause pain or jaundice; there is no new drug; autoimmune hepatitis would raise the transaminases much more.',
+ nx:'Antimitochondrial antibodies (AMA) and a liver ultrasound to exclude obstruction',nxAlt:['Urgent ERCP','Liver biopsy before any other test','Start ursodeoxycholic acid without further tests','Hepatitis serology only'],
+ nxWhy:'A cholestatic panel needs imaging to exclude obstruction and, in this setting, AMA, which are positive in about 95% of PBC and usually make a biopsy unnecessary. ERCP is invasive and not indicated without duct dilatation; biopsy is not first line; treating before confirming skips the diagnosis.',
+ teach:[
+  'The ALP is about 4× ULN with a GGT about 13× ULN, which confirms a <b>hepatobiliary</b> source for the ALP. The ALT is only 1.9× ULN, so R is 0.45: cholestatic.',
+  'PBC typically affects women aged 40–60 with fatigue, itch, dry eyes and mouth, other autoimmune disease (thyroid), a raised IgM and raised cholesterol. The bilirubin rises late and signals advanced disease.',
+  'The diagnosis rests on a raised ALP plus <b>antimitochondrial antibodies</b> (about 95% of cases); a biopsy is rarely needed. Ultrasound first excludes biliary obstruction.',
+  'Ursodeoxycholic acid (13–15 mg/kg/day) is first-line treatment. Monitor the ALP response, treat itch (for example cholestyramine), and check bone density and fat-soluble vitamins.'
+ ]},
+{id:'alcohol',lvl:2,short:'Alcohol',title:'A heavy drinker with abnormal LFTs',fib:true,
+ who:'49-year-old man who works in construction',
+ story:'Seen with knee pain. He admits to drinking most of a bottle of spirits a day. He has no jaundice, ascites or confusion; examination shows spider naevi and palmar erythema. His blood count shows a high MCV.',
+ vit:[['HR','80 /min'],['BP','142/90'],['RR','14 /min'],['SpO₂','98% (air)'],['Temp','36.8 °C'],['Other','Spider naevi']],
+ g:{alt:54,ast:122,alp:112,ggt:398,bil:19,dbil:5,alb:39,inr:1.1,plt:190},age:49,sex:'M',ctx:{alc:true},
+ extra:[['MCV','104','fL','80–100','hi']],
+ x:{pat:'hepatocellular',synth:'preserved',fib:'high'},
+ dx:'Alcohol-related liver disease',dxAlt:['MASLD','Chronic hepatitis C','Haemochromatosis','Autoimmune hepatitis'],
+ dxWhy:'An AST greater than the ALT (ratio 2.3) with a markedly raised GGT and a high MCV after heavy drinking is the classic alcohol signature. MASLD and chronic hepatitis C give an AST:ALT ratio below 1 until cirrhosis develops; haemochromatosis and autoimmune hepatitis would not explain the GGT and MCV.',
+ nx:'Advise abstinence with support, check hepatitis B and C serology, and assess fibrosis with elastography (the FIB-4 is high)',nxAlt:['Reassure him: the ALT is nearly normal','Liver biopsy before any advice','Start corticosteroids for alcoholic hepatitis','Urgent ERCP'],
+ nxWhy:'Stopping alcohol is the most effective treatment, and the high FIB-4 means he may already have advanced fibrosis, which elastography can assess. The bilirubin and INR are normal, so this is not alcoholic hepatitis and steroids are not indicated; biopsy and ERCP add nothing at this stage.',
+ teach:[
+  '<b>AST:ALT 2.3</b> with a GGT about 8× ULN and macrocytosis (MCV 104) is the classic pattern of alcohol-related liver disease. The ALT is relatively low because alcohol depletes pyridoxal-5′-phosphate (vitamin B6), the cofactor for ALT, and mitochondrial injury releases extra AST.',
+  'In alcohol-related disease the AST rarely exceeds about 300–400 U/L and the ALT usually stays below about 100–150. An ALT above 500 U/L suggests another or an additional cause.',
+  'The <b>FIB-4 is 4.3</b> (above 2.67): advanced fibrosis is likely, although alcohol inflates the AST and so overestimates the score. Confirm with elastography. Spider naevi and palmar erythema support chronic liver disease.',
+  'Abstinence improves the outcome at every stage. Offer support (brief intervention, medication and specialist services), check for hepatitis B and C, and vaccinate against hepatitis A and B.'
+ ]},
+{id:'aih',lvl:2,short:'Autoimmune',title:'Tired, with aching joints',
+ who:'34-year-old woman with hypothyroidism',
+ story:'Four months of tiredness, aching joints and occasional nausea. She does not drink alcohol and takes only levothyroxine and a contraceptive pill she has used for years. No travel, and no new medicines or supplements. Her mother has rheumatoid arthritis. Examination is normal.',
+ vit:[['HR','78 /min'],['BP','118/72'],['RR','14 /min'],['SpO₂','99% (air)'],['Temp','36.8 °C'],['Other','Normal examination']],
+ g:{alt:486,ast:392,alp:172,ggt:118,bil:26,dbil:14,alb:36,inr:1.2,plt:224},age:34,sex:'F',
+ extra:[['IgG','31','g/L','7–16','hi']],
+ x:{pat:'hepatocellular',synth:'preserved',bili:'conj'},
+ dx:'Autoimmune hepatitis',dxAlt:['Drug-induced liver injury','Acute hepatitis A','MASLD','Wilson disease'],
+ dxWhy:'A hepatocellular pattern (ALT 12× ULN, R about 9) with a raised IgG in a young woman with another autoimmune disease and a family history. There is no new drug; hepatitis A would present more acutely; MASLD rarely gives an ALT this high; Wilson disease would usually show a low ALP and neurological or psychiatric features.',
+ nx:'Autoimmune serology (ANA, SMA, anti-LKM1) with viral serology and an ultrasound, then liver biopsy to confirm before starting treatment',nxAlt:['Start prednisolone today without further tests','Liver ultrasound only','Stop the contraceptive pill and repeat the LFTs in three months','Urgent ERCP'],
+ nxWhy:'The diagnosis needs autoantibodies, exclusion of viral and other causes and usually a biopsy (interface hepatitis, plasma cells) before committing to long-term immunosuppression. Starting steroids blind, imaging alone or blaming a long-standing pill delays or misses the diagnosis; ERCP is for the bile ducts.',
+ teach:[
+  'An ALT of 12× ULN with a modest ALP gives <b>R = 9</b> (hepatocellular), and the <b>IgG is raised</b> (31 g/L). In a young woman with other autoimmune disease this is autoimmune hepatitis until proved otherwise.',
+  'Autoimmune hepatitis can present insidiously with fatigue and joint pains, acutely (sometimes like acute viral hepatitis) or as established cirrhosis. A modest ALT does not exclude advanced disease.',
+  'Diagnosis needs ANA, smooth-muscle (SMA) or anti-LKM1 antibodies, a raised IgG, exclusion of viral hepatitis, drugs, Wilson disease and other causes, and a biopsy showing interface hepatitis with plasma cells.',
+  'Treatment is corticosteroids followed by azathioprine, usually long term. Check hepatitis B status and bone health before starting; the response is judged by the ALT and IgG.'
+ ]},
+{id:'dili',lvl:2,short:'Antibiotic',title:'Itchy and yellow after an antibiotic',
+ who:'68-year-old man, three weeks after a course of co-amoxiclav for a chest infection',
+ story:'A week of itching, dark urine, pale stools and yellow skin. No abdominal pain, fever or weight loss. He takes ramipril and simvastatin long term and drinks little alcohol. Examination shows jaundice and scratch marks, with no palpable mass.',
+ vit:[['HR','70 /min'],['BP','130/78'],['RR','14 /min'],['SpO₂','98% (air)'],['Temp','36.8 °C'],['Other','Jaundiced, scratch marks']],
+ g:{alt:198,ast:126,alp:462,ggt:538,bil:86,dbil:70,alb:37,inr:1.1,plt:244},age:68,sex:'M',ctx:{drug:true},
+ x:{pat:'cholestatic',synth:'preserved',bili:'conj'},
+ dx:'Drug-induced cholestatic liver injury (co-amoxiclav)',dxAlt:['Common bile duct stone','Primary biliary cholangitis','Primary sclerosing cholangitis','Pancreatic head cancer'],
+ dxWhy:'A cholestatic pattern (R 1.4) with conjugated jaundice that began after an antibiotic course. Co-amoxiclav is a leading cause of drug-induced liver injury, often with a delay of up to several weeks. The other causes must still be excluded by imaging and serology, but none has the same timing, and the absence of pain, weight loss or a mass makes a stone or cancer less likely.',
+ nx:'Exclude obstruction with an ultrasound, send viral and autoimmune screens, record co-amoxiclav as the likely cause and monitor the LFTs and INR',nxAlt:['Restart the antibiotic to confirm the cause','Urgent ERCP','Start prednisolone','Liver biopsy before any imaging'],
+ nxWhy:'Drug-induced liver injury is a diagnosis of exclusion, so image the bile ducts and send serology while documenting the drug and monitoring the INR and bilirubin. Re-challenge is dangerous, ERCP is not needed without duct dilatation, steroids are not standard, and a biopsy comes after imaging if the picture is unclear.',
+ teach:[
+  'The R ratio is <b>1.4</b> (cholestatic). The ALT is 5× ULN but the ALP is 3.6× ULN and the GGT 11× ULN. It does <b>not</b> meet Hy’s law because the ALP is above 2× ULN.',
+  'Co-amoxiclav (amoxicillin–clavulanate) is one of the commonest causes of drug-induced liver injury. It typically affects older men and appears one to six weeks after starting, sometimes <i>after</i> the course has finished. Flucloxacillin, anabolic steroids and chlorpromazine also cause cholestasis.',
+  'Always exclude biliary obstruction (ultrasound), viral hepatitis and autoimmune disease before accepting a drug cause. Document the culprit, avoid re-exposure and monitor the INR and bilirubin.',
+  'Cholestatic drug injury usually resolves over weeks to months and has a better short-term outlook than a hepatocellular injury that meets Hy’s law.'
+ ]},
+{id:'cholangitis',lvl:2,short:'Cholangitis',title:'Pain, fever and jaundice',
+ who:'63-year-old woman with known gallstones who declined surgery',
+ story:'Two days of right upper quadrant pain and rigors, then jaundice and vomiting. Examination shows jaundice and right upper quadrant tenderness. She has not taken any new medicines.',
+ vit:[['HR','116 /min'],['BP','96/58'],['RR','22 /min'],['SpO₂','96% (air)'],['Temp','38.9 °C'],['Other','Jaundiced, RUQ tender']],
+ g:{alt:520,ast:410,alp:540,ggt:780,bil:96,dbil:78,alb:36,inr:1.1,plt:168,ldh:430},age:63,sex:'F',ctx:{fever:true},
+ extra:[['White cell count','19.2','×10⁹/L','4–11','hi'],['CRP','186','mg/L','<5','hi']],
+ x:{pat:'mixed',synth:'preserved',bili:'conj'},
+ dx:'Gallstone in the common bile duct with ascending cholangitis',dxAlt:['Acute hepatitis A','Drug-induced liver injury','Pancreatic head cancer','Primary biliary cholangitis'],
+ dxWhy:'Charcot’s triad (fever, jaundice, right upper quadrant pain) with a raised white cell count and CRP, known gallstones and a mixed pattern with conjugated jaundice. Hepatitis A would not cause rigors or this ALP; there is no culprit drug; a pancreatic cancer would not cause fever and sepsis; PBC is chronic and not septic.',
+ nx:'Blood cultures, intravenous antibiotics and urgent biliary decompression (ERCP) after confirming dilated ducts on ultrasound',nxAlt:['Elective cholecystectomy next month','Start prednisolone','Liver biopsy','Wait 48 hours and repeat the LFTs'],
+ nxWhy:'Infected, obstructed bile is an emergency: antibiotics and drainage save lives, and deterioration can be rapid. Elective surgery, steroids, biopsy or watchful waiting are all dangerous delays.',
+ teach:[
+  'Acute obstruction raises the transaminases first (here ALT 13× ULN), giving a <b>mixed pattern (R 3.1)</b>. If the obstruction persists the ALP and GGT rise further while the ALT falls, giving a cholestatic pattern.',
+  'The bilirubin is conjugated (81% direct). With fever and jaundice, think <b>ascending cholangitis</b> until proved otherwise (Charcot’s triad; add hypotension and confusion for Reynolds’ pentad).',
+  'Management: blood cultures, antibiotics, resuscitation, urgent ultrasound or MRCP, and endoscopic drainage (ERCP). Cholecystectomy is planned later to prevent recurrence.',
+  'Check the INR: obstruction causes vitamin K malabsorption, which is correctable with intravenous vitamin K.'
+ ]},
+{id:'icp',lvl:2,short:'Pregnancy itch',title:'Intense itching in late pregnancy',
+ who:'31-year-old woman, 34 weeks pregnant with her second child',
+ story:'Three weeks of intense itching of the palms and soles, worse at night, with no rash. No abdominal pain, headache or visual disturbance, and fetal movements are normal. She had the same itch in the third trimester of her first pregnancy, which settled after delivery.',
+ vit:[['HR','88 /min'],['BP','112/68'],['RR','16 /min'],['SpO₂','99% (air)'],['Temp','36.7 °C'],['Other','Scratch marks, no rash']],
+ g:{alt:210,ast:160,alp:262,ggt:21,bil:15,dbil:5,alb:35,inr:1.0,plt:212},age:31,sex:'F',ctx:{preg:true},
+ x:{pat:'mixed',synth:'preserved'},
+ dx:'Intrahepatic cholestasis of pregnancy',dxAlt:['HELLP syndrome','Acute fatty liver of pregnancy','Acute viral hepatitis','Primary biliary cholangitis'],
+ dxWhy:'Intense itch of the palms and soles with no rash, raised transaminases, a normal GGT, a normal bilirubin, a normal platelet count and blood pressure, and a similar episode in a previous pregnancy. HELLP and fatty liver would show hypertension, low platelets, haemolysis or hypoglycaemia; viral hepatitis does not cause this itch; PBC would not recur only in pregnancy.',
+ nx:'Send total serum bile acids with a viral and ultrasound screen to exclude other causes, and involve obstetrics (the bile acid level guides treatment and delivery timing)',nxAlt:['Reassure her: itching is common in pregnancy','Liver biopsy','Urgent ERCP','Start prednisolone for autoimmune hepatitis'],
+ nxWhy:'Itching with abnormal LFTs in late pregnancy needs a bile acid level: the risk of stillbirth rises with the level, so obstetric surveillance and delivery planning depend on it. Reassurance would miss the diagnosis; biopsy, ERCP and steroids are unnecessary.',
+ teach:[
+  'The R ratio is <b>2.6</b> (mixed), but the ALP is physiologically raised in pregnancy (it comes from the placenta), so look at the <b>GGT</b>: it is normal (21 U/L), which fits intrahepatic cholestasis of pregnancy (the GGT is often normal or only mildly raised in this condition) rather than biliary disease.',
+  'The diagnosis rests on itching without a rash in the third trimester, a raised <b>total bile acid</b> level (above about 19 µmol/L; severity bands of 19–39, 40–99 and 100 or more) and normalisation after delivery. The bilirubin is usually normal or only mildly raised.',
+  'The importance is fetal: the risk of stillbirth rises with the bile acid level, particularly at 100 µmol/L or more. Management is guided by obstetrics (surveillance and timing of delivery). Ursodeoxycholic acid is often offered for itch, although the evidence for fetal benefit is limited.',
+  'Exclude other causes (viral serology, ultrasound) and recheck the LFTs after delivery. HELLP, pre-eclampsia and acute fatty liver of pregnancy are the dangerous alternatives: look at the blood pressure, platelets, glucose and INR.'
+ ]},
+{id:'hh',lvl:2,short:'Iron',title:'Tiredness, joint pain and diabetes',
+ who:'47-year-old man of northern European descent',
+ story:'A year of tiredness and aching in the knuckles of his index and middle fingers, reduced libido, and newly diagnosed type 2 diabetes. He drinks about 10 units of alcohol a week and takes no medicines. His skin looks tanned in winter and the liver edge is 3 cm below the costal margin.',
+ vit:[['HR','74 /min'],['BP','132/82'],['RR','14 /min'],['SpO₂','98% (air)'],['Temp','36.7 °C'],['Other','Bronzed skin, hepatomegaly']],
+ g:{alt:112,ast:86,alp:118,ggt:96,bil:15,dbil:4,alb:41,inr:1.0,plt:178},age:47,sex:'M',
+ extra:[['Ferritin','2,640','µg/L','30–400','hi'],['Transferrin saturation','88','%','20–45','hi'],['Fasting glucose','11.8','mmol/L','<6.1','hi']],
+ x:{pat:'hepatocellular',synth:'preserved'},
+ dx:'Hereditary haemochromatosis',dxAlt:['MASLD','Alcohol-related liver disease','Chronic hepatitis C','Wilson disease'],
+ dxWhy:'A mild hepatocellular pattern with a transferrin saturation of 88% and a ferritin of 2,640 µg/L, plus bronzing, diabetes, arthropathy of the second and third metacarpophalangeal joints and hypogonadism. MASLD and alcohol raise the ferritin but not the saturation this high; hepatitis C would not explain the arthropathy and bronzing; Wilson disease is a disorder of copper.',
+ nx:'HFE genotyping (C282Y) and a fibrosis assessment with elastography, then venesection once the diagnosis is confirmed',nxAlt:['Start venesection without confirming the diagnosis','Liver biopsy for iron staining first','Repeat the ferritin in six months','Caeruloplasmin only'],
+ nxWhy:'A high transferrin saturation with a high ferritin is confirmed by HFE genotyping (C282Y homozygosity), and a ferritin above about 1,000 µg/L or a raised ALT means a higher risk of advanced fibrosis, so assess it non-invasively. A biopsy is rarely needed; treating without confirmation or waiting is not appropriate; caeruloplasmin tests copper, not iron.',
+ teach:[
+  'Ferritin alone is not diagnostic: it is an acute-phase protein raised by inflammation, alcohol and MASLD. A <b>transferrin saturation above 45%</b> points to genuine iron overload; here it is 88%.',
+  'The ALT and AST are only mildly raised, but a ferritin above about 1,000 µg/L (here 2,640) with a raised ALT means a higher risk of advanced fibrosis. Assess with elastography.',
+  'Features: bronzed skin, diabetes (“bronze diabetes”), arthropathy of the second and third MCP joints, hypogonadism, cardiomyopathy and a risk of cirrhosis and hepatocellular carcinoma. Confirm with HFE genotyping (C282Y homozygosity) and screen first-degree relatives.',
+  'Treatment is regular venesection to a target ferritin of about 50–100 µg/L, started once the diagnosis is confirmed.'
+ ]},
+{id:'para',lvl:3,short:'Paracetamol',title:'Vomiting and drowsy after an overdose',
+ who:'28-year-old woman, three days after taking paracetamol tablets over two days',
+ story:'She took paracetamol “for a toothache and feeling low” over two days and now has vomiting, right upper quadrant pain and increasing drowsiness and confusion. A paracetamol level taken now is low. She has a flapping tremor.',
+ vit:[['HR','112 /min'],['BP','98/54'],['RR','24 /min'],['SpO₂','97% (air)'],['Temp','37.4 °C'],['Other','Drowsy, flap (GCS 12)']],
+ g:{alt:5820,ast:6240,alp:142,ggt:64,bil:54,dbil:30,alb:34,inr:3.6,plt:142,ldh:6400,cr:168,na:134},age:28,sex:'F',enc:'grade12',ctx:{drug:true},
+ extra:[['Glucose','3.1','mmol/L','3.9–7.8','lo'],['Lactate','5.6','mmol/L','<2.0','hi'],['Arterial pH','7.29','','7.35–7.45','lo']],
+ x:{pat:'hepatocellular',synth:'impaired',bili:'conj'},
+ dx:'Paracetamol (acetaminophen) toxicity with acute liver failure',dxAlt:['Acute viral hepatitis','Ischaemic hepatitis','Autoimmune hepatitis','Wilson disease'],
+ dxWhy:'An enormous hepatocellular rise (ALT about 145× ULN) with a severely prolonged INR, encephalopathy, hypoglycaemia, lactic acidosis and kidney injury after a staggered paracetamol ingestion; the ALT/LDH ratio is below 1.5. Viral hepatitis would not usually cause this much coagulopathy so early, nor a staggered overdose history; there was no shock; autoimmune disease and Wilson disease do not fit the history.',
+ nx:'Start N-acetylcysteine, check glucose, lactate and arterial pH, and call the liver unit urgently about transplant assessment',nxAlt:['Wait for the paracetamol level to rise before treating','Start prednisolone','Discharge her and repeat the LFTs in a week','Liver biopsy'],
+ nxWhy:'N-acetylcysteine is indicated even when the level is low late in the illness (the level only guides a single acute ingestion at a known time), and an INR above 1.5 with encephalopathy is acute liver failure, which needs a transplant centre early. Waiting, steroids, discharge and biopsy all delay life-saving care.',
+ teach:[
+  'INR 3.6 with encephalopathy and no known liver disease is <b>acute liver failure</b>. The enzymes (ALT 5,820 U/L) show the injury; the INR, glucose, lactate, pH, creatinine and the encephalopathy grade show how sick she is and predict survival.',
+  'The <b>ALT/LDH ratio is 0.9</b> (below 1.5): paracetamol and ischaemic injury give a lower ratio than viral hepatitis. The pattern also meets Hy’s law; the cause here is a known dose-dependent toxin.',
+  'In the first 24 hours the transaminases may be normal even after a dangerous overdose, so early treatment is guided by the dose, timing and paracetamol level (the nomogram applies to a single ingestion at a known time) and not by the LFTs. For a staggered or late presentation, give N-acetylcysteine if there is any ALT or INR rise.',
+  'King’s College criteria for transplantation in paracetamol failure: arterial pH below 7.30 after fluid resuscitation, or INR above 6.5 with creatinine above 300 µmol/L (3.4 mg/dL) and grade 3–4 encephalopathy. Contact the transplant unit early and avoid sedatives.'
+ ]},
+{id:'ischaemic',lvl:3,short:'Shock liver',title:'Enzymes in the thousands after a heart attack',
+ who:'74-year-old man, day 2 after a large anterior myocardial infarction',
+ story:'Admitted in cardiogenic shock with a blood pressure of 70/40 for about six hours before primary angioplasty. He is now on an inotrope with a low urine output. A routine panel is sent. He takes no regular paracetamol, has no history of liver disease and drinks little alcohol.',
+ vit:[['HR','102 /min'],['BP','92/58 (inotrope)'],['RR','20 /min'],['SpO₂','95% (oxygen)'],['Temp','36.9 °C'],['Other','Oliguric']],
+ g:{alt:2940,ast:3680,alp:158,ggt:82,bil:41,dbil:24,alb:30,inr:1.9,plt:168,ldh:5100,cr:186,na:136},age:74,sex:'M',enc:'none',ctx:{shock:true},
+ x:{pat:'hepatocellular',synth:'impaired',bili:'conj'},
+ dx:'Ischaemic hepatitis (shock liver)',dxAlt:['Acute hepatitis A','Paracetamol toxicity','Autoimmune hepatitis','Congestive hepatopathy from heart failure'],
+ dxWhy:'A very high AST and ALT with a very high LDH (ALT/LDH 0.58) within 48 hours of prolonged hypotension, a mildly raised bilirubin and kidney injury. Viral hepatitis would give a higher ALT/LDH ratio; there is no paracetamol history; autoimmune hepatitis does not fit the timing; congestive hepatopathy produces a cholestatic picture with much lower enzymes.',
+ nx:'Restore perfusion and oxygenation (treat the shock and the heart), and repeat the LFTs and INR daily: the enzymes should fall within days',nxAlt:['Start prednisolone','Urgent ERCP','Liver biopsy','Treat as viral hepatitis and isolate the patient'],
+ nxWhy:'The liver injury is a consequence of low flow, so the treatment is the shock itself; there is no liver-specific therapy. Steroids, ERCP and biopsy are not indicated, and viral isolation is not needed. The INR and enzymes are followed to confirm the expected rapid recovery.',
+ teach:[
+  'Transaminases in the thousands (ALT 73× ULN, AST 92× ULN) within one to two days of <b>hypotension or hypoxia</b> mean ischaemic hepatitis until proved otherwise. The AST is often higher than the ALT early on.',
+  'The <b>LDH is very high</b> (5,100 U/L), giving an ALT/LDH ratio of 0.58 (below 1.5): ischaemia or paracetamol rather than viral hepatitis. The enzymes peak early and typically fall by half or more within one to three days of restoring flow.',
+  'The INR is prolonged (1.9) and the bilirubin is mildly raised (1.95× ULN, so Hy’s law is <i>not</i> met). Kidney injury is common. Always exclude paracetamol and viral hepatitis, and consider hepatic vein thrombosis if the picture is atypical.',
+  'Mortality reflects the underlying cause (here cardiogenic shock), not the liver injury. Congestive hepatopathy from chronic right heart failure is different: a cholestatic picture with much lower enzymes.'
+ ]},
+{id:'tb',lvl:3,short:'TB drugs',title:'Jaundice three weeks into TB treatment',
+ who:'38-year-old man, three weeks into treatment for pulmonary tuberculosis (rifampicin, isoniazid, pyrazinamide, ethambutol)',
+ story:'Two weeks of nausea and tiredness, and now yellow eyes and dark urine. He drinks very little alcohol, has taken no paracetamol, and his HIV and hepatitis B tests were negative before treatment. There is no confusion.',
+ vit:[['HR','86 /min'],['BP','118/72'],['RR','14 /min'],['SpO₂','98% (air)'],['Temp','37.1 °C'],['Other','Jaundiced, alert']],
+ g:{alt:724,ast:612,alp:156,ggt:148,bil:98,dbil:74,alb:36,inr:1.4,plt:268},age:38,sex:'M',enc:'none',ctx:{drug:true},
+ x:{pat:'hepatocellular',synth:'borderline',bili:'conj'},
+ dx:'Drug-induced hepatocellular liver injury (anti-tuberculosis drugs)',dxAlt:['Acute viral hepatitis','Autoimmune hepatitis','Common bile duct stone','Alcohol-related hepatitis'],
+ dxWhy:'Hepatocellular injury (ALT 18× ULN, R 15) with jaundice three weeks after starting isoniazid, rifampicin and pyrazinamide, which are all hepatotoxic, in a man with negative baseline viral tests and little alcohol. Viral and autoimmune hepatitis must still be excluded, but the timing and exposure make drug injury the leading cause; a stone would be cholestatic; alcohol does not fit.',
+ nx:'Stop the hepatotoxic anti-TB drugs now and exclude other causes (viral serology, paracetamol level, ultrasound), monitor the INR, and keep the TB covered with non-hepatotoxic drugs under specialist advice',nxAlt:['Continue treatment and recheck the LFTs in two weeks','Halve all the doses and carry on','Add prednisolone and continue','Urgent ERCP'],
+ nxWhy:'With an ALT above 5× ULN, symptoms and jaundice, the hepatotoxic drugs must stop now, because continuing can cause liver failure. The TB is covered with non-hepatotoxic agents until the liver recovers, then drugs are reintroduced one at a time under specialist supervision. Dose reduction, steroids and waiting are unsafe; ERCP is not indicated.',
+ teach:[
+  'An ALT of 18× ULN with a bilirubin of 4.7× ULN and an ALP of only 1.2× ULN meets <b>Hy’s law</b> (ALT above 3× ULN, bilirubin above 2× ULN, ALP below 2× ULN): in drug injury about 10% die or need a transplant.',
+  'R = 15: hepatocellular. Isoniazid, rifampicin and pyrazinamide are all hepatotoxic. Typical stopping rules in TB treatment: ALT above 5× ULN, or above 3× ULN with symptoms or jaundice. Reintroduce drugs one at a time after recovery.',
+  'Diagnosis is by exclusion: viral hepatitis (A, B, C, E), autoimmune disease, alcohol, biliary obstruction and paracetamol. The INR (1.4) is mildly prolonged: monitor it daily, since a rising INR or any confusion signals impending liver failure.',
+  'Re-challenge should be specialist-led, and the culprit can often be identified by sequential reintroduction.'
+ ]},
+{id:'wilson',lvl:3,short:'Wilson',title:'Jaundice and anaemia in a teenager',
+ who:'19-year-old woman with ten days of increasing jaundice',
+ story:'Tiredness, abdominal pain and dark urine, and now mild confusion. Her mother says she has been clumsy and unusually low and irritable for months. She takes no medicines or supplements and has not travelled. She is jaundiced and pale with a palpable spleen and a flapping tremor. The Coombs test is negative.',
+ vit:[['HR','106 /min'],['BP','104/60'],['RR','20 /min'],['SpO₂','98% (air)'],['Temp','37.2 °C'],['Other','Jaundiced, mild confusion']],
+ g:{alt:168,ast:412,alp:54,ggt:48,bil:286,dbil:120,alb:28,inr:2.9,plt:96,ldh:740,cr:112,na:134},age:19,sex:'F',enc:'grade12',hemo:'abnormal',
+ extra:[['Haemoglobin','76','g/L','120–150','lo'],['Reticulocytes','8','%','0.5–2.5','hi'],['Direct antiglobulin test','Negative','','Negative','']],
+ x:{pat:'hepatocellular',synth:'impaired',bili:'mixed'},
+ dx:'Wilson disease presenting as acute liver failure',dxAlt:['Acute viral hepatitis','Autoimmune hepatitis','Drug-induced liver injury','Paracetamol toxicity'],
+ dxWhy:'A young patient with liver failure, a Coombs-negative haemolytic anaemia, a very low ALP (ALP:bilirubin ratio 3.2), an AST:ALT ratio of 2.5 and months of neuropsychiatric symptoms. Viral and autoimmune hepatitis and paracetamol toxicity do not give a low ALP with haemolysis, and there is no drug history.',
+ nx:'Refer urgently to a liver transplant unit and confirm the diagnosis with caeruloplasmin, copper studies and a slit-lamp examination, without delaying the referral',nxAlt:['Start steroids for autoimmune hepatitis','Start penicillamine and discharge her','Liver biopsy next week','Hepatitis serology and wait for the results'],
+ nxWhy:'Wilson disease presenting as acute liver failure is almost always fatal without a liver transplant, and chelation alone cannot rescue her, so the transplant unit must be involved at once while the tests are done. Steroids, outpatient chelation, a delayed biopsy or waiting for serology all lose critical time.',
+ teach:[
+  'In acute liver failure, an <b>ALP:bilirubin ratio below 4</b> (here 3.2, with the bilirubin in mg/dL) and an <b>AST:ALT ratio above 2.2</b> (here 2.5) are highly suggestive of Wilson disease. The ALP is <i>low</i>, probably because copper displaces its zinc cofactor.',
+  'Free copper released from the dying liver causes <b>Coombs-negative haemolysis</b>: this explains the anaemia, reticulocytosis, high LDH and the mixed bilirubin (about 42% direct), which combines unconjugated bilirubin from haemolysis with conjugated bilirubin from the liver.',
+  'Confirmation needs caeruloplasmin (usually low, but it can be normal in acute illness), serum and 24-hour urinary copper and a slit-lamp examination for Kayser–Fleischer rings, but the referral must not wait for the results. Screen first-degree relatives.',
+  'Wilson-related acute liver failure with this picture has a very high mortality without transplantation. Medical therapy and plasma exchange can only bridge to it.'
+ ]},
+{id:'cirrhosis',lvl:3,short:'Cirrhosis',title:'A swollen abdomen and confusion',fib:true,cp:true,
+ who:'58-year-old man with 25 years of heavy drinking',
+ story:'His abdomen has swelled over a month and his ankles are swollen. He has become confused and sleeps by day. He stopped drinking two weeks ago. Examination shows moderate ascites, spider naevi and a flapping tremor. He has no fever or abdominal pain.',
+ vit:[['HR','96 /min'],['BP','104/62'],['RR','18 /min'],['SpO₂','95% (air)'],['Temp','36.9 °C'],['Other','Ascites, flap']],
+ g:{alt:36,ast:76,alp:162,ggt:214,bil:48,dbil:28,alb:24,inr:1.9,plt:62,cr:128,na:129},age:58,sex:'M',asc:'mod',enc:'grade12',ctx:{alc:true,cirr:true},
+ x:{pat:'minor',synth:'impaired',bili:'conj',fib:'high',cp:'C'},
+ dx:'Decompensated alcohol-related cirrhosis',dxAlt:['Alcoholic hepatitis','Acute viral hepatitis','Pancreatic head cancer','Budd–Chiari syndrome'],
+ dxWhy:'Near-normal transaminases with a low albumin, a prolonged INR, thrombocytopenia, hyponatraemia, jaundice, ascites and encephalopathy after years of heavy drinking: a cirrhotic liver with little left to injure. Alcoholic hepatitis would give a higher AST and bilirubin with fever and a raised white cell count; viral hepatitis and Budd–Chiari would raise the ALT; pancreatic cancer would produce cholestasis.',
+ nx:'Diagnostic paracentesis (ascitic neutrophil count and culture), look for a precipitant, treat the encephalopathy, and calculate the MELD-Na for hepatology and transplant discussion',nxAlt:['Liver biopsy','Urgent ERCP','Discharge on diuretics and review in clinic','Start corticosteroids'],
+ nxWhy:'Any patient with ascites admitted with decompensation needs a diagnostic paracentesis to exclude spontaneous bacterial peritonitis (an ascitic neutrophil count of 250/mm³ or more), which commonly precipitates encephalopathy. Biopsy, ERCP, discharge and steroids are not appropriate for a decompensated patient with a MELD-Na in the mid-20s.',
+ teach:[
+  '<b>Normal enzymes do not mean a normal liver.</b> The ALT is 36 U/L and the AST 76 U/L (both below 2× ULN: “minor enzyme changes”), yet the albumin is 24 g/L, the INR 1.9 and the platelets 62: the cirrhotic liver has little left to injure.',
+  '<b>FIB-4</b> = (58 × 76) / (62 × √36) = <b>11.8</b>, far above 2.67. <b>Child–Pugh:</b> bilirubin 2.8 mg/dL (2), albumin 2.4 g/dL (3), INR 1.9 (2), moderate ascites (3), encephalopathy grade 1–2 (2) = 12, class C. The <b>MELD-Na</b> is about 26.',
+  'Hyponatraemia (129 mmol/L) and a creatinine of 128 µmol/L worsen the prognosis and both enter the MELD-Na. Look for a precipitant: infection, bleeding, alcohol, drugs, dehydration or portal vein thrombosis.',
+  'Class C Child–Pugh cirrhosis has a one-year survival of roughly 45%. Early referral for transplant assessment is appropriate, subject to the centre’s requirements for abstinence and support.'
+ ]},
+{id:'panc',lvl:3,short:'Painless jaundice',title:'Weight loss and painless jaundice',
+ who:'71-year-old man',
+ story:'Eight weeks of weight loss (9 kg) and vague epigastric discomfort that radiates to the back, then painless jaundice with dark urine, pale stools and itch. He was diagnosed with diabetes six months ago. He is afebrile. On examination he is jaundiced with a palpable, non-tender gallbladder.',
+ vit:[['HR','84 /min'],['BP','128/76'],['RR','16 /min'],['SpO₂','97% (air)'],['Temp','36.7 °C'],['Other','Palpable gallbladder']],
+ g:{alt:168,ast:122,alp:842,ggt:1120,bil:214,dbil:188,alb:33,inr:1.6,plt:262},age:71,sex:'M',
+ x:{pat:'cholestatic',synth:'vitk',bili:'conj'},
+ dx:'Malignant biliary obstruction (pancreatic head or periampullary cancer)',dxAlt:['Common bile duct stone','Primary sclerosing cholangitis','Primary biliary cholangitis','Drug-induced cholestasis'],
+ dxWhy:'Painless obstructive jaundice with weight loss, new-onset diabetes and a palpable non-tender gallbladder (Courvoisier’s sign), with a profoundly cholestatic pattern (ALP 6.5× ULN, GGT 22× ULN, R 0.65) and 88% conjugated bilirubin. A stone is usually painful and does not distend the gallbladder; PSC and PBC are chronic intrahepatic diseases; there is no culprit drug.',
+ nx:'Give IV vitamin K, arrange urgent CT of the pancreas (with ultrasound) and refer to a hepatopancreatobiliary team; stent after staging',nxAlt:['Urgent ERCP with sphincterotomy today','Elective cholecystectomy','Repeat the LFTs in two weeks','Start ursodeoxycholic acid'],
+ nxWhy:'The prolonged INR is vitamin K deficiency (cholestasis) and should be corrected before any procedure. Cross-sectional imaging and staging come before stenting, which can obscure imaging, and he needs urgent specialist referral rather than delay. ERCP without staging, cholecystectomy, waiting or ursodeoxycholic acid are all inappropriate.',
+ teach:[
+  'A <b>cholestatic</b> pattern (R 0.65) with a markedly raised ALP and GGT and a conjugated bilirubin of 214 µmol/L in an older man with weight loss and new-onset diabetes means <b>malignant obstruction</b> until proved otherwise.',
+  '<b>Courvoisier’s sign</b>: a palpable, non-tender gallbladder in a jaundiced patient makes gallstones unlikely (a chronically inflamed gallbladder is fibrosed and cannot distend) and points to a pancreatic, ampullary or bile duct cancer.',
+  'The INR of 1.6 looks like synthetic failure but the albumin is only mildly low (33 g/L): it is probably <b>vitamin K deficiency</b>. Intravenous vitamin K (for example 10 mg) with an INR check the next day confirms it: correction means the liver’s synthetic function is intact.',
+  'CT (pancreas protocol) stages the tumour; stenting before staging can obscure it. CA 19-9 is not a diagnostic test. Refer urgently to a hepatopancreatobiliary multidisciplinary team.'
+ ]},
+{id:'hellp',lvl:3,short:'HELLP',title:'Epigastric pain at 30 weeks',
+ who:'29-year-old woman, 30 weeks pregnant with her first child',
+ story:'Two days of epigastric and right upper quadrant pain, nausea, a headache and blurred vision. Her blood pressure is 168/108 with 3+ protein on the urine dipstick and brisk reflexes. She has no itching.',
+ vit:[['HR','98 /min'],['BP','168/108'],['RR','18 /min'],['SpO₂','98% (air)'],['Temp','36.8 °C'],['Other','Epigastric tenderness']],
+ g:{alt:360,ast:440,alp:198,ggt:52,bil:38,dbil:6,alb:29,inr:1.1,plt:58,ldh:1240,cr:98},age:29,sex:'F',hemo:'abnormal',ctx:{preg:true},
+ extra:[['Haemoglobin','96','g/L','110–140','lo'],['Urate','0.52','mmol/L','0.15–0.40','hi'],['Urine protein','3+','','Negative','hi']],
+ x:{pat:'hepatocellular',synth:'borderline',bili:'unconj'},
+ dx:'HELLP syndrome',dxAlt:['Intrahepatic cholestasis of pregnancy','Acute fatty liver of pregnancy','Acute viral hepatitis','Autoimmune hepatitis'],
+ dxWhy:'Hypertension and proteinuria with epigastric pain, haemolysis (anaemia, LDH 1,240 U/L, mainly unconjugated bilirubin), raised transaminases (AST 440 U/L) and a platelet count of 58 ×10⁹/L: HELLP syndrome, a severe form of pre-eclampsia. Intrahepatic cholestasis causes itch with normal platelets and blood pressure; acute fatty liver would show hypoglycaemia and a high INR; viral and autoimmune hepatitis do not cause haemolysis and thrombocytopenia.',
+ nx:'Urgent obstetric and senior review: control the blood pressure, give magnesium sulfate, and plan delivery after stabilisation',nxAlt:['Start ursodeoxycholic acid','Liver biopsy','Urgent ERCP','Discharge her with paracetamol and review in a week'],
+ nxWhy:'HELLP is an obstetric emergency with risks of seizures, liver haematoma or rupture, and placental abruption; delivery is the definitive treatment once the mother is stabilised. The other options are ineffective or dangerous.',
+ teach:[
+  '<b>H</b>aemolysis (anaemia, LDH 1,240, bilirubin mainly unconjugated), <b>E</b>levated <b>L</b>iver enzymes (AST 440 U/L) and <b>L</b>ow <b>P</b>latelets (58) make HELLP. One accepted definition (Tennessee) is an AST of at least 70 U/L, an LDH above 600 U/L and platelets below 100 ×10⁹/L.',
+  'It is a severe variant of <b>pre-eclampsia</b>: hypertension (168/108), proteinuria, headache and visual disturbance. Epigastric pain signals hepatic distension; a liver haematoma or rupture is a rare, catastrophic complication.',
+  'The ALP is physiologically raised in pregnancy (placental) and the GGT is normal (52 U/L). The ALT/LDH ratio is not informative here because the LDH comes mainly from haemolysis.',
+  'Management: control the blood pressure, give magnesium sulfate to prevent seizures, and plan delivery with obstetrics (corticosteroids for fetal lung maturity). Differentiate acute fatty liver of pregnancy (hypoglycaemia, raised INR and urate), intrahepatic cholestasis (itch, bile acids, normal platelets and blood pressure) and viral hepatitis.'
+ ]}
+];
+
+/* ============================================================
+   UI: cases trainer, interpreter, reference, units
+   ============================================================ */
+var PROG={},RT={},CI=0,TAB='cases';
+function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{window.localStorage.setItem(k,v);}catch(e){}}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function fmtScore(x){return x%1?x.toFixed(1):String(x);}
+function caseV(c){var g=c.g;return {alt:g.alt,ast:g.ast,alp:g.alp,ggt:g.ggt,bil:g.bil,dbil:g.dbil,alb:g.alb,inr:g.inr,plt:g.plt,ldh:g.ldh,ck:g.ck,cr:g.cr,na:g.na,age:c.age,sex:c.sex,asc:c.asc||'',enc:c.enc||'',hemo:c.hemo||'',ctx:c.ctx||{}};}
+
+/* unit conversion for bilirubin, albumin and creatinine (internal values are SI) */
+var CONV={bil:{si:'µmol/L',us:'mg/dL',f:1/BILF},alb:{si:'g/L',us:'g/dL',f:0.1},cr:{si:'µmol/L',us:'mg/dL',f:1/CRF}};
+function toDisp(cv,si){return UNIT==='us'?si*CONV[cv].f:si;}
+function fromDisp(cv,x){return UNIT==='us'?x/CONV[cv].f:x;}
+function trim2(x){return String(Math.round(x*100)/100);}
+function unitOf(cv){return CONV[cv][UNIT];}
+
+/* ---- step definitions ---- */
+var STEPS={
+  pat:{name:'Pattern',q:'Which pattern of liver injury does this panel show?'},
+  synth:{name:'Synthetic function',q:'Is the liver’s synthetic function impaired? (Look at the INR and albumin, not the enzymes.)'},
+  bili:{name:'Bilirubin',q:'The bilirubin is raised. Which type is it?'},
+  fib:{name:'FIB-4',q:'Calculate the FIB-4 index. What does it say about advanced fibrosis?'},
+  cp:{name:'Child–Pugh',q:'Work out the Child–Pugh class for this patient.'},
+  dx:{name:'Diagnosis',q:'Which diagnosis fits best?'},
+  nx:{name:'Next step',q:'What is the most useful next step?'}
+};
+var FBROWS={pat:['pat','mag'],synth:['synth'],bili:['bili'],fib:['fib'],cp:['score']};
+function fixedOpts(k){
+  var a=UNIT==='us'?'2.8 g/dL':'28 g/L';
+  return {
+    pat:[['hepatocellular','Hepatocellular (ALT or AST disproportionately raised; R 5 or more)'],['cholestatic','Cholestatic (ALP and GGT disproportionately raised; R 2 or less)'],['mixed','Mixed (both raised; R between 2 and 5)'],['minor','Only minor enzyme changes (all below 2× ULN)'],['bili','Isolated hyperbilirubinaemia with normal enzymes'],['isolated','Isolated AST or GGT rise, everything else normal']],
+    synth:[['preserved','Preserved: INR and albumin are normal'],['borderline','Borderline: a mildly prolonged INR or low albumin'],['impaired','Impaired: INR 1.5 or more, or albumin below '+a],['vitk','INR prolonged, but explained by vitamin K deficiency in cholestasis']],
+    bili:[['unconj','Unconjugated: under 20% direct'],['mixed','Mixed: 20–50% direct'],['conj','Conjugated: 50% or more direct']],
+    fib:[['low','Low risk of advanced fibrosis'],['indeterminate','Indeterminate: needs a second test'],['high','High risk of advanced fibrosis']],
+    cp:[['A','Class A (5–6 points)'],['B','Class B (7–9 points)'],['C','Class C (10–15 points)']]
+  }[k];
+}
+
+function hintFor(k,c){
+  var R=c.R,g=R.g,x=R.x;
+  if(k==='pat'){
+    if(R.Rr!==null)return 'R = (ALT ÷ ULN) ÷ (ALP ÷ ULN) = '+xs(R.rHep)+' ÷ '+xs(x.alp)+' = '+f1(R.Rr)+'. R of 5 or more is hepatocellular, 2 or less cholestatic, between 2 and 5 mixed. (If both are only slightly raised, below 2×, the ratio is unreliable.)';
+    return 'Which enzymes are raised: ALT and AST (hepatocellular) or ALP and GGT (cholestatic)? If the enzymes are normal, look at the bilirubin; a raised AST with a normal ALT is not a liver pattern by itself.';
+  }
+  if(k==='synth')return 'Synthetic function is shown by the INR and the albumin, not the enzymes. An INR of 1.5 or more, or an albumin below '+(UNIT==='us'?'2.8 g/dL':'28 g/L')+', is impaired. In cholestasis (high ALP, jaundice) with a reasonably preserved albumin, a prolonged INR is usually vitamin K deficiency. Here the INR is '+(g.inr!==null?f1(g.inr):'not given')+' and the albumin '+(g.alb!==null?fAlb(g.alb):'not given')+'.';
+  if(k==='bili')return 'Direct fraction = direct ÷ total = '+fBil(g.dbil)+' ÷ '+fBil(g.bil)+' = '+r0(R.bil.frac*100)+'%. Below 20% is unconjugated; 50% or more is conjugated.';
+  if(k==='fib'){var F=R.fib;return 'FIB-4 = (age × AST) ÷ (platelets × √ALT) = ('+r0(g.age)+' × '+r0(g.ast)+') ÷ ('+r0(g.plt)+' × √'+r0(g.alt)+') = '+f2(F.v)+'. Below '+F.lowc.toFixed(1)+' is low risk (2.0 from age 65, otherwise 1.3), above 2.67 is high risk, between is indeterminate.';}
+  if(k==='cp'){var C=R.cp,P=C.parts;return 'Points: bilirubin '+f1(R.bil.mg)+' mg/dL = '+P.bil+'; albumin '+f1(g.alb/10)+' g/dL = '+P.alb+'; INR '+f1(g.inr)+' = '+P.inr+'; ascites = '+P.asc+'; encephalopathy = '+P.enc+'. Class A is 5–6, B 7–9, C 10 or more.';}
+  if(k==='dx')return 'Combine the pattern, the size of the enzyme rise, the bilirubin type, the function tests, the ratios (AST:ALT, GGT, ALT/LDH) and the story. Which single diagnosis explains all of it?';
+  return 'Ask what could harm the patient soonest, and which test or action best separates the likely diagnoses. The safest, most useful step comes first; invasive or treatment steps usually wait for the diagnosis.';
+}
+
+/* ---- slip printout ---- */
+function flg(x,lo,hi){return x<lo?'lo':(x>hi?'hi':'');}
+function srow(n,val,unit,rng,fl){
+  return '<div class="r"><span class="n">'+n+'</span><span class="v'+(fl?' '+fl:'')+'">'+val+(unit?'<span class="u">'+unit+'</span>':'')+(fl?'<i>'+(fl==='hi'?'▲':'▼')+'</i>':'')+'</span><span class="rg">'+rng+'</span></div>';
+}
+function slipHTML(c){
+  var g=c.g,us=UNIT==='us';
+  function dv(cv,x){return trim2(toDisp(cv,x));}
+  var h='<div class="slipwrap"><div class="slip"><h4>Liver panel</h4>';
+  if(g.alt!=null)h+=srow('ALT',th(g.alt),'U/L','7–40',flg(g.alt,0,40));
+  if(g.ast!=null)h+=srow('AST',th(g.ast),'U/L','10–40',flg(g.ast,0,40));
+  if(g.alp!=null)h+=srow('ALP',th(g.alp),'U/L','40–130',flg(g.alp,40,130));
+  if(g.ggt!=null)h+=srow('GGT',th(g.ggt),'U/L','5–50',flg(g.ggt,0,50));
+  if(g.bil!=null)h+=srow('Total bilirubin',dv('bil',g.bil),unitOf('bil'),us?'0.2–1.2':'3–21',flg(g.bil,0,21));
+  if(g.dbil!=null)h+=srow('Direct bilirubin',dv('bil',g.dbil),unitOf('bil'),us?'0–0.3':'0–5',flg(g.dbil,0,5));
+  if(g.alb!=null)h+=srow('Albumin',dv('alb',g.alb),unitOf('alb'),us?'3.5–5.0':'35–50',flg(g.alb,35,50));
+  if(g.inr!=null)h+=srow('INR',f1(g.inr),'','0.9–1.2',flg(g.inr,0.9,1.2));
+  if(g.plt!=null)h+=srow('Platelets',r0(g.plt),'×10⁹/L','150–400',flg(g.plt,150,400));
+  h+='</div><div class="slip"><h4>Other results</h4>';
+  if(g.ldh!=null)h+=srow('LDH',th(g.ldh),'U/L','120–250',flg(g.ldh,120,250));
+  if(g.ck!=null)h+=srow('CK',th(g.ck),'U/L','30–200',flg(g.ck,30,200));
+  if(g.cr!=null)h+=srow('Creatinine',dv('cr',g.cr),unitOf('cr'),us?'0.7–1.2':'60–110',flg(g.cr,60,110));
+  if(g.na!=null)h+=srow('Sodium',g.na,'mmol/L','135–145',flg(g.na,135,145));
+  (c.extra||[]).forEach(function(e){h+=srow(esc(e[0]),esc(e[1]),esc(e[2]),esc(e[3]),e[4]);});
+  h+='<div class="slipnote">Reference ranges are typical adult laboratory ranges. Calculated ratios and scores are not printed: work them out.</div></div></div>';
+  return h;
+}
+function rowHTML(r){return '<div class="wrow'+(r.w?' warn':'')+'"><span class="wk">'+esc(r.k)+'</span>'+r.h+'</div>';}
+function flagsHTML(R){
+  if(!R.flags.length)return '';
+  var ord={crit:0,warn:1,info:2},lab={crit:'Red flag',warn:'Important',info:'Clue'};
+  var fl=R.flags.slice().sort(function(a,b){return ord[a.lvl]-ord[b.lvl];});
+  return '<div class="flags">'+fl.map(function(f){return '<div class="flag '+f.lvl+'"><span class="fl">'+lab[f.lvl]+'</span>'+f.t+'</div>';}).join('')+'</div>';
+}
+
+/* ---- case trainer ---- */
+function rt(i){
+  if(!RT[i]){
+    var c=CASES[i],R=c.R,s=['pat'];
+    if(R.step.synth)s.push('synth');
+    if(R.step.bili)s.push('bili');
+    if(c.fib&&R.step.fib)s.push('fib');
+    if(c.cp&&R.step.cp)s.push('cp');
+    s.push('dx','nx');
+    RT[i]={steps:s,k:0,ans:[],sel:null,hint:{},done:false,order:{}};
+  }
+  return RT[i];
+}
+function optsFor(c,k,r){
+  if(k==='dx'||k==='nx'){
+    if(!r.order[k]){
+      var best=k==='dx'?c.dx:c.nx,alt=k==='dx'?c.dxAlt:c.nxAlt;
+      r.order[k]=shuffle([{t:best,ok:true}].concat(alt.map(function(t){return {t:t,ok:false};})));
+    }
+    return r.order[k].map(function(o,i){return [String(i),o.t];});
+  }
+  return fixedOpts(k);
+}
+function isOk(c,k,r,sel){return (k==='dx'||k==='nx')?!!r.order[k][+sel].ok:sel===c.R.step[k];}
+function bestLabel(c,k,r){
+  if(k==='dx')return c.dx;if(k==='nx')return c.nx;
+  var want=c.R.step[k],o=fixedOpts(k);for(var i=0;i<o.length;i++)if(o[i][0]===want)return o[i][1];return want;
+}
+function labelOf(c,k,r,sel){var o=optsFor(c,k,r);for(var i=0;i<o.length;i++)if(o[i][0]===sel)return o[i][1];return sel;}
+function score(r){var s=0;r.ans.forEach(function(a){if(a&&a.ok)s+=a.hint?0.5:1;});return s;}
+function fbText(c,k,rowsById){
+  if(k==='dx')return '<b>'+esc(c.dx)+'.</b> '+esc(c.dxWhy);
+  if(k==='nx')return '<b>Best next step:</b> '+esc(c.nx)+'. '+esc(c.nxWhy);
+  return FBROWS[k].map(function(id){return rowsById[id]||'';}).filter(Boolean).join('<br><br>');
+}
+function doneStep(c,k,j,a,r,rowsById){
+  var ok=a.ok;
+  var h='<div class="step '+(ok?'ok':'bad')+'"><div class="sh"><span class="sn">Step '+(j+1)+' · '+STEPS[k].name+'</span><span class="sn">'+(ok?(a.hint?'Correct with a hint · ½ point':'Correct · 1 point'):'Not quite · 0 points')+'</span></div>';
+  h+='<div class="who">'+STEPS[k].q+'</div><div>Your answer: <b>'+esc(labelOf(c,k,r,a.sel))+'</b></div>';
+  if(!ok)h+='<div>Best answer: <b>'+esc(bestLabel(c,k,r))+'</b></div>';
+  return h+'<div class="fb '+(ok?'ok':'bad')+'">'+fbText(c,k,rowsById)+'</div></div>';
+}
+function activeStep(c,k,j,r){
+  var h='<div class="step"><div class="sh"><span class="sn">Step '+(j+1)+' of '+r.steps.length+' · '+STEPS[k].name+'</span></div><div class="who">'+STEPS[k].q+'</div>';
+  if(r.hint[k])h+='<div class="hint"><b>Hint.</b> '+hintFor(k,c)+'</div>';
+  h+='<div class="opts" role="radiogroup" aria-label="'+STEPS[k].name+'">';
+  optsFor(c,k,r).forEach(function(o){h+='<label class="opt'+(r.sel===o[0]?' sel':'')+'"><input type="radio" name="opt" value="'+o[0]+'"'+(r.sel===o[0]?' checked':'')+'><span>'+esc(o[1])+'</span></label>';});
+  h+='</div><div class="row"><button class="btn primary" id="check"'+(r.sel!==null?'':' disabled')+'>Check answer</button><button class="btn" id="hintBtn"'+(r.hint[k]?' disabled':'')+'>'+(r.hint[k]?'Hint shown':'Show a hint (costs half a point)')+'</button></div></div>';
+  return h;
+}
+function caseHead(c,i){
+  return '<div class="head"><span class="eyebrow">Case '+(i+1)+' of '+CASES.length+' · Level '+c.lvl+': '+LEVELS[c.lvl]+'</span><h2>'+esc(c.title)+'</h2></div>'
+    +'<div class="two"><div class="card"><div class="who">'+esc(c.who)+'</div><p>'+esc(c.story)+'</p></div><div class="obs">'
+    +c.vit.map(function(v){return '<div class="ob"><small>'+esc(v[0])+'</small><b>'+esc(v[1])+'</b></div>';}).join('')+'</div></div>';
+}
+function explain(c,r,rows){
+  var sc=score(r),max=r.steps.length,perfect=sc>=max,R=c.R;
+  var h='<div class="banner '+(perfect?'ok':'part')+'" id="expl"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>'+esc(c.dx)+'</h3></div><div class="score" aria-label="Score">'+fmtScore(sc)+' / '+max+'</div></div></div>';
+  h+=flagsHTML(R);
+  h+='<div class="grid2" style="margin-top:12px"><div class="work">'+rows.map(rowHTML).join('')+'</div><div>';
+  var gl=glanceSVG(R);
+  if(gl)h+='<div class="mapbox">'+gl+'<div class="cap">Each result as a multiple of its upper limit of normal (log scale). Green is normal, amber mild, red moderate or worse.</div></div>';
+  if(R.rHep!==null&&R.x.alp!==null)h+='<div class="mapbox" style="margin-top:14px">'+patternSVG(R)+'<div class="cap">'+mapCaption()+'</div></div>';
+  h+='<div class="card" style="margin-top:14px"><h3>Teaching points</h3><ul class="tight">'+c.teach.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul></div></div></div>';
+  h+='<div class="row sect"><button class="btn primary" id="nextCase">'+(CI<CASES.length-1?'Next case':'Back to case 1')+'</button><button class="btn" id="retry">Try this case again</button><button class="btn" id="toInterp">Open in the interpreter</button></div>';
+  return h;
+}
+function renderCase(){
+  var c=CASES[CI],r=rt(CI),rows=work(c.R),rowsById={},h=caseHead(c,CI)+slipHTML(c);
+  rows.forEach(function(x){rowsById[x.id]=x.h;});
+  r.steps.forEach(function(k,j){
+    if(j>r.k)return;
+    var a=r.ans[j];
+    h+=a?doneStep(c,k,j,a,r,rowsById):activeStep(c,k,j,r);
+  });
+  if(r.ans[r.k]&&!r.done){
+    h+='<div class="row">'+(r.k<r.steps.length-1?'<button class="btn primary" id="nextStep">Next step</button>':'<button class="btn primary" id="finish">See the full explanation</button>')+'</div>';
+  }
+  if(r.done)h+=explain(c,r,rows);
+  $('caseView').innerHTML=h;
+}
+function renderStepper(){
+  var h='',lv=0,n=0;
+  CASES.forEach(function(c,i){
+    if(c.lvl!==lv){lv=c.lvl;h+='<span class="lvl">Level '+lv+'</span>';}
+    var p=PROG[c.id],cls=p?(p.best>=p.max?' ok':' part'):'';
+    if(p&&p.best>=p.max)n++;
+    h+='<button class="pill'+cls+'" data-i="'+i+'" title="'+esc(c.title)+'"'+(i===CI?' aria-current="true"':'')+'><span class="dot"></span>'+(i+1)+'<span class="pn">'+esc(c.short)+'</span></button>';
+  });
+  h+='<span class="lvl" style="margin-left:6px">'+n+' of '+CASES.length+' with full marks</span>';
+  $('stepper').innerHTML=h;
+}
+function loadProg(){
+  var s=lsGet('lft.prog.v1');
+  try{PROG=s?JSON.parse(s):{};}catch(e){PROG={};}
+  if(!PROG||typeof PROG!=='object')PROG={};
+}
+function saveProg(c,r){
+  var sc=score(r),max=r.steps.length,p=PROG[c.id];
+  if(!p||p.max!==max||sc>p.best)PROG[c.id]={best:(p&&p.max===max)?Math.max(sc,p.best):sc,max:max};
+  lsSet('lft.prog.v1',JSON.stringify(PROG));
+  renderStepper();
+}
+function openCase(i,noScroll){
+  CI=Math.max(0,Math.min(CASES.length-1,i));
+  renderStepper();renderCase();
+  if(!noScroll)try{$('stepper').scrollIntoView({block:'start'});}catch(e){}
+}
+function scrollCur(){
+  var els=document.querySelectorAll('#caseView .step'),el=els.length?els[els.length-1]:null;
+  if(el&&el.scrollIntoView)try{el.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){el.scrollIntoView();}
+}
+function onCaseClick(e){
+  var t=e.target,btn=t.closest?t.closest('button'):null;
+  if(!btn)return;
+  var c=CASES[CI],r=rt(CI),k=r.steps[r.k];
+  if(btn.id==='check'&&r.sel!==null){
+    r.ans[r.k]={sel:r.sel,ok:isOk(c,k,r,r.sel),hint:!!r.hint[k]};
+    r.sel=null;renderCase();
+    var nb=$('nextStep')||$('finish');if(nb)nb.focus({preventScroll:true});scrollCur();
+  }else if(btn.id==='hintBtn'){r.hint[k]=true;renderCase();}
+  else if(btn.id==='nextStep'){r.k++;r.sel=null;renderCase();scrollCur();}
+  else if(btn.id==='finish'){r.done=true;saveProg(c,r);renderCase();var ex=$('expl');if(ex)ex.scrollIntoView({block:'start',behavior:'smooth'});}
+  else if(btn.id==='nextCase'){openCase(CI<CASES.length-1?CI+1:0);}
+  else if(btn.id==='retry'){delete RT[CI];renderCase();window.scrollTo(0,0);}
+  else if(btn.id==='toInterp'){loadExample(CI);showTab('interp');}
+}
+function onCaseChange(e){
+  var t=e.target;
+  if(t&&t.name==='opt'){
+    var r=rt(CI);r.sel=t.value;
+    var labels=$('caseView').querySelectorAll('.opt');
+    for(var i=0;i<labels.length;i++){var on=labels[i].querySelector('input').checked;labels[i].classList.toggle('sel',on);}
+    var cb=$('check');if(cb)cb.disabled=false;
+  }
+}
+
+/* ---- interpreter ---- */
+var FDEF=[
+  {g:'fPanel',id:'alt',lab:'ALT',u:'U/L',ph:'25'},
+  {g:'fPanel',id:'ast',lab:'AST',u:'U/L',ph:'25'},
+  {g:'fPanel',id:'alp',lab:'ALP',u:'U/L',ph:'80'},
+  {g:'fPanel',id:'ggt',lab:'GGT',u:'U/L',ph:'30'},
+  {g:'fPanel',id:'bil',lab:'Total bilirubin',cv:'bil',ph:'12'},
+  {g:'fPanel',id:'dbil',lab:'Direct bilirubin',cv:'bil',ph:'3'},
+  {g:'fPanel',id:'alb',lab:'Albumin',cv:'alb',ph:'42'},
+  {g:'fPanel',id:'inr',lab:'INR',u:'',ph:'1.0'},
+  {g:'fPanel',id:'plt',lab:'Platelets',u:'×10⁹/L',ph:'250'},
+  {g:'fOther',id:'ldh',lab:'LDH',u:'U/L',ph:'180'},
+  {g:'fOther',id:'ck',lab:'CK',u:'U/L',ph:'120'},
+  {g:'fOther',id:'cr',lab:'Creatinine',cv:'cr',ph:'80'},
+  {g:'fOther',id:'na',lab:'Sodium',u:'mmol/L',ph:'140'},
+  {g:'fPat',id:'age',lab:'Age',u:'years',ph:'45'}
+];
+var UDEF=[
+  {id:'alt',lab:'ALT',u:'U/L',v:40},{id:'ast',lab:'AST',u:'U/L',v:40},{id:'alp',lab:'ALP',u:'U/L',v:130},{id:'ggt',lab:'GGT',u:'U/L',v:50},
+  {id:'bil',lab:'Bilirubin',cv:'bil',v:21},{id:'alb',lab:'Albumin (lower limit)',cv:'alb',v:35},{id:'inr',lab:'INR',u:'',v:1.2},{id:'ldh',lab:'LDH',u:'U/L',v:250},{id:'ck',lab:'CK',u:'U/L',v:200}
+];
+var SELS=[
+  {id:'sex',lab:'Sex',tip:'Used for MELD 3.0',o:[['','Not given'],['M','Male'],['F','Female']]},
+  {id:'asc',lab:'Ascites',tip:'Used for Child–Pugh points',o:[['','Not given'],['none','None'],['mild','Mild or controlled'],['mod','Moderate–severe']]},
+  {id:'enc',lab:'Encephalopathy',tip:'Grade 1–2: confused, drowsy, flapping tremor. Grade 3–4: stupor or coma.',o:[['','Not given'],['none','None'],['grade12','Grade 1–2'],['grade34','Grade 3–4']]},
+  {id:'hemo',lab:'Haemolysis screen',tip:'Abnormal means a low haemoglobin with high reticulocytes or LDH and a low haptoglobin.',o:[['','Not done'],['normal','Normal'],['abnormal','Abnormal']]}
+];
+var CTXS=[['alc','Heavy alcohol use'],['drug','New drug, herbal product or supplement (last 3 months)'],['preg','Pregnant'],['fever','Fever or rigors'],['shock','Shock or hypotension'],['cirr','Known or suspected cirrhosis (adds Child–Pugh and MELD)']];
+function phFor(f){return f.cv?trim2(toDisp(f.cv,+f.ph)):f.ph;}
+function unitTxt(f){return f.cv?unitOf(f.cv):(f.u||'');}
+function buildFields(){
+  var by={fPanel:'',fOther:'',fPat:''};
+  FDEF.forEach(function(f){
+    by[f.g]+='<div class="fld"><label for="f_'+f.id+'">'+f.lab+' <span class="u" data-u="'+f.id+'">'+unitTxt(f)+'</span></label><input id="f_'+f.id+'" type="number" step="any" inputmode="decimal" autocomplete="off" placeholder="'+phFor(f)+'"></div>';
+  });
+  SELS.forEach(function(s){
+    by.fPat+='<div class="fld"><label for="f_'+s.id+'"'+(s.tip?' title="'+esc(s.tip)+'"':'')+'>'+s.lab+'</label><select id="f_'+s.id+'">'+s.o.map(function(o){return '<option value="'+o[0]+'">'+esc(o[1])+'</option>';}).join('')+'</select></div>';
+  });
+  $('fPanel').innerHTML=by.fPanel;$('fOther').innerHTML=by.fOther;$('fPat').innerHTML=by.fPat;
+  $('fCtx').innerHTML=CTXS.map(function(c){return '<label><input type="checkbox" id="c_'+c[0]+'"> '+esc(c[1])+'</label>';}).join('');
+  $('fUln').innerHTML=UDEF.map(function(u){return '<div class="fld"><label for="u_'+u.id+'">'+u.lab+' <span class="u" data-uu="'+u.id+'">'+(u.cv?unitOf(u.cv):u.u)+'</span></label><input id="u_'+u.id+'" type="number" step="any" inputmode="decimal" autocomplete="off"></div>';}).join('');
+  resetUln();
+}
+function resetUln(){UDEF.forEach(function(u){$('u_'+u.id).value=u.cv?trim2(toDisp(u.cv,u.v)):String(u.v);});}
+function readV(){
+  var v={uln:{}};
+  FDEF.forEach(function(f){
+    var s=$('f_'+f.id).value.trim(),x=s===''?null:parseFloat(s);
+    v[f.id]=(x===null||isNaN(x))?null:(f.cv?fromDisp(f.cv,x):x);
+  });
+  if(UNIT==='si'&&v.alb!==null&&v.alb<10){v.alb*=10;v.albNote=true;}
+  UDEF.forEach(function(u){
+    var s=$('u_'+u.id).value.trim(),x=s===''?null:parseFloat(s);
+    v.uln[u.id]=(x===null||isNaN(x)||x<=0)?null:(u.cv?fromDisp(u.cv,x):x);
+  });
+  if(UNIT==='si'&&v.uln.alb!==null&&v.uln.alb<10)v.uln.alb*=10;
+  SELS.forEach(function(s){v[s.id]=$('f_'+s.id).value;});
+  v.ctx={};CTXS.forEach(function(c){v.ctx[c[0]]=$('c_'+c[0]).checked;});
+  return v;
+}
+function chipsFor(R){
+  var c=[],p=R.pat;
+  var pc={hepatocellular:'r',cholestatic:'b',mixed:'w',minor:'w',bili_uc:'w',bili_c:'w',bili_mix:'w',bili_unk:'w',ast_only:'w',ggt_only:'w',synth_only:'w',normal:'g'}[p];
+  c.push([PATLBL[p],pc]);
+  if(R.transX!==null&&R.transX>1&&(p==='hepatocellular'||p==='mixed'||p==='ast_only'||p==='minor'))c.push(['Transaminases '+xs(R.transX)+' ULN ('+R.tband+')',R.tband==='severe'||R.tband==='moderate'?'r':'w']);
+  else if(R.x.alp!==null&&R.x.alp>1&&(p==='cholestatic'))c.push(['ALP '+xs(R.x.alp)+' ULN ('+R.aband+')',R.aband==='marked'||R.aband==='moderate'?'r':'w']);
+  if(R.bil.type&&R.bil.type!=='normal'){c.push(['Bilirubin '+fBil(R.g.bil)+(R.bil.type==='unknown'?'':' · '+({unconj:'unconjugated',mixed:'mixed',conj:'conjugated'})[R.bil.type]),'w']);}
+  if(R.synth!=='unknown')c.push([({preserved:'Synthetic function preserved',borderline:'Borderline synthetic function',impaired:'Synthetic function impaired',vitk:'INR: vitamin K deficiency?'})[R.synth],({preserved:'g',borderline:'w',impaired:'r',vitk:'w'})[R.synth]]);
+  if(R.fib&&!R.fib.acute&&!R.fib.muscle)c.push(['FIB-4 '+f2(R.fib.v)+' ('+R.fib.cat+')',R.fib.cat==='high'?'r':(R.fib.cat==='indeterminate'?'w':'g')]);
+  if(R.showScores&&R.cp)c.push(['Child–Pugh '+R.cp.cls+' ('+R.cp.pts+')',R.cp.cls==='C'?'r':(R.cp.cls==='B'?'w':'g')]);
+  if(R.showScores&&R.meld&&R.meld.mna!==null)c.push(['MELD-Na '+R.meld.mna,R.meld.mna>=20?'r':'w']);
+  R.flags.forEach(function(f){if(f.lvl==='crit')c.push([({hys:'Hy’s law',alf:'Acute liver failure',aclf:'Acute-on-chronic failure',ali:'Severe acute injury',wilson:'Wilson pattern',cholangitis:'Cholangitis'})[f.id]||'Red flag','r']);});
+  return c.map(function(x){return '<span class="chip '+x[1]+'">'+esc(x[0])+'</span>';}).join('');
+}
+function interpHTML(R){
+  var h='<div class="card">';
+  (R.warn||[]).forEach(function(w){h+='<div class="fb bad" style="margin:0 0 8px">'+esc(w)+'</div>';});
+  if(R.in.albNote)h+='<div class="fb" style="margin:0 0 8px;background:var(--surface-2)">An albumin below 10 was read as g/dL and converted to g/L.</div>';
+  if(R.outOfRange)return h+'<p style="color:var(--ink-2)">Correct the values above to see an interpretation.</p></div>';
+  var rows=work(R),sm=rows.filter(function(r){return r.id==='sum';})[0];
+  h+='<div class="chips">'+chipsFor(R)+'</div><div class="sum">'+sm.h+'</div></div>';
+  h+=flagsHTML(R);
+  h+='<div class="grid2" style="margin-top:14px"><div class="work">'+rows.filter(function(r){return r.id!=='sum';}).map(rowHTML).join('')+'</div><div>';
+  var gl=glanceSVG(R);
+  if(gl)h+='<div class="mapbox">'+gl+'<div class="cap">Each result as a multiple of its upper limit of normal (log scale). Green is normal, amber mild, red moderate or worse.</div></div>';
+  if(R.rHep!==null&&R.x.alp!==null)h+='<div class="mapbox" style="margin-top:14px">'+patternSVG(R)+'<div class="cap">'+mapCaption()+'</div></div>';
+  var d=diffFor(R),n=nextFor(R);
+  if(d.length)h+='<div class="card" style="margin-top:14px"><h3>Think of …</h3><ul class="tight">'+d.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul></div>';
+  if(n.length)h+='<div class="card" style="margin-top:14px"><h3>Typical next steps</h3><ul class="tight">'+n.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul></div>';
+  h+='</div></div><p class="dis">Educational use only. The formulas are widely used teaching approximations, and reference ranges and thresholds differ between laboratories and sources. Interpret every result in its clinical context and follow local protocols. This is not a medical device.</p>';
+  return h;
+}
+function runInterp(){
+  var v=readV(),out=$('interpOut'),R=interpret(v);
+  if(R.incomplete){out.innerHTML='<div class="card"><p style="color:var(--ink-2)">Enter at least one result (ALT, AST, ALP, GGT, bilirubin, albumin or INR) to see an interpretation.</p></div>';return;}
+  out.innerHTML=interpHTML(R);
+}
+function setField(id,x){var el=$('f_'+id);if(!el)return;el.value=(x===null||x===undefined||x==='')?'':String(x);}
+function loadExample(i){
+  var c=CASES[i],g=c.g;
+  FDEF.forEach(function(f){
+    var src=f.id==='age'?c.age:g[f.id];
+    setField(f.id,(src===undefined||src===null)?'':(f.cv?trim2(toDisp(f.cv,src)):src));
+  });
+  SELS.forEach(function(s){$('f_'+s.id).value=(c[s.id]||'');});
+  CTXS.forEach(function(x){$('c_'+x[0]).checked=!!(c.ctx&&c.ctx[x[0]]);});
+  $('ex').value=String(i);
+}
+function clearFields(){
+  FDEF.forEach(function(f){setField(f.id,'');});
+  SELS.forEach(function(s){$('f_'+s.id).value='';});
+  CTXS.forEach(function(x){$('c_'+x[0]).checked=false;});
+  $('ex').value='';runInterp();
+}
+
+/* ---- tabs and units ---- */
+var TABS=['cases','interp','ref'],PANEL={cases:'p-cases',interp:'p-interp',ref:'p-ref'};
+function showTab(t){
+  if(TABS.indexOf(t)<0)t='cases';
+  TAB=t;
+  TABS.forEach(function(n){
+    var on=n===t,b=$('tab-'+n);
+    b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;
+    $(PANEL[n]).hidden=!on;
+  });
+  if(t==='interp')runInterp();
+  try{history.replaceState(null,'','#'+t);}catch(e){}
+}
+function setUnit(u){
+  u=u==='us'?'us':'si';
+  if(u!==UNIT){
+    var vals={},uv={};
+    FDEF.forEach(function(f){if(!f.cv)return;var s=$('f_'+f.id).value.trim(),x=parseFloat(s);vals[f.id]=(s===''||isNaN(x))?null:fromDisp(f.cv,x);});
+    UDEF.forEach(function(d){if(!d.cv)return;var s=$('u_'+d.id).value.trim(),x=parseFloat(s);uv[d.id]=(s===''||isNaN(x))?null:fromDisp(d.cv,x);});
+    UNIT=u;lsSet('lft.unit',u);
+    FDEF.forEach(function(f){if(f.cv)$('f_'+f.id).value=vals[f.id]===null?'':trim2(toDisp(f.cv,vals[f.id]));});
+    UDEF.forEach(function(d){if(d.cv)$('u_'+d.id).value=uv[d.id]===null?'':trim2(toDisp(d.cv,uv[d.id]));});
+  }
+  var bs=document.querySelectorAll('.units [data-u]');
+  for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i].getAttribute('data-u')===UNIT?'true':'false');
+  FDEF.forEach(function(f){
+    var el=$('f_'+f.id),sp=document.querySelector('.fld .u[data-u="'+f.id+'"]');
+    if(el)el.placeholder=phFor(f);if(sp)sp.textContent=unitTxt(f);
+  });
+  UDEF.forEach(function(d){var sp=document.querySelector('.fld .u[data-uu="'+d.id+'"]');if(sp)sp.textContent=d.cv?unitOf(d.cv):d.u;});
+  renderCase();
+  if(TAB==='interp')runInterp();
+}
+
+/* ---- checks (also used by the test hook) ---- */
+function selfTest(){
+  var bad=[];
+  CASES.forEach(function(c){
+    var R=c.R,e=c.x,got={pat:R.step.pat,synth:R.step.synth,bili:R.step.bili,fib:R.step.fib,cp:R.step.cp};
+    Object.keys(e).forEach(function(k){var gv=got[k];if(gv===undefined)gv=null;if(gv!==e[k])bad.push(c.id+' '+k+': expected '+e[k]+', got '+gv);});
+    if(c.fib&&!R.step.fib)bad.push(c.id+' fib step without FIB-4');
+    if(c.cp&&!R.step.cp)bad.push(c.id+' cp step without Child-Pugh');
+    if(R.warn.length)bad.push(c.id+' warning: '+R.warn[0]);
+    if(c.dxAlt.length!==4||c.nxAlt.length!==4||c.dxAlt.indexOf(c.dx)>=0||c.nxAlt.indexOf(c.nx)>=0)bad.push(c.id+' option sets');
+  });
+  return bad;
+}
+
+function init(){
+  loadProg();
+  UNIT=lsGet('lft.unit')==='us'?'us':'si';
+  CASES.forEach(function(c){c.v=caseV(c);c.R=interpret(c.v);});
+  buildFields();
+  var ex='<option value="">Choose an example…</option>';
+  CASES.forEach(function(c,i){ex+='<option value="'+i+'">'+(i+1)+'. '+esc(c.short)+'</option>';});
+  $('ex').innerHTML=ex;
+  $('ex').addEventListener('change',function(){if(this.value!==''){loadExample(+this.value);runInterp();}});
+  $('clearBtn').addEventListener('click',clearFields);
+  $('ulnReset').addEventListener('click',function(){resetUln();runInterp();});
+  var pi=$('p-interp');
+  pi.addEventListener('input',function(e){if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')&&e.target.id!=='ex'){if(e.target.id.indexOf('u_')!==0)$('ex').value='';runInterp();}});
+  pi.addEventListener('change',function(e){if(e.target&&e.target.id&&e.target.id!=='ex'&&(e.target.type==='checkbox'||e.target.tagName==='SELECT')){$('ex').value='';runInterp();}});
+  $('stepper').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.pill'):null;if(b)openCase(+b.getAttribute('data-i'),true);});
+  $('caseView').addEventListener('click',onCaseClick);
+  $('caseView').addEventListener('change',onCaseChange);
+  TABS.forEach(function(n,i){
+    var b=$('tab-'+n);
+    b.addEventListener('click',function(){showTab(n);});
+    b.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var j=(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length;showTab(TABS[j]);$('tab-'+TABS[j]).focus();e.preventDefault();}
+    });
+  });
+  var ub=document.querySelectorAll('.units [data-u]');
+  for(var i=0;i<ub.length;i++)ub[i].addEventListener('click',function(){setUnit(this.getAttribute('data-u'));});
+  renderStepper();renderCase();setUnit(UNIT);
+  var hsh=(location.hash||'').replace('#','');showTab(TABS.indexOf(hsh)>=0?hsh:'cases');
+}
+
+window.__lft={interpret:interpret,work:work,diffFor:diffFor,nextFor:nextFor,patternSVG:patternSVG,glanceSVG:glanceSVG,CASES:CASES,RT:RT,selfTest:selfTest,setUnit:setUnit,showTab:showTab,openCase:openCase,runInterp:runInterp,loadExample:loadExample,caseV:caseV};
+init();
+})();
+</script>
+</body>
+</html>

@@ -76,3 +76,23 @@ How it works:
 - **Checks:** `window.__abg.selfTest()` re-runs every case through the engine against hand-written expected answers.
 
 The formulas are widely used teaching approximations, thresholds differ between sources and laboratories, and the cases are fictional. It is an educational tool, not a medical device: interpret every gas in its clinical context and follow local protocols.
+
+## LFT Lab
+
+`lft-lab.html` is a page for liver function tests, with three tabs and an SI / US switch (bilirubin and creatinine in µmol/L or mg/dL, albumin in g/L or g/dL).
+
+- **Cases:** 19 fictional patients in three levels: recognise the pattern, find the cause, and severe or tricky (Gilbert syndrome, haemolysis, an exercise-related AST rise, MASLD on a statin, hepatitis A, PBC, alcohol, autoimmune hepatitis, cholestatic drug injury, cholangitis, cholestasis of pregnancy, haemochromatosis, paracetamol liver failure, ischaemic hepatitis, TB-drug injury meeting Hy's law, Wilson disease, decompensated cirrhosis, pancreatic cancer, HELLP). Each shows the story and a lab printout, then asks for the pattern, the synthetic function, the bilirubin type, the FIB-4 or Child-Pugh class where relevant, the diagnosis and the best next step. Every step is scored (a hint costs half a point) and explained; a finished case adds the red flags, a chart of each result as a multiple of its upper limit, a pattern map and teaching points. Best scores are remembered in the browser.
+- **Interpreter:** type any panel (even a single result) plus optional extras: direct bilirubin, INR, albumin, platelets, LDH, CK, creatinine, sodium, age, sex, ascites, encephalopathy, a haemolysis screen and a few context ticks (alcohol, new drug, pregnancy, fever, shock, known cirrhosis). The upper limits of normal are editable. The report gives the pattern, severity, ratios, bilirubin type, synthetic function, fibrosis and severity scores, red flags, things to think of and typical next steps.
+- **Reference:** the method, reference ranges, patterns and the transaminase bands, ratios and clues, bilirubin, synthetic function, scores, red flags and pitfalls.
+
+How it works:
+
+- **Pattern:** R = (ALT / ULN) / (ALP / ULN): 5 or more hepatocellular, 2 or less cholestatic, in between mixed. When the enzymes are all below 2x ULN the ratio is unreliable and the pattern is reported as minor enzyme changes; isolated AST, GGT and bilirubin patterns are recognised separately. GGT tells hepatobiliary from non-hepatic ALP.
+- **Severity:** transaminase bands follow the 2017 ACG guideline (borderline below 2x ULN, mild 2-5x, moderate 5-15x, severe above 15x).
+- **Function:** INR and albumin classify synthetic function as preserved, borderline or impaired, and a prolonged INR in cholestasis with a reasonable albumin is flagged as probable vitamin K deficiency.
+- **Red flags:** Hy's law, acute liver failure (INR 1.5 or more with encephalopathy), severe acute injury with coagulopathy, Wilson disease in liver failure (ALP:bilirubin below 4 and AST:ALT above 2.2), ischaemic hepatitis and the ALT/LDH ratio, a muscle source for the AST, cholangitis, pregnancy-specific causes and possible alcoholic hepatitis.
+- **Scores:** FIB-4 (with the age-65 cut-off) and APRI, Child-Pugh, and MELD, MELD-Na and MELD 3.0 when cirrhosis is ticked.
+- **Checks:** `window.__lft.selfTest()` re-runs every case through the engine against hand-written expected answers.
+
+The formulas are widely used teaching approximations, thresholds differ between sources and laboratories, and the cases are fictional. Several thresholds (including the MELD 3.0 formula and the Hy's law, FIB-4 and Wilson ratios) were checked against published sources, but the narrative content is written from general knowledge and should be checked against current guidelines before any real use. It is an educational tool, not a medical device: interpret every result in its clinical context and follow local protocols.
+
